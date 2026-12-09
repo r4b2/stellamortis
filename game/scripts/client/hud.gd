@@ -9,7 +9,7 @@ const HINT := (
 	"Sword: LMB attack   Q heavy   RMB shield (just before a hit: parry)\n"
 	+ "Crossbow: RMB aim   hold LMB to draw, release to shoot\n"
 	+ "1 / 2 / wheel weapon   Ctrl / C roll   Shift sprint   Space jump   E pick up / open\n"
-	+ "Esc menu   F3 debug   F4 graphics"
+	+ "G emotes   Esc menu   F3 debug   F4 graphics"
 )
 const TEXT := Menus.PARCHMENT
 const HEALTH := Color(0.62, 0.12, 0.1)
@@ -28,6 +28,7 @@ var hotbar: Hotbar
 var weapon_bar: WeaponBar
 var minimap: Minimap
 var compass: Compass
+var emote_wheel: EmoteWheel
 ## Flat damage off per type from the own worn gear (Loadout.worn_resist of the client's copy):
 ## hits of those types pop tinted.
 var worn_resist: Dictionary[int, float] = {}
@@ -115,6 +116,8 @@ func _ready() -> void:
 	minimap.offset_top = 48.0
 	minimap.offset_bottom = 48.0 + Minimap.SIZE
 	root.add_child(minimap)
+	emote_wheel = EmoteWheel.new()
+	root.add_child(emote_wheel)
 	_notice = Label.new()
 	_notice.add_theme_font_size_override("font_size", 18)
 	_notice.set_anchors_and_offsets_preset(

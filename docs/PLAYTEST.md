@@ -394,3 +394,10 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 
 - [ ] Task 1 (chains): the Bronze Axe from the starting spares swings two wide, slow hits and a heavy; does it feel heavier than the sword? The Iron Greatsword (task 1 has no loot for it yet: `--debug-bag` or a saved character) takes both hands: wearing it sends the shield to the bag, and wearing a shield sends it to the bag.
 - [ ] Task 1 (second set): put the axe in the ranged cell and press 2: it swings the axe chain and RMB blocks (no shield, weaker than with one; no zoom). The model still shows the crossbow until task 3.
+
+## M54 Emotes, pings and map pins
+
+- [ ] Task 1 (wheel): hold G, move the mouse onto an emote, release: it plays at once; releasing in the middle plays nothing; while the wheel is open the player does not walk or swing, and the mouse is captured again after.
+- [ ] Task 1 (emotes): each reads as its name from a friend's view: hail, point, dance, rest (a crouch), kneel, yes, no, wait. Which ones look wrong or too short (hail, yes and no play once)?
+- [ ] Task 1 (cancel): walking, jumping, rolling, attacking or blocking ends any emote at once, with no hitch; an emote cannot start while moving or in the air.
+- [ ] Task 1 (late join): a friend who joins while you point, dance, rest, kneel or wait sees it; one-shots are not replayed.

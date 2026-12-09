@@ -33,6 +33,9 @@ var _stride := 0.0
 ## The worn main hand, off hand and ranged item indices the props were built for.
 var _worn := Vector3i(-1, -1, -1)
 var _last_feet := Vector3.ZERO
+## The emote shown (index into Party.EMOTES, 0 none) and for how long.
+var _emote := 0
+var _emote_time := 0.0
 
 
 func _init(of: SimPlayer, show_name: bool) -> void:
@@ -75,6 +78,9 @@ func _process(delta: float) -> void:
 	_dealt()
 	_sounds(delta)
 	_sync_gear()
+	_emote_time += delta
+	if _emote != 0 and not Party.player_holds(player):
+		_emote = 0
 	var crossbow := player.weapon == SimPlayer.Weapon.CROSSBOW
 	_model.show_prop("sword", not crossbow)
 	_model.show_prop("shield", not crossbow)
@@ -298,8 +304,38 @@ func _locomotion(t: Tuning) -> void:
 	var walk := t.walk_speed * scale
 	var sprint := t.sprint_speed * scale
 	if speed < 0.4:
+		if _emote != 0 and _pose_emote():
+			return
 		_model.loop(player.weapon_type().idle_clip)
 	elif speed < (walk + sprint) / 2.0:
 		_model.loop(&"Jog_Fwd", speed / walk * 0.8)
 	else:
 		_model.loop(&"Sprint", speed / sprint * 1.1)
+
+
+## Starts an emote (Net.emoted); it ends when the player moves or acts, a one-shot after its clip.
+func play_emote(emote: int) -> void:
+	_emote = emote if emote > 0 and emote < Party.EMOTES.size() else 0
+	_emote_time = 0.0
+
+
+func playing_emote() -> int:
+	return _emote
+
+
+## Poses the emote; false once a one-shot is over (or its clip is missing).
+func _pose_emote() -> bool:
+	var row: Array = Party.EMOTES[_emote]
+	var clip: StringName = row[1]
+	if not _model.animation.has_animation(clip):
+		_emote = 0
+		return false
+	if row[2]:
+		_model.loop(clip)
+		return true
+	var length := _model.animation.get_animation(clip).length
+	if _emote_time >= length:
+		_emote = 0
+		return false
+	_model.play_timed(clip, _emote_time / length, length)
+	return true

@@ -16,6 +16,7 @@ signal hello_received(
 signal pinged(peer_id: int, sent_ms: int)
 signal world_ready_received(peer_id: int)
 signal inventory_intent_received(peer_id: int, op: int, a: int, b: int)
+signal emote_requested(peer_id: int, emote: int)
 # Client side.
 signal rejected(reason: String)
 signal ponged(sent_ms: int)
@@ -36,13 +37,14 @@ signal object_added_received(id: int, data: Dictionary)
 signal object_removed_received(id: int, by: int)
 signal object_updated_received(id: int, data: Dictionary)
 signal item_toast_received(item_id: String, count: int, rarity: int)
+signal emoted_received(peer_id: int, emote: int)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 40
+const PROTOCOL_VERSION := 41
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads
@@ -192,6 +194,19 @@ func object_updated(id: int, data: Dictionary) -> void:
 @rpc("authority", "reliable")
 func item_toast(item_id: String, count: int, rarity: int) -> void:
 	item_toast_received.emit(item_id, count, rarity)
+
+
+## A client wants its player to play an emote (index into Party.EMOTES); Party decides.
+@rpc("any_peer", "reliable")
+func emote(id: int) -> void:
+	emote_requested.emit(multiplayer.get_remote_sender_id(), id)
+
+
+## A player plays an emote (to everyone, and the standing loops to a late joiner); every view
+## stops it by itself when that player moves or acts (Party.player_holds).
+@rpc("authority", "reliable")
+func emoted(peer_id: int, id: int) -> void:
+	emoted_received.emit(peer_id, id)
 
 
 ## ENet slows a connection down (and drops its unreliable packets, which is all of netfox's state

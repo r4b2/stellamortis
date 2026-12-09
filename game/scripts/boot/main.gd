@@ -46,6 +46,8 @@ extends Node
 ##                                  default 600; for screenshots)
 ##   --inventory[=CELL]             open the inventory panel a second after the start, the
 ##                                  cursor on CELL (default 0; for screenshots)
+##   --emote=NAME|wheel             the own player plays the emote NAME (Party.EMOTES) once it
+##                                  stands, or the emote wheel opens (for screenshots)
 ##   --menu-shot=PATH [--worlds]    save a PNG of the main menu (with --worlds: of the world list)
 ##                                  after a second, then quit (for screenshots)
 ##   --gallery[=ID]                 no game: every generated model kind (or the one named) on flat
@@ -225,6 +227,7 @@ func _start(mode: String, code := "", world_name := "", seed_text := "") -> void
 	if _args.has("map"):
 		client.map_start = _args["map"] if _args["map"] != "" else "600"
 	client.inventory_start = _args.has("inventory")
+	client.emote_start = _args.get("emote", "")
 	client.inventory_cursor = int(_args["inventory"]) if _args.get("inventory", "") != "" else 0
 	client.hosting = mode == "host"
 	client.mode = mode

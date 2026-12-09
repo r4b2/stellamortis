@@ -66,6 +66,7 @@ var _world: World
 var _inventories: Inventories
 var _looting: Looting
 var _graves: Graves
+var _party: Party
 ## Peer id -> true for inventories changed since their character was sent.
 var _character_dirty := {}
 ## Peer id -> Time.get_ticks_msec() of the last character sent.
@@ -152,6 +153,10 @@ func start(port: int) -> void:
 	_graves.inventories = _inventories
 	_graves.looting = _looting
 	add_child(_graves)
+	_party = Party.new()
+	_party.net = net
+	_party.players = _world.players
+	add_child(_party)
 	if world_name != "":
 		var timer := Timer.new()
 		timer.wait_time = AUTOSAVE
@@ -171,6 +176,11 @@ func start(port: int) -> void:
 		func(id: int, object_id: int) -> void:
 			if _heard.has(id):
 				_looting.pickup(id, object_id)
+	)
+	net.emote_requested.connect(
+		func(id: int, emote: int) -> void:
+			if _heard.has(id):
+				_party.want_emote(id, emote)
 	)
 	net.open_object_requested.connect(
 		func(id: int, object_id: int) -> void:
@@ -430,6 +440,7 @@ func _on_hello(
 	net.inventory_snapshot.rpc_id(id, _inventories.snapshot(id))
 	net.objects_snapshot.rpc_id(id, _looting.snapshot())
 	_heard[id] = Time.get_ticks_msec()
+	_party.join(id)
 	print("%s joined (%d)" % [_names[id], id])
 	EventLog.emit_now("join", {"peer": id, "name": _names[id], "at": at})
 	if debug_loot != "":
@@ -510,6 +521,7 @@ func _on_peer_disconnected(id: int) -> void:
 		_heard.erase(id)
 		_tell_others(id, "%s left" % _names[id])
 	_names.erase(id)
+	_party.leave(id)
 	_remove_player(id)
 
 

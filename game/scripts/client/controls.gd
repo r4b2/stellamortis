@@ -20,6 +20,7 @@ const KEYS := {
 	&"pause": [KEY_ESCAPE],
 	&"map": [KEY_M],
 	&"interact": [KEY_E],
+	&"emote_wheel": [KEY_G],
 	&"inventory": [KEY_I, KEY_TAB],
 	&"use_1": [KEY_3],
 	&"use_2": [KEY_4],

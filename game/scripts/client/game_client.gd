@@ -56,6 +56,9 @@ var map_start := ""
 var inventory_start := false
 ## The cell the panel's cursor starts on when opened by --inventory.
 var inventory_cursor := 0
+## An emote title the own player plays once it stands, or "wheel" to open the wheel (--emote,
+## screenshots).
+var emote_start := ""
 ## Leaves the mouse free until a click in the window (--no-grab, and every --screenshot run).
 var no_grab := false
 
@@ -130,6 +133,8 @@ var _bot_moved := false
 ## Bot: how far its inventory exercise got (take the shield off, put it on again).
 var _bot_gear_step := 0
 var _brain: BotBrain
+## --emote: seconds the own player has stood still so far.
+var _emote_wait := 0.0
 
 
 func _init() -> void:
@@ -222,6 +227,7 @@ func _ready() -> void:
 			)
 	)
 	net.notice_received.connect(func(text: String) -> void: _hud.notice(text))
+	net.emoted_received.connect(_on_emoted)
 	net.objects_snapshot_received.connect(func(all: Dictionary) -> void: _objects.snapshot(all))
 	net.object_added_received.connect(
 		func(id: int, data: Dictionary) -> void: _objects.add(id, data)
@@ -428,6 +434,34 @@ func _bot_heal() -> void:
 			return
 
 
+## A player plays an emote (Net.emoted): its view shows it until the player moves or acts.
+func _on_emoted(peer_id: int, emote: int) -> void:
+	var body := _world.player(peer_id)
+	var view := body.get_node_or_null("View") as PlayerView if body != null else null
+	if view != null:
+		view.play_emote(emote)
+
+
+## --emote: once the own player stands still, opens the wheel, or sends the emote named again
+## whenever it is not playing (a one-shot is on screen whenever the screenshot falls).
+func _start_emote() -> void:
+	if emote_start == "" or me == null:
+		return
+	if _emote_wait < 3.0 or not Party.player_holds(me):
+		_emote_wait = _emote_wait + get_process_delta_time() if Party.player_holds(me) else 0.0
+		return
+	_emote_wait = 3.0
+	if emote_start == "wheel":
+		_hud.emote_wheel.open()
+		emote_start = ""
+		return
+	var view := me.get_node_or_null("View") as PlayerView
+	if view != null and view.playing_emote() == 0:
+		for i in Party.EMOTES.size():
+			if Party.EMOTES[i][0] == emote_start:
+				net.emote.rpc_id(1, i)
+
+
 ## Asks the server to change the own inventory; the answer comes as a delta.
 func send_intent(op: Net.Op, a := 0, b := 0) -> void:
 	net.inventory_intent.rpc_id(1, op, a, b)
@@ -486,7 +520,7 @@ func _read_controls(controls: PlayerControls) -> void:
 	var scope := input_scope(
 		Input.mouse_mode == Input.MOUSE_MODE_CAPTURED,
 		_map.visible,
-		_pause.visible or _panel.visible
+		_pause.visible or _panel.visible or _hud.emote_wheel.visible
 	)
 	if scope == InputScope.NONE:
 		return
@@ -526,6 +560,7 @@ func _process(delta: float) -> void:
 	_hud.prompt = _objects.prompt if not covered else ""
 	_hud.prompt_color = _objects.prompt_color
 	_watch_silence()
+	_start_emote()
 	if (_snap_log or EventLog.collect) and me != null:
 		_log_snaps()
 	if me != null:
@@ -814,6 +849,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		send_intent(Net.Op.USE, Hotbar.cell_for(event))
 	elif _panel.visible:
 		_panel.handle_event(event)
+	elif event.is_action(&"emote_wheel") and not event.is_echo() and me != null:
+		# Held: the mouse picks a segment; releasing plays it.
+		if event.is_pressed() and not _map.visible:
+			_hud.emote_wheel.open()
+		elif not event.is_pressed() and _hud.emote_wheel.visible:
+			var emote := _hud.emote_wheel.close()
+			if emote > 0:
+				net.emote.rpc_id(1, emote)
+			_grab()
+	elif _hud.emote_wheel.visible:
+		return
 	elif event is InputEventMouseButton and event.is_pressed() and me != null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"interact"):
