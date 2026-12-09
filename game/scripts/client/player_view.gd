@@ -30,8 +30,9 @@ var _heard_weapon := -1
 var _heard_respawns := -1
 var _heard_rise := 0.0
 var _stride := 0.0
-## The worn main hand, off hand and ranged item indices the props were built for.
-var _worn := Vector3i(-1, -1, -1)
+## The worn main hand, off hand and set 2 item indices and the set in use the props were built
+## for.
+var _worn := Vector4i(-1, -1, -1, -1)
 var _last_feet := Vector3.ZERO
 ## The emote shown (index into Party.EMOTES, 0 none) and for how long.
 var _emote := 0
@@ -49,6 +50,8 @@ func _init(of: SimPlayer, show_name: bool) -> void:
 				"sword": ["RightHand", Node3D.new()],
 				"shield": ["LeftLowerArm", Node3D.new()],
 				"crossbow": ["RightHand", Node3D.new()],
+				# The second blade of a pair of daggers (M47).
+				"left": ["LeftHand", Node3D.new()],
 			},
 			player.body
 		)
@@ -81,10 +84,11 @@ func _process(delta: float) -> void:
 	_emote_time += delta
 	if _emote != 0 and not Party.player_holds(player):
 		_emote = 0
-	var crossbow := player.weapon == SimPlayer.Weapon.CROSSBOW
-	_model.show_prop("sword", not crossbow)
-	_model.show_prop("shield", not crossbow)
-	_model.show_prop("crossbow", crossbow)
+	# Set 1 is the main and off hand, set 2 the ranged cell's weapon, whatever its type.
+	var second := player.weapon == SimPlayer.Weapon.CROSSBOW
+	_model.show_prop("sword", not second)
+	_model.show_prop("shield", not second)
+	_model.show_prop("crossbow", second)
 	if _hold > 0.0:
 		_hold -= delta
 	else:
@@ -94,13 +98,15 @@ func _process(delta: float) -> void:
 ## Rebuilds the held props whenever a worn item changes (the indices are rolled back state, so
 ## this runs on every change, not once).
 func _sync_gear() -> void:
-	var now := Vector3i(player.main_hand, player.off_hand, player.ranged)
+	var now := Vector4i(player.main_hand, player.off_hand, player.ranged, player.weapon)
 	if now == _worn:
 		return
 	_worn = now
 	_model.set_prop("sword", _gear_of(now.x))
 	_model.set_prop("shield", _gear_of(now.y))
 	_model.set_prop("crossbow", _gear_of(now.z))
+	var pair := player.weapon_type() == Combat.weapon_type_by_id(&"daggers")
+	_model.set_prop("left", _gear_of(player.active_item()) if pair else null)
 
 
 static func _gear_of(item_index: int) -> Node3D:
@@ -186,8 +192,8 @@ func _sounds(delta: float) -> void:
 			a.DEAD:
 				Sounds.play(self, &"fall")
 	if _heard_weapon >= 0 and player.weapon != _heard_weapon:
-		var sword := player.weapon == SimPlayer.Weapon.SWORD
-		Sounds.play(self, &"draw_sword" if sword else &"load", -4.0)
+		var blade := not player.weapon_type().ranged
+		Sounds.play(self, &"draw_sword" if blade else &"load", -4.0)
 	if _heard_respawns >= 0 and player.respawns != _heard_respawns:
 		Sounds.play(self, &"travel")
 	var rise := player.velocity.dot(player.up)
@@ -265,7 +271,17 @@ func _pose() -> void:
 					roll_time * (1.0 - travel) / (1.0 - ROLL_CLIP_TRAVEL)
 				)
 		SimPlayer.Action.BLOCK:
-			_guarded(&"Idle_Shield", &"Walk_Shield")
+			var type := player.weapon_type()
+			if player.shielded() and player.off_hand != 0:
+				_guarded(&"Idle_Shield", &"Walk_Shield")
+			elif type.block_hold < 0.0:
+				_guarded(type.block_clip, StringName("Walk_" + type.block_clip))
+			else:
+				var held := StringName("Hold_" + type.block_clip)
+				_model.mix(held, type.idle_clip, type.block_clip, type.block_hold)
+				var walking := StringName("Walk_" + held)
+				_model.mix(walking, &"Walk", type.block_clip, type.block_hold)
+				_guarded(held, walking)
 		SimPlayer.Action.DRAW:
 			_guarded(&"Pistol_Aim_Neutral", &"Walk_Aim")
 		SimPlayer.Action.SHOOT:

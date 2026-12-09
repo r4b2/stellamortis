@@ -206,3 +206,21 @@ func test_bots_pick_the_weapon_by_resist() -> void:
 	assert_bool(novice.crossbow_against(&"swordsman")).is_true()
 	player.ranged = 0
 	assert_bool(expert.crossbow_against(&"swordsman")).is_true()
+
+
+## M47: the two sets compare by their weapons' types, whatever they are.
+func test_bots_weigh_both_sets_by_type() -> void:
+	var dead := Combat.enemy_kind(&"swordsman")
+	var mace := BotBrain._type_multiplier(Items.index(&"mace_iron"), dead)
+	var bolt := BotBrain._type_multiplier(Items.index(&"crossbow"), dead)
+	var sword := BotBrain._type_multiplier(Items.index(&"sword"), dead)
+	assert_float(mace).is_equal_approx(Combat.resist(dead, Combat.DamageType.BLUNT), 0.001)
+	assert_float(bolt).is_equal_approx(Combat.resist(dead, Combat.DamageType.PIERCE), 0.001)
+	assert_float(sword).is_equal_approx(1.0, 0.001)
+	# A ranged expert whose set 2 is the mace keeps it against the dead (weak to blunt).
+	var player := auto_free(SimPlayer.new()) as SimPlayer
+	player.ranged = Items.index(&"mace_iron")
+	var expert := BotBrain.new(_skill("expert"), &"camp", 1)
+	expert.me = player
+	expert.ranged = true
+	assert_bool(expert.crossbow_against(&"swordsman")).is_true()

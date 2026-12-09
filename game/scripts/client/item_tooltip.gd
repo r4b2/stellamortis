@@ -108,6 +108,7 @@ static func rows(def: ItemDef, worn: ItemDef) -> Array[Dictionary]:
 		if worn != null and absf(delta) > 0.001:
 			diff = ("%+.2f" if stat[0] == "Damage" else "%+.0f") % delta
 		result.append({"name": stat[0], "value": stat[3] % stat[1], "diff": diff, "better": better})
+	result.append_array(weapon_rows(def))
 	result.append_array(type_rows(def))
 	result.append({"name": "Weight", "value": "%.1f" % def.weight, "diff": "", "better": false})
 	return result
@@ -142,6 +143,29 @@ static func attribute_rows(stack: Inventory.Stack, worn: Inventory.Stack) -> Arr
 				}
 			)
 		)
+	return result
+
+
+## M47: a weapon's type ("Mace", "Greatsword, two-handed"), the first swing's reach and length,
+## or a ranged weapon's full draw. Never compared.
+static func weapon_rows(def: ItemDef) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if def.kind != ItemDef.Kind.WEAPON and def.kind != ItemDef.Kind.RANGED:
+		return result
+	var type := Combat.weapon_type(Items.index(def.id))
+	var type_name := type.resource_path.get_file().get_basename().capitalize()
+	if type.two_handed and not type.ranged:
+		type_name += ", two-handed"
+	result.append({"name": "Weapon", "value": type_name, "diff": "", "better": false})
+	if type.ranged:
+		var draw := Tuning.data().draw_time * type.draw_scale
+		result.append({"name": "Draw", "value": "%.1f s" % draw, "diff": "", "better": false})
+		return result
+	var swing := Combat.attack(type.light)
+	var reach := "%.1f m" % swing.reach
+	var speed := "%.2f s" % (swing.windup + swing.active + swing.recover)
+	result.append({"name": "Reach", "value": reach, "diff": "", "better": false})
+	result.append({"name": "Swing", "value": speed, "diff": "", "better": false})
 	return result
 
 

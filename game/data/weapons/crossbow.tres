@@ -8,3 +8,4 @@ two_handed = true
 ranged = true
 idle_clip = &"Pistol_Idle"
 block_clip = &"Pistol_Aim_Neutral"
+block_hold = -1.0

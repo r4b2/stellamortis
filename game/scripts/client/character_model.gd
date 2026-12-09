@@ -169,8 +169,11 @@ func loop(clip: StringName, speed := 1.0) -> void:
 
 ## A looping clip named name with the legs of legs_clip and the rest of the body from upper_clip,
 ## built once per library: UAL has no walk with a raised shield or a crossbow at the ready.
-## Lasts as long as legs_clip; a shorter upper clip holds its last key.
-func mix(name: StringName, legs_clip: StringName, upper_clip: StringName) -> StringName:
+## Lasts as long as legs_clip; a shorter upper clip holds its last key. upper_at >= 0 freezes the
+## upper body at that second of upper_clip (a one-shot guard held while blocking).
+func mix(
+	name: StringName, legs_clip: StringName, upper_clip: StringName, upper_at := -1.0
+) -> StringName:
 	var library := animation.get_animation_library(&"")
 	if library.has_animation(name):
 		return name
@@ -183,8 +186,27 @@ func mix(name: StringName, legs_clip: StringName, upper_clip: StringName) -> Str
 	for track in upper.get_track_count():
 		if not LEG_BONES.has(StringName(upper.track_get_path(track).get_concatenated_subnames())):
 			upper.copy_track(track, clip)
+			if upper_at >= 0.0:
+				_freeze(upper, track, clip, clip.get_track_count() - 1, upper_at)
 	library.add_animation(name, clip)
 	return name
+
+
+## Replaces the keys of track `into` of clip with one: track `from` of source at `at` seconds.
+static func _freeze(source: Animation, from: int, clip: Animation, into: int, at: float) -> void:
+	var value: Variant
+	match source.track_get_type(from):
+		Animation.TYPE_ROTATION_3D:
+			value = source.rotation_track_interpolate(from, at)
+		Animation.TYPE_POSITION_3D:
+			value = source.position_track_interpolate(from, at)
+		Animation.TYPE_SCALE_3D:
+			value = source.scale_track_interpolate(from, at)
+		_:
+			return
+	for key in range(clip.track_get_key_count(into) - 1, -1, -1):
+		clip.track_remove_key(into, key)
+	clip.track_insert_key(into, 0.0, value)
 
 
 ## A one-shot clip shown at progress 0..1 of its length (stretched to the action's length).

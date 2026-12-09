@@ -1,6 +1,6 @@
 # M48 Moves and weapon skills
 
-Status: Planned.
+Status: Planned (detailed to file level 2026-12-09, when M47 closed).
 
 ## Goal
 
@@ -20,11 +20,37 @@ M47 (weapon types). M24.
 
 ## Tasks
 
-1. **Moves (Opus).** `sim/sim_player.gd` (action machine: `JUMP_ATTACK`, `CHARGE`, `COUNTER`, `SKILL`), `sim/player_controls.gd`, `net/wire.gd`, `data/attacks/`; tests per move; `Net.PROTOCOL_VERSION`; load test (state size under 508 bytes).
-2. **Skills content and views (Sonnet).** The eight skills' numbers, clips, trails and sounds, a cooldown mark on the HUD, key binding in settings.
-3. **Bots and close (Sonnet).** `BotSkill.uses_skill`, suite expectations, play-test items.
+Where moves live after M47 (read before task 1): `SimPlayer.Action` is `{ NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT }` (`u8` on the wire, append only); `_advance_action` starts the buffered press (`Queued` LIGHT, HEAVY, ROLL) from the active set's `WeaponType` (`SimPlayer.weapon_type()`: `light`, `heavy`), `_keep_acting` follows `AttackDef.next`; `_strike` hits from `center()` along `facing` (it ignores `AttackDef.offset`, which only enemies use); `_take_hit` handles block, parry (`WeaponType.parry_window`) and stagger; bolts are 4 slots (`bolt_pos`, `bolt_vel`, `bolt_life`, `bolt_damage`) that end on the first enemy. `SimPlayer.attack` is an index into `Combat.player_attacks()` (every attack named by a `data/weapons/*.tres`, sorted; a new attack only needs to be named by a type to be on the wire). `SimPlayer.charge` (f32, rolled back) is the last bolt's draw. `PlayerControls.Buttons` uses 6 of the 16 bits of `buttons` (`u16` in `net/wire.gd`): room for `SKILL`. Attacks start in the air today (no grounded check). Bots: `BotBrain._melee` reads the worn type's `light`/`heavy`, `_swing` its chain.
 
-File level detail is added when the milestone before it lands (`docs/milestones/README.md`).
+### 1. Moves (Opus)
+
+Files:
+
+- `scripts/sim/weapon_type.gd`: `jump`, `counter`, `skill` (AttackDef ids; empty = the move is not there, e.g. ranged types have no jump), `charge_time` (seconds to a full charge, 0 = no charge), `charge_damage` and `charge_flinch` (multipliers at a full charge). `attacks()` includes the new ids so they join `Combat.player_attacks()`.
+- `scripts/sim/attack_def.gd`: `landing` (seconds of recovery after a jump attack lands), `cooldown` (skills, seconds), `stance` (bool: hits during its windup and active do not stagger or interrupt), `through` (bool: the body passes through enemies, collision mask without `LAYER_ENEMIES`, set each tick from the action, not state), `pierce` (shots: enemies a bolt passes before it ends). Player `bolts` > 0 makes the strike a shot (`spread_degrees`, `bolt_speed`), like enemies.
+- `scripts/sim/sim_player.gd`: actions appended `JUMP_ATTACK`, `CHARGE`, `SKILL` (append only). An attack press while `not grounded` starts `type.jump` (lands: `landing` of recovery, then free). Holding the heavy button with `charge_time > 0` is `CHARGE` (walk at `block_speed`, stamina waits); release (or the cap) starts the heavy with `charge` set to the share charged (`charge` is reused: 0 for a plain heavy, so no new state), and `_strike` scales damage and flinch by it. Guard counter: a hit blocked (not parried) sets `guard_left` (new rolled back ticks, `counter`), and a heavy press while it is above 0 starts `type.counter` instead of the heavy. `SKILL` press: `type.skill` when `skill_cooldown` (new rolled back ticks, `counter`) is 0, which it sets to the def's cooldown. `_strike` centers the area at `center() + facing * def.offset` (the mace's slam). A skill with `bolts` fires them from the player's free bolt slots in its strike tick (bow spread); a `pierce` bolt needs a per-slot hit mask (`bolt_hits`, `PackedInt32Array` of 4, its own serializer in `net/wire.gd`, in `BOLTS`) so it hits each enemy once. Every new action gets its rules written next to `_keep_acting`: a roll cancels CHARGE and the recovery of SKILL and JUMP_ATTACK; a stagger interrupts all but a `stance` window; death ends all.
+- `scripts/sim/player_controls.gd`: `Buttons.SKILL = 64`; `scripts/client/controls.gd`: `skill` on F and mouse button 5 (`MOUSE_BUTTON_XBUTTON2`; F is only `inv_junk` inside the inventory panel), `scripts/client/game_client.gd` maps it into `buttons`.
+- `scripts/net/wire.gd`: serializers for `guard_left`, `skill_cooldown` (`counter`), `bolt_hits`; `SimPlayer.STATE`, `COMBAT` (`guard_left`, `skill_cooldown`) and `BOLTS` (`bolt_hits`).
+- `data/attacks/`: one jump, counter and skill attack for the sword (first numbers); `data/weapons/sword.tres` names them. The other types get theirs in task 2.
+- `Net.PROTOCOL_VERSION`.
+
+Tests: `tests/moves_test.gd` (new): a jump attack starts only airborne and lands into its recovery; a charged heavy at full charge deals `charge_damage` times the heavy, released early the plain heavy; a heavy within the guard window after a block is the counter, after it the heavy; a parry opens no counter window; the skill starts, sets the cooldown and is refused while it runs; a stance skill takes a dummy's hit without a stagger; a `through` dash ends on the far side of a dummy; `_strike` honors `offset`. `tests/wire_test.gd` (new fields, state under 508 bytes). `tests/combat_test.gd`, `tests/weapon_type_test.gd` unchanged. `python tools/run_load_test.py` holds 29 tps.
+
+Done when: checks green, the load test holds, `--suite --short` runs.
+
+### 2. Skills content and views (Sonnet)
+
+Files: `data/attacks/` the jump, counter and skill of every type (sword lunge; axe spin, `arc_degrees` 360; mace slam, `offset` and 360; spear charging thrust, long `lunge`; greatsword `stance` then a sweep (the skill's `next`); daggers step, `through`; bow three arrows, `bolts` 3 and `spread_degrees`; crossbow `pierce` 2), `data/weapons/*.tres` (ids, `charge_time`, `charge_damage`, `charge_flinch`), `client/player_view.gd` (clips per move: `AttackDef.animation`; `Jump_Start`/`Jump_Land` around the jump attack; the charge holds the heavy clip's windup frame), `client/hud.gd` (a cooldown mark beside the weapon bar, `client/weapon_bar.gd`), `client/settings_panel.gd` (the skill key shown with the others), `client/item_tooltip.gd` (`weapon_rows`: the skill's name), sounds in `Sounds.library` (`tools/make_sounds.py` for new swooshes), `docs/PLAYTEST.md`.
+
+Tests: `tests/moves_test.gd` per type: every type's skill resolves and its cooldown is positive; `tests/weapon_bar_test.gd` the cooldown mark; `tests/weapon_type_test.gd` the new ids are in `player_attacks()` (still under 256).
+
+Done when: checks green, a screenshot of every skill mid-move (`--bot-plan` or a scripted bot), play-test items written.
+
+### 3. Bots and close (Sonnet)
+
+Files: `client/bot/bot_skill.gd` (`uses_skill`, `uses_charge`, `uses_counter`), `data/bots/*.tres`, `client/bot/bot_brain.gd` (a skill when the foe is open and the cooldown is 0, a counter after its own block, charge against a staggered foe), `tools/scenarios/*.json` expectations, `docs/PLAYTEST.md`, the milestone close (`docs/milestones/README.md`) and M49's brief to file level.
+
+Done when: checks green, `python tools/playtest.py --suite` (the coordinator runs it) passes with the new expectations.
 
 ## Out of scope
 
@@ -32,6 +58,6 @@ Skills that can be swapped between weapons. Combo trees. Mounted combat.
 
 ## Pitfalls
 
-- The input bit set is nearly full: check `PlayerControls` before adding `SKILL`.
+- `buttons` is a `u16` with 6 bits used (2026-12-09): `SKILL` fits; check `PlayerControls.Buttons` again before adding it.
 - A step through an enemy (daggers) moves a body through another: do it as a short dash with enemy collision off, inside the player's own tick.
 - Every new action needs its flinch, block and roll-cancel rules written down, or the state machine gets stuck states.

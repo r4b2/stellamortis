@@ -1,8 +1,8 @@
 class_name WeaponBar
 extends HBoxContainer
-## Weapon sets 1 and 2 beside the hotbar (M42): set 1 is the main and off hand (sword and
-## shield), set 2 the crossbow with the bolt count. The active set (`SimPlayer.weapon`) is lit.
-## Only shown, like the hotbar.
+## Weapon sets 1 and 2 beside the hotbar (M42): set 1 is the main and off hand, set 2 the ranged
+## cell's weapon (M47: any type), with the bolt count when it shoots. A two-handed main greys the
+## off hand. The active set (`SimPlayer.weapon`) is lit. Only shown, like the hotbar.
 
 ## Slots in order: main hand, off hand, ranged.
 var slots: Array[ItemSlot] = []
@@ -27,18 +27,20 @@ func _init() -> void:
 
 
 func show_inventory(inventory: Inventory) -> void:
-	slots[0].show_stack(inventory.at(Inventory.Cell.MAIN))
+	var main := inventory.at(Inventory.Cell.MAIN)
+	slots[0].show_stack(main)
 	slots[1].show_stack(inventory.at(Inventory.Cell.OFF))
+	slots[1].modulate.a = 0.35 if Inventory.two_handed(main) else 1.0
 	var ranged := inventory.at(Inventory.Cell.RANGED)
 	var bolts := inventory.at(Inventory.Cell.BOLTS)
-	if ranged != null:
+	if ranged != null and Combat.weapon_type(Items.index(ranged.id)).ranged:
 		ranged = ranged.copy(bolts.count if bolts != null else 1)
 	slots[2].show_stack(ranged)
 
 
 ## Lights set `weapon` (a SimPlayer.Weapon).
 func set_active(weapon: int) -> void:
-	var crossbow := weapon == SimPlayer.Weapon.CROSSBOW
-	slots[0].mark(not crossbow, false)
-	slots[1].mark(not crossbow, false)
-	slots[2].mark(crossbow, false)
+	var second := weapon == SimPlayer.Weapon.CROSSBOW
+	slots[0].mark(not second, false)
+	slots[1].mark(not second, false)
+	slots[2].mark(second, false)

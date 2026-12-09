@@ -24,9 +24,13 @@ extends Resource
 @export var shot_speed := 1.0
 @export var shot_damage := 1.0
 @export var shot_stamina := 1.0
-## UAL clips of the view while it is out and while blocking or aiming.
+## UAL clips of the view while it is out and while blocking without a shield (a shield is always
+## raised with Idle_Shield) or aiming.
 @export var idle_clip: StringName = &"Sword_Idle"
-@export var block_clip: StringName = &"Idle_Shield"
+@export var block_clip: StringName = &"Sword_Block"
+## Seconds into block_clip the view holds while blocking (Sword_Block raises the guard by 0.2 s
+## and lowers it after 0.6 s); below 0 the clip loops (the crossbow's aim pose).
+@export var block_hold := 0.4
 
 
 ## Every attack of the type: the light chain in order, then the heavy.

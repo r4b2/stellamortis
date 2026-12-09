@@ -213,6 +213,10 @@ func show_inventory(value: Inventory) -> void:
 		var stack := inventory.at(cell)
 		_slots[cell].show_stack(stack, stack != null and Settings.junk.has(stack.id))
 		_slots[cell].mark(cell == cursor, cell == held)
+	# A two-handed main leaves no hand for the off hand (M47).
+	_slots[Inventory.Cell.OFF].modulate.a = (
+		0.35 if Inventory.two_handed(inventory.at(Inventory.Cell.MAIN)) else 1.0
+	)
 	_show_load()
 	_known.text = known_text(Settings.known)
 	_known.visible = _known.text != ""

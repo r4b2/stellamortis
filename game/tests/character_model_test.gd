@@ -47,3 +47,27 @@ func test_roll_clip_plants_its_feet_at_roll_clip_travel() -> void:
 	var end: Vector3 = clip.position_track_interpolate(root, clip.length)
 	assert_float(planted.distance_to(end)).is_less(0.05)
 	assert_float(before.distance_to(end)).is_greater(0.5)
+
+
+## M47: a guard held from a one-shot clip keeps the upper body still at block_hold, legs walk.
+func test_mix_freezes_the_upper_body_at_a_second() -> void:
+	var model := (
+		auto_free(CharacterModel.new(CharacterModel.body_path(&"male_a"), {})) as CharacterModel
+	)
+	var held := model.animation.get_animation(
+		model.mix(&"Walk_Hold_Test", &"Walk", &"Sword_Block", 0.4)
+	)
+	var walk := model.animation.get_animation(&"Walk")
+	var frozen := 0
+	var moving := 0
+	for track in held.get_track_count():
+		if held.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var bone := StringName(held.track_get_path(track).get_concatenated_subnames())
+		if CharacterModel.LEG_BONES.has(bone):
+			moving += 1 if held.track_get_key_count(track) > 1 else 0
+		else:
+			frozen += 1 if held.track_get_key_count(track) == 1 else 0
+	assert_int(frozen).is_greater(10)
+	assert_int(moving).is_greater(0)
+	assert_float(held.length).is_equal(walk.length)

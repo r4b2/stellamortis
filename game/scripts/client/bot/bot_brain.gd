@@ -33,8 +33,9 @@ var goal: StringName = &"camp"
 var me: SimPlayer
 ## Role: the crossbow instead of the sword.
 var ranged := false
-## The weapon it fights with now: the role's, or the other one against a target that resists
-## the role's type (BotSkill.reads_types).
+## Whether it fights with set 2 now (M47: any weapon, the crossbow in the starting kit): the
+## role's set, or the other one against a target that resists the role's type
+## (BotSkill.reads_types).
 var crossbow := false
 ## Where to walk when it has nowhere known to go (null: it searches).
 var goal_point: Variant = null
@@ -264,7 +265,7 @@ func _plan(foe: Foe, start: float, now: float, burden: int) -> Plan:
 			var parry := swing.parryable and swing.bolts == 0
 			if parry and _rng.randf() < skill.parry_chance:
 				plan.kind = Evade.PARRY
-				plan.press_at = plan.strike_at - t.parry_window / 2.0 - TICK
+				plan.press_at = plan.strike_at - me.weapon_type().parry_window / 2.0 - TICK
 				plan.press_at += _rng.randfn(0.0, skill.parry_error_ms) / 1000.0
 			elif burden != Loadout.Burden.OVERLOADED and _rng.randf() < skill.dodge_chance:
 				plan.kind = Evade.ROLL
@@ -373,7 +374,7 @@ func _think(view: Seen, now: float, dt: float) -> void:
 		_back_away(foe)
 	elif foe != null:
 		state = State.ENGAGE
-		if crossbow:
+		if _type().ranged:
 			_shoot(view, now, foe)
 		else:
 			_melee(view, now, foe)
@@ -440,19 +441,31 @@ func _arm(foe: Foe) -> void:
 		_held = 0
 
 
-## Whether it fights this kind with the crossbow: its role's weapon, unless the skill reads types
-## and it holds both: a ranged bot draws the sword when the kind resists pierce and not slash, a
-## melee bot takes the crossbow only when the sword does at most CROSSBOW_WHEN_BLADE_BELOW of it.
+## Whether it fights this kind with set 2: its role's set, unless the skill reads types and it
+## holds both: a ranged bot takes set 1 when the kind resists set 2's types and not set 1's, a
+## melee bot takes set 2 only when set 1 does at most CROSSBOW_WHEN_BLADE_BELOW of it.
 func crossbow_against(kind_id: StringName) -> bool:
 	if not skill.reads_types or me == null or me.main_hand == 0 or me.ranged == 0:
 		return ranged
 	var kind := Combat.enemy_kind(kind_id)
-	var light := Combat.attack(Combat.weapon_type(me.main_hand).light).shares()
-	var blade := Loadout.damage_dealt(Loadout.shares(light, me.main_hand), kind)
-	var bolt := Loadout.damage_dealt(Loadout.shares(SimPlayer.BOLT_SHARES, me.ranged), kind)
+	var first := _type_multiplier(me.main_hand, kind)
+	var second := _type_multiplier(me.ranged, kind)
 	if ranged:
-		return not (bolt < 1.0 and blade >= 1.0)
-	return blade <= bolt * CROSSBOW_WHEN_BLADE_BELOW
+		return not (second < 1.0 and first >= 1.0)
+	return first <= second * CROSSBOW_WHEN_BLADE_BELOW
+
+
+## What a weapon's types multiply its hits on a kind by: bolts for ranged types, the first swing
+## for melee ones.
+static func _type_multiplier(item: int, kind: int) -> float:
+	var type := Combat.weapon_type(item)
+	var base := SimPlayer.BOLT_SHARES if type.ranged else Combat.attack(type.light).shares()
+	return Loadout.damage_dealt(Loadout.shares(base, item), kind)
+
+
+## The type of the set it fights with now.
+func _type() -> WeaponType:
+	return Combat.weapon_type(me.ranged if crossbow else me.main_hand)
 
 
 func _wants(foe: Foe) -> bool:
@@ -507,7 +520,8 @@ func _melee(view: Seen, now: float, foe: Foe) -> void:
 	var dist := to.length()
 	var dir := to / maxf(dist, 0.001)
 	_look = dir
-	var light := Combat.attack(&"light_1")
+	var type := _type()
+	var light := Combat.attack(type.light)
 	var stand := light.reach * 0.7 + foe.radius
 	if dist > stand + 0.3:
 		_wish = _clear(dir)
@@ -533,7 +547,7 @@ func _melee(view: Seen, now: float, foe: Foe) -> void:
 			_swing(Combat.attack(_chain_id).next, now, PlayerControls.Buttons.ATTACK)
 	elif (now >= _rest_until or riposte) and view.stamina > skill.stamina_reserve:
 		var heavy := _wants_heavy(view, foe)
-		var id := &"heavy" if heavy else &"light_1"
+		var id := type.heavy if heavy else type.light
 		var def := Combat.attack(id)
 		if into or not _attack_blocked(now, def.windup + def.active):
 			var bit := PlayerControls.Buttons.HEAVY if heavy else PlayerControls.Buttons.ATTACK
@@ -546,14 +560,17 @@ func _swing(id: StringName, now: float, bit: int) -> void:
 	_tap(bit, now)
 	_chain_n += 1
 	_chain_id = id
-	var link := def.next != &"" and id != &"heavy" and _chain_n < skill.combo_length
+	var type := _type()
+	# combo_length counts links of the sword's three; other chains scale it (daggers have four).
+	var links := roundi(skill.combo_length * type.chain_length() / 3.0)
+	var link := def.next != &"" and id != type.heavy and _chain_n < links
 	_chain_link_at = now + def.windup + def.active + TICK if link else INF
 	_chain_ends = now + def.windup + def.active + def.recover + 2.0 * TICK
 
 
 func _wants_heavy(view: Seen, foe: Foe) -> bool:
 	var open := foe.action == Enemy.Action.STAGGER or foe.action == Enemy.Action.RECOVER
-	var cost := Combat.attack(&"heavy").stamina
+	var cost := Combat.attack(_type().heavy).stamina
 	return skill.uses_heavy and open and view.stamina >= skill.stamina_reserve + cost
 
 
@@ -575,9 +592,10 @@ func _shoot(view: Seen, now: float, foe: Foe) -> void:
 		_wish = _clear(to / dist)
 	_held |= PlayerControls.Buttons.BLOCK
 	if not _drawing and now >= _draw_rest and view.stamina > skill.stamina_reserve:
-		if not _attack_blocked(now, t.draw_time):
+		var draw := float(me.draw_ticks()) / Combat.TICKRATE
+		if not _attack_blocked(now, draw):
 			_drawing = true
-			_draw_end = now + t.draw_time
+			_draw_end = now + draw
 			_bias_yaw = deg_to_rad(_rng.randfn(0.0, skill.aim_error_deg))
 			_bias_pitch = deg_to_rad(_rng.randfn(0.0, skill.aim_error_deg))
 	if _drawing:
@@ -590,7 +608,7 @@ func _shoot(view: Seen, now: float, foe: Foe) -> void:
 
 ## Melee aim error is rolled anew now and then, a drawing crossbow's settles.
 func _update_bias(now: float, dt: float) -> void:
-	if crossbow:
+	if _type().ranged:
 		if _drawing:
 			var settle := exp(-skill.aim_settle * dt)
 			_bias_yaw *= settle

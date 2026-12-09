@@ -437,13 +437,14 @@ func weapon_type() -> WeaponType:
 	return Combat.weapon_type(active_item())
 
 
-## The share of a hit a block stops: the shield's with set 1 and a one-handed weapon, else the
-## weapon type's own.
+## Whether the off hand blocks: set 1 with a one-handed weapon.
+func shielded() -> bool:
+	return weapon == Weapon.SWORD and not weapon_type().two_handed
+
+
+## The share of a hit a block stops: the off hand's with shielded(), else the weapon type's own.
 func block_share() -> float:
-	var type := weapon_type()
-	if weapon == Weapon.SWORD and not type.two_handed:
-		return Loadout.block_share(off_hand)
-	return type.block_share
+	return Loadout.block_share(off_hand) if shielded() else weapon_type().block_share
 
 
 ## Ticks to a full draw of set 2's weapon (bows and crossbows are only ever worn there).

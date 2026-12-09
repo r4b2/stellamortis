@@ -108,7 +108,7 @@ func move(from: int, to: int) -> bool:
 	var before := cells.duplicate()
 	if not _move(from, to):
 		return false
-	if at(Cell.OFF) == null or not _two_handed(at(Cell.MAIN)):
+	if at(Cell.OFF) == null or not two_handed(at(Cell.MAIN)):
 		return true
 	# Whichever of the two arrived stays.
 	if (to == Cell.MAIN or from == Cell.MAIN) and unequip(Cell.OFF):
@@ -120,7 +120,8 @@ func move(from: int, to: int) -> bool:
 	return false
 
 
-static func _two_handed(stack: Stack) -> bool:
+## Whether a stack is a two-handed weapon (it empties the off hand).
+static func two_handed(stack: Stack) -> bool:
 	return stack != null and Combat.weapon_type(Items.index(stack.id)).two_handed
 
 

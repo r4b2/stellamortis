@@ -1,6 +1,6 @@
 # M47 Weapon types
 
-Status: Planned (detailed to file level 2026-12-09, when M46 closed).
+Status: Built (2026-12-09, v0.39.0), play-test pending.
 
 ## Goal
 
@@ -56,6 +56,8 @@ As built (task 2): items `mace_iron`, `spear_ash`, `daggers_seax` (rarity 1), `b
 Files: `client/player_view.gd` (idle, block and attack clips by `WeaponType`; `AttackDef.animation` per attack; a clip played at another speed where UAL has none), `client/character_model.gd` `GRIPS` for the new props, `client/weapon_bar.gd` (two sets, set 2 any weapon), `client/inventory_panel.gd` (a two-handed main greys the off hand cell), `client/item_tooltip.gd` (type name, reach, speed), `client/bot/bot_brain.gd` (reach and chain length from the worn type instead of the sword's; `crossbow_against` from M46 compares the two sets' types), `tools/scenarios/*.json` expectations, `docs/PLAYTEST.md`.
 
 Done when: checks green, the full suite's expectations pass (`--repeat=5` on the camp and Warden scenarios), screenshots of each type mid-swing, play-test items written (does each type feel different, which clips look wrong).
+
+As built (task 3): the view keeps the three prop slots (`sword` = main hand, `shield` = off hand, `crossbow` = set 2's item, whatever type) and adds `left` (the second seax); a block without a shield holds `WeaponType.block_clip` frozen at `block_hold` seconds (`CharacterModel.mix(..., upper_at)`; ranged types loop their aim pose, `block_hold` -1); `SimPlayer.shielded()`; `Inventory.two_handed` is public and greys the off hand in `InventoryPanel` and `WeaponBar`; `ItemTooltip.weapon_rows` (type, reach and swing time, or draw time); `BotBrain` takes reach, chain, heavy, parry window and draw time from the type of the set it fights with (`_type()`), scales `combo_length` by `chain_length() / 3`, and compares the two sets with `_type_multiplier` (bolts for ranged types, the first swing for melee). No scenario expectations changed: bots wear the starting kit (sword, shield, crossbow), whose type numbers are today's.
 
 ## Out of scope
 

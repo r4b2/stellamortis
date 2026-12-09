@@ -32,3 +32,16 @@ func test_active_set_is_lit() -> void:
 	bar.set_active(SimPlayer.Weapon.CROSSBOW)
 	assert_bool(bar.slots[0].cursor or bar.slots[1].cursor).is_false()
 	assert_bool(bar.slots[2].cursor).is_true()
+
+
+## M47: set 2 takes any weapon (no bolt count on a blade), a two-handed main greys the off hand.
+func test_set_two_shows_any_weapon_and_two_hands_grey_the_off_hand() -> void:
+	var inv := Inventory.starting_kit()
+	inv.cells[Inventory.Cell.RANGED] = Inventory.Stack.new(&"axe_bronze", 1)
+	var bar := _bar(inv)
+	assert_str(bar.slots[2].stack.id).is_equal("axe_bronze")
+	assert_int(bar.slots[2].stack.count).is_equal(1)
+	assert_float(bar.slots[1].modulate.a).is_equal(1.0)
+	inv.cells[Inventory.Cell.MAIN] = Inventory.Stack.new(&"greatsword", 1)
+	bar.show_inventory(inv)
+	assert_float(bar.slots[1].modulate.a).is_less(1.0)
