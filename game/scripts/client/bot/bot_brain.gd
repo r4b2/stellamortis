@@ -447,7 +447,7 @@ func crossbow_against(kind_id: StringName) -> bool:
 	if not skill.reads_types or me == null or me.main_hand == 0 or me.ranged == 0:
 		return ranged
 	var kind := Combat.enemy_kind(kind_id)
-	var light := Combat.attack(Combat.PLAYER_ATTACKS[0]).shares()
+	var light := Combat.attack(Combat.weapon_type(me.main_hand).light).shares()
 	var blade := Loadout.damage_dealt(Loadout.shares(light, me.main_hand), kind)
 	var bolt := Loadout.damage_dealt(Loadout.shares(SimPlayer.BOLT_SHARES, me.ranged), kind)
 	if ranged:

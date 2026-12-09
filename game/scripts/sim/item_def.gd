@@ -43,6 +43,9 @@ const RARITY_COLORS: Array[Color] = [
 ## items with no model, and the generator's params (sizes, material roles, wear).
 @export var look: StringName = &""
 @export var look_params: Dictionary = {}
+## Weapons, crossbows and bows: the WeaponType id (data/weapons/); empty is `sword` for the main
+## hand and `crossbow` for the ranged slot (Combat.weapon_type).
+@export var weapon_type: StringName = &""
 ## The CharacterModel.show_prop name of a hand item.
 @export var prop: StringName = &""
 ## M51: a legendary's fixed attributes (Attributes id to value); other items roll theirs.

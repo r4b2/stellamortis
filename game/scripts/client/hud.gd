@@ -208,12 +208,12 @@ func _process(delta: float) -> void:
 	_stamina.max_value = t.max_stamina
 	_stamina.value = player.stamina
 	_dead.visible = player.action == SimPlayer.Action.DEAD
-	var crossbow := player.weapon == SimPlayer.Weapon.CROSSBOW
+	var crossbow := player.weapon_type().ranged
 	weapon_bar.set_active(player.weapon)
 	_crosshair.visible = crossbow and player.action != SimPlayer.Action.DEAD
 	var draw := 0.0
 	if player.action == SimPlayer.Action.DRAW:
-		draw = clampf(float(player.action_time) / Combat.ticks(t.draw_time), 0.0, 1.0)
+		draw = clampf(float(player.action_time) / player.draw_ticks(), 0.0, 1.0)
 	_crosshair.charge = draw
 	_show_encounter()
 

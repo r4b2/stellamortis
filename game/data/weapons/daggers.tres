@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/weapon_type.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+light = &"daggers_1"
+heavy = &"daggers_heavy"
+two_handed = true
+block_share = 0.5
+parry_window = 0.25
+swing_move = 0.5

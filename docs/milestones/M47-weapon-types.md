@@ -31,13 +31,15 @@ Files:
 - `scripts/sim/item_def.gd`: `@export var weapon_type: StringName` (weapons, crossbows and bows; empty = `sword` for `Slot.MAIN`, `crossbow` for `Slot.RANGED`).
 - `scripts/sim/combat.gd`: `PLAYER_ATTACKS` becomes every player attack id of every type, built from the weapon files in a fixed order (sorted ids), so `SimPlayer.attack` stays one `u8` index (at most 255 attacks: assert it); `Combat.weapon_type(item_index) -> WeaponType`.
 - `scripts/sim/sim_player.gd`: `_start_attack` takes the first light and the heavy from the weapon type of the item in the active set (`main_hand` for set 1, `ranged` for set 2); `HEAVY_ATTACK` goes away; `_keep_acting` follows `next` as today. `weapon` keeps two values but means set 1 or set 2; set 2 may hold a melee weapon (two weapon sets, play-test 2026-11-18). A ranged type keeps today's `DRAW`/`SHOOT` (bow numbers from its `WeaponType`, crossbow from `Tuning` as today). Block uses the type's `block_share` with a two-handed weapon (no shield), `Loadout.block_share(off_hand)` otherwise.
-- `scripts/sim/inventory.gd`: equipping a two-handed weapon in `MAIN` moves the off hand to the bag (and equipping a shield with a two-handed main moves the weapon); `Cell.RANGED` accepts any weapon item (set 2). Server-side, in `Inventory.equip`/`move`, tested in `tests/inventory_test.gd`.
+- `scripts/sim/inventory.gd`: equipping a two-handed weapon in `MAIN` moves the off hand to the bag (and equipping a shield with a two-handed main moves the weapon); `Cell.RANGED` accepts any weapon item (set 2). Server-side, in `Inventory.equip`/`move`, tested in `tests/weapon_type_test.gd` (inventory_test is at the lint limit of 20 tests).
 - `scripts/sim/loadout.gd`: nothing new beyond the set 2 item feeding `parts` when set 2 is a melee weapon.
 - `Net.PROTOCOL_VERSION` (the attack table changes).
 
 Tests: `tests/weapon_type_test.gd` (new): each type's chain length and that every `next` resolves; `PLAYER_ATTACKS` order is stable and under 256; a two-handed equip empties the off hand; set 2 with an axe swings the axe chain; `tests/combat_test.gd`, `tests/gear_test.gd` and `tests/damage_type_test.gd` pass unchanged with the sword (today's numbers). `python tools/run_load_test.py` still holds 29 tps.
 
 Done when: checks green, the load test holds, `--suite --short` runs.
+
+As built (task 1): `PLAYER_ATTACKS` became `Combat.player_attacks()` (cached, sorted; `Combat.player_attack_index(id)`), types are listed in `Combat.WEAPON_TYPES`; `WeaponType` has `draw_scale`, `shot_speed`, `shot_damage`, `shot_stamina` (scales on Tuning's crossbow numbers; the crossbow is 1) and `attacks()`/`chain_length()`; `SimPlayer.active_item()`, `weapon_type()`, `block_share()` (the shield only with set 1 and a one-handed main), `draw_ticks()` (shots always come from set 2); the parry window is the type's. Daggers are two-handed (a pair). Placeholder attacks for every type exist (`axe_1`, `mace_heavy`, ...) and one item, `greatsword`; task 2 tunes them. `combat_test` asserted the raw index 2 for `light_3`: it now asks `player_attack_index`.
 
 ### 2. Content (Sonnet)
 

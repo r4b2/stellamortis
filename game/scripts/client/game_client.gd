@@ -554,7 +554,7 @@ func _process(delta: float) -> void:
 		_set_benders()
 	if me != null and not bot:
 		_rig.aiming = (
-			me.weapon == SimPlayer.Weapon.CROSSBOW
+			me.weapon_type().ranged
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 			and (Input.is_action_pressed(&"block") or me.action == SimPlayer.Action.DRAW)
 		)

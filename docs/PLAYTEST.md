@@ -389,3 +389,8 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 ## M51 Rarity and rolled attributes
 
 - [ ] Task 1 (saves): a character and a world from before M51 load with every item where it was (the Runed sword still blue); gear picked up from a kill, a chest, the Warden or a grave after M51 keeps what it rolled when it is moved, worn, taken off, dropped and picked up again, sorted, and after a restart.
+
+## M47 Weapon types
+
+- [ ] Task 1 (chains): the Bronze Axe from the starting spares swings two wide, slow hits and a heavy; does it feel heavier than the sword? The Iron Greatsword (task 1 has no loot for it yet: `--debug-bag` or a saved character) takes both hands: wearing it sends the shield to the bag, and wearing a shield sends it to the bag.
+- [ ] Task 1 (second set): put the axe in the ranged cell and press 2: it swings the axe chain and RMB blocks (no shield, weaker than with one; no zoom). The model still shows the crossbow until task 3.

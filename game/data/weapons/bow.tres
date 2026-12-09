@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/weapon_type.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+two_handed = true
+ranged = true
+draw_scale = 0.6
+shot_speed = 0.8
+shot_damage = 0.75
+shot_stamina = 0.7
+idle_clip = &"Pistol_Idle"
+block_clip = &"Pistol_Aim_Neutral"

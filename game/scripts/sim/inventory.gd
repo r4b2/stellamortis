@@ -79,7 +79,7 @@ static func valid(cell: int) -> bool:
 
 
 ## Whether a stack of this id may sit in a cell: any item in the bag, only the matching item in
-## a gear cell.
+## a gear cell; the ranged cell is the second weapon set (M47) and takes main hand weapons too.
 static func fits(cell: int, id: StringName) -> bool:
 	var def := Items.by_id(id)
 	if def == null or not valid(cell):
@@ -88,6 +88,8 @@ static func fits(cell: int, id: StringName) -> bool:
 		return true
 	if def.slot == ItemDef.Slot.TRINKET:
 		return cell == Cell.TRINKET_A or cell == Cell.TRINKET_B
+	if cell == Cell.RANGED and def.slot == ItemDef.Slot.MAIN:
+		return true
 	return SLOT_CELL.get(def.slot, -1) == cell
 
 
@@ -96,8 +98,33 @@ func at(cell: int) -> Stack:
 
 
 ## Moves the stack in `from` to `to`: into an empty cell, merged into the same item with room, or
-## swapped with what is there (a swap needs the other stack to fit `from`).
+## swapped with what is there (a swap needs the other stack to fit `from`). A two-handed weapon
+## and an off hand item are never worn together: the one already worn goes to the bag, and
+## without room there nothing moves.
 func move(from: int, to: int) -> bool:
+	var hands := [Cell.MAIN, Cell.OFF]
+	if not (from in hands or to in hands):
+		return _move(from, to)
+	var before := cells.duplicate()
+	if not _move(from, to):
+		return false
+	if at(Cell.OFF) == null or not _two_handed(at(Cell.MAIN)):
+		return true
+	# Whichever of the two arrived stays.
+	if (to == Cell.MAIN or from == Cell.MAIN) and unequip(Cell.OFF):
+		return true
+	if (to == Cell.OFF or from == Cell.OFF) and unequip(Cell.MAIN):
+		return true
+	# Only stacks of one reach MAIN and OFF, never a merge, so the old array is the old state.
+	cells = before
+	return false
+
+
+static func _two_handed(stack: Stack) -> bool:
+	return stack != null and Combat.weapon_type(Items.index(stack.id)).two_handed
+
+
+func _move(from: int, to: int) -> bool:
 	var moving := at(from)
 	if moving == null or not valid(to) or from == to or not fits(to, moving.id):
 		return false

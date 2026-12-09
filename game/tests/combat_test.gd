@@ -88,7 +88,7 @@ func test_combo_chains_three_lights() -> void:
 		await _run(Combat.attack(id).active_end_ticks() + 1)
 		expected -= Combat.attack(id).damage
 	assert_float(_passive.health).is_equal_approx(expected, 0.01)
-	assert_int(_player.attack).is_equal(2)
+	assert_int(_player.attack).is_equal(Combat.player_attack_index(&"light_3"))
 
 
 func test_attacks_cost_stamina_and_zero_stamina_blocks_them() -> void:

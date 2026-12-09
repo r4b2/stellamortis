@@ -22,7 +22,7 @@ func _sum(parts: Dictionary[int, float]) -> float:
 
 func test_parts_sum_to_the_attack_damage() -> void:
 	var sword := Items.index(&"sword")
-	for id: StringName in Combat.PLAYER_ATTACKS:
+	for id: StringName in Combat.weapon_type_by_id(&"sword").attacks():
 		var def := Combat.attack(id)
 		var parts := Loadout.parts(def, sword)
 		assert_float(_sum(parts)).is_equal_approx(def.damage * Loadout.damage_scale(sword), 0.001)

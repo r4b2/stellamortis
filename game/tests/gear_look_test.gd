@@ -55,12 +55,12 @@ func test_params_change_the_look_and_wear_darkens_it() -> void:
 ## A blade does not suggest more reach than the swing has: tip to grip stays under the attack's
 ## reach (which is measured from the player's center, so this is a loose bound).
 func test_a_weapon_is_not_longer_than_its_attack_reaches() -> void:
-	var reach := 99.0
-	for id in Combat.PLAYER_ATTACKS:
-		reach = minf(reach, Combat.attack(id).reach)
 	for def in _items_with_look():
 		if def.kind != ItemDef.Kind.WEAPON:
 			continue
+		var reach := 99.0
+		for id in Combat.weapon_type(Items.index(def.id)).attacks():
+			reach = minf(reach, Combat.attack(id).reach)
 		var length := 0.0
 		match def.look:
 			&"sword":

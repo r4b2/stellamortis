@@ -165,7 +165,7 @@ func _sounds(delta: float) -> void:
 	if action == a.ATTACK:
 		var windup := Combat.player_attack(player.attack).windup_ticks()
 		if (fresh and time >= windup) or (not fresh and _heard_time < windup and time >= windup):
-			var heavy := player.attack == SimPlayer.HEAVY_ATTACK
+			var heavy := Combat.player_attacks()[player.attack] == player.weapon_type().heavy
 			Sounds.play(self, &"swing_heavy" if heavy else &"swing")
 	elif fresh:
 		match action:
@@ -298,7 +298,7 @@ func _locomotion(t: Tuning) -> void:
 	var walk := t.walk_speed * scale
 	var sprint := t.sprint_speed * scale
 	if speed < 0.4:
-		_model.loop(&"Sword_Idle" if player.weapon == SimPlayer.Weapon.SWORD else &"Pistol_Idle")
+		_model.loop(player.weapon_type().idle_clip)
 	elif speed < (walk + sprint) / 2.0:
 		_model.loop(&"Jog_Fwd", speed / walk * 0.8)
 	else:

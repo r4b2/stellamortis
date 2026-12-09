@@ -10,8 +10,10 @@ enum Outcome { IMMUNE, RESISTED, NORMAL, WEAK }
 
 ## Must match netfox/time/tickrate: rollback state counts ticks, data uses seconds.
 const TICKRATE := 30
-## Player attacks by index, so the rolled back state can hold an int.
-const PLAYER_ATTACKS: Array[StringName] = [&"light_1", &"light_2", &"light_3", &"heavy"]
+## Weapon types (M47): file names in data/weapons/. Their attacks make player_attacks().
+const WEAPON_TYPES: Array[StringName] = [
+	&"axe", &"bow", &"crossbow", &"daggers", &"greatsword", &"mace", &"spear", &"sword"
+]
 
 ## Enemy kinds by index (a slot's rolled back `kind`); 0 is the free slot. The id is the file
 ## name in data/enemies/.
@@ -39,6 +41,8 @@ const AIM_RANGE := 120.0
 
 static var _attacks := {}
 static var _enemy_defs := {}
+static var _weapon_types := {}
+static var _player_attacks: Array[StringName] = []
 
 
 static func ticks(seconds: float) -> int:
@@ -75,8 +79,45 @@ static func outcome(multiplier: float) -> Outcome:
 	return Outcome.WEAK if multiplier > 1.0 else Outcome.NORMAL
 
 
+## Every attack of every weapon type, sorted by id: SimPlayer.attack is an index into it, one u8
+## on the wire (Wire), so adding attacks reorders it (a protocol bump) and it stays under 256.
+static func player_attacks() -> Array[StringName]:
+	if _player_attacks.is_empty():
+		var ids: Array[StringName] = []
+		for type_id in WEAPON_TYPES:
+			for id in weapon_type_by_id(type_id).attacks():
+				if not ids.has(id):
+					ids.append(id)
+		ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+		assert(ids.size() < 256, "SimPlayer.attack is a u8")
+		_player_attacks = ids
+	return _player_attacks
+
+
 static func player_attack(index: int) -> AttackDef:
-	return attack(PLAYER_ATTACKS[index])
+	return attack(player_attacks()[index])
+
+
+## The index of an attack id in player_attacks(), -1 if no weapon uses it.
+static func player_attack_index(id: StringName) -> int:
+	return player_attacks().find(id)
+
+
+static func weapon_type_by_id(id: StringName) -> WeaponType:
+	if not _weapon_types.has(id):
+		_weapon_types[id] = load("res://data/weapons/%s.tres" % id) as WeaponType
+	return _weapon_types[id]
+
+
+## The weapon type of a worn item (an Items index): its ItemDef.weapon_type, else the crossbow for
+## a ranged slot item and the sword for anything else, nothing worn included (fists swing like it).
+static func weapon_type(item_index: int) -> WeaponType:
+	var def := Items.def(item_index)
+	if def and def.weapon_type != &"":
+		return weapon_type_by_id(def.weapon_type)
+	if def and def.slot == ItemDef.Slot.RANGED:
+		return weapon_type_by_id(&"crossbow")
+	return weapon_type_by_id(&"sword")
 
 
 ## Whether a swing from origin toward forward (both in the plane of up) reaches a body of
