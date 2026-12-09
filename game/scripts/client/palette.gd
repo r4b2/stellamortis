@@ -50,7 +50,7 @@ static var _lock := Mutex.new()
 ## SkyView.COLORS, phases SkyView.PHASES (night, dawn, day, dusk).
 @export var sky: Dictionary = {}
 ## The same for the numbers (SkyView.NUMBERS), plus "ambient_floor": the least ambient energy at
-## any hour, so the night stays playable.
+## any hour, so the night stays playable, and "fog_density_mist": the fog in full mist.
 @export var sky_numbers: Dictionary = {}
 
 

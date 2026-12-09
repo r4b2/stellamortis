@@ -72,6 +72,8 @@ var world_seconds := 0.0
 var world_time_heard := false
 ## An hour the view's time of day stands at (--time, screenshots), null to follow the server.
 var time_pin: Variant = null
+## [kind, strength] the view's weather stands at (--weather, screenshots), null to follow it.
+var weather_pin: Variant = null
 ## Over WebRTC: the lobby that set up the connection.
 var lobby: LobbyClient
 ## Debug: only relay ICE candidates (LobbyClient.relay_only).
@@ -100,6 +102,7 @@ var _panel: InventoryPanel
 var _objects: ObjectsView
 ## The planet's wind (Sounds.ambience).
 var _ambience: AudioStreamPlayer
+var _weather: WeatherView
 var _started_ms := 0
 ## The weapon picked with 1, 2 or the wheel (SimPlayer.Weapon).
 var _wanted_weapon := 0
@@ -148,6 +151,9 @@ func _ready() -> void:
 	add_child(_overlay)
 	_ambience = AudioStreamPlayer.new()
 	add_child(_ambience)
+	_weather = WeatherView.new()
+	_weather.pin = weather_pin
+	add_child(_weather)
 	_map = MapPanel.new()
 	_map.world = _world
 	_map.camera = _rig.camera
@@ -511,9 +517,18 @@ func _process(delta: float) -> void:
 	if me != null:
 		var place := Layout.place_at(me.global_position)
 		_world.arena.show_place(place)
-		if _world.arena.sky != null:
-			_world.arena.sky.update(me.global_position, world_seconds, delta)
-		Sounds.ambience(_ambience)
+		var sky := _world.arena.sky
+		_weather.update(
+			me.global_position,
+			me.up,
+			_world.world_seed,
+			world_seconds,
+			_rig.camera.global_position,
+			sky
+		)
+		if sky != null:
+			sky.update(me.global_position, world_seconds, delta)
+		Sounds.ambience(_ambience, _weather.state.wind)
 	if me != null and not bot:
 		_rig.aiming = (
 			me.weapon == SimPlayer.Weapon.CROSSBOW

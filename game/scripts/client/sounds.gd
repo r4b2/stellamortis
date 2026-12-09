@@ -13,6 +13,10 @@ const BLADES := "res://assets/sounds/blades/"
 const BUSES := [&"Effects", &"Ambience", &"UI"]
 ## Level of the planet's wind on its 2D player, on top of the Ambience bus.
 const WIND_DB := -18.0
+## Decibels the wind gains from calm to a full gale (Weather.State.wind 1).
+const GALE_GAIN_DB := 8.0
+## Level of the rain and gale loops at full strength.
+const WEATHER_DB := -14.0
 ## Sound name -> its files (one is picked at random each time).
 static var library := {
 	&"step_grass": _numbered(KENNEY + "footstep_grass_%03d.ogg", 5),
@@ -50,6 +54,8 @@ static var library := {
 	&"loot_pickup": [KENNEY + "confirmation_001.ogg"],
 	&"chest_open": [KENNEY + "creak1.ogg"],
 	&"wind_barrows": [SYNTH + "wind_barrows.wav"],
+	&"rain": [SYNTH + "rain.wav"],
+	&"gale": [SYNTH + "gale.wav"],
 }
 static var _streams := {}
 
@@ -107,15 +113,43 @@ static func loop(
 
 
 ## The place's ambience on a 2D player (the wind of the Barrows and the realms).
-static func ambience(player: AudioStreamPlayer) -> void:
+static func ambience(player: AudioStreamPlayer, wind := 0.15) -> void:
 	if _silent():
 		return
+	var calm := Tuning.data().calm_wind
+	# The wind files peak near full scale, far too loud at 0 dB; a gale adds GALE_GAIN_DB.
+	player.volume_db = WIND_DB + GALE_GAIN_DB * (wind - calm) / (1.0 - calm)
 	var stream := _looping(&"wind_barrows")
 	if player.stream == stream and player.playing:
 		return
 	player.bus = &"Ambience"
-	# The wind files peak near full scale, far too loud at 0 dB.
-	player.volume_db = WIND_DB
+	player.stream = stream
+	player.play()
+
+
+## The weather's loop (M44): rain for rain and drizzle (drizzle at half), the gale's wind for a
+## gale, louder with strength; silent for clear and mist.
+static func weather(player: AudioStreamPlayer, kind: StringName, strength: float) -> void:
+	if _silent():
+		return
+	var sound := &""
+	var level := strength
+	match kind:
+		&"rain":
+			sound = &"rain"
+		&"drizzle":
+			sound = &"rain"
+			level *= 0.5
+		&"gale":
+			sound = &"gale"
+	if sound == &"" or level < 0.01:
+		player.stop()
+		return
+	player.volume_db = WEATHER_DB + linear_to_db(level)
+	var stream := _looping(sound)
+	if player.stream == stream and player.playing:
+		return
+	player.bus = &"Ambience"
 	player.stream = stream
 	player.play()
 

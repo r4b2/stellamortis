@@ -1,6 +1,7 @@
 """Synthesizes the sounds no CC0 pack had (PLAN §6 M14): a crossbow twang, the
 telegraph cue, embers, the portal hum and travel shimmer, the gravity well rumble, a jump pad
-whoom, and ambience loops (wind for the keep and the Barrows, torch crackle). Standard library
+whoom, and ambience loops (wind for the keep and the Barrows, torch crackle; M44: rain and a
+gale). Standard library
 only; the output is checked in, so run this only to change a sound:
 
     python tools/make_sounds.py
@@ -192,6 +193,25 @@ def crackle(seed: int, length: float) -> list[float]:
     return crossfade_loop(out, 0.2)
 
 
+def rain(seed: int, length: float) -> list[float]:
+    """Loopable rain: a soft high hiss with many small drops."""
+    rng = random.Random(seed)
+    hiss = Filter()
+    out = []
+    drops: list[tuple[int, float]] = []
+    for i in range(int(length * RATE)):
+        if rng.random() < 0.004:
+            drops.append((i, rng.uniform(0.2, 1.0)))
+        _, b, _ = hiss.step(rng.uniform(-1, 1), 2600, 0.6)
+        drop = 0.0
+        for start, size in drops[-12:]:
+            age = i - start
+            if age < 200:
+                drop += rng.uniform(-1, 1) * size * math.exp(-age / 25)
+        out.append(b * 0.35 + drop * 0.5)
+    return crossfade_loop(out, 0.3)
+
+
 def crossfade_loop(samples: list[float], seconds: float) -> list[float]:
     """Fades the tail into the head, so the loop point doesn't click."""
     n = int(seconds * RATE)
@@ -214,6 +234,8 @@ def main() -> None:
     write("whoom", whoom(80))
     write("wind_barrows", wind(91, 12.0, 320, 2.5))
     write("torch", crackle(100, 5.0))
+    write("rain", rain(110, 8.0))
+    write("gale", wind(120, 12.0, 700, 4.0))
 
 
 if __name__ == "__main__":

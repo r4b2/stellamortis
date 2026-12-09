@@ -1,6 +1,6 @@
 # M44 Sky, time and weather
 
-Status: In progress (tasks 1 and 2 built 2026-12-09).
+Status: Built (2026-12-09, v0.34.0), play-test pending.
 
 ## Goal
 
@@ -49,7 +49,10 @@ Tests `tests/sky_test.gd`: the palette has every sky key for every phase; `blend
 
 Done when: checks green; screenshots `--seed=1234 --time=H --screenshot=PATH` at 6, 12, 19 and 0 on `--graphics=low` and `--graphics=ultra` (eight); frame time at noon and midnight within noise of today's (`STELLAMORTIS_FRAME_STATS=5`).
 
-### 3. Weather effects and sound, close (Sonnet)
+### 3. Weather effects and sound, close (Sonnet) - built 2026-12-09
+
+Built as below, with these details: `Weather.make(kind, strength)` builds a state (also the pinned one; `Weather.at` uses it). `WeatherView.update(point, up, world_seed, world_seconds, eye, sky)` runs from `GameClient._process` before `SkyView.update`; `current`, `rain_ratio` and `rain_basis` are its pure parts. Drops: 6000 at full rain (`RAIN_AMOUNT`), boxes of 2 by 60 cm, lit per vertex (unshaded ones glared white at night), `local_coords` off so they keep falling where they started. `SkyView.fog_density(hour, mist, boost)` clamps to at least the hour's density (thinner fog would show the curve) and at most `FOG_CAP` 0.04; the palette's `fog_density_mist` is 0.03. `SkyView.overcast` (the weather's strength) fades stars and nebula (gone from 0.6): rain under a starry sky looked wrong. `Sounds.ambience(player, wind)` raises the wind loop by up to `GALE_GAIN_DB` 8 dB; `Sounds.weather` plays `rain` (drizzle at half) or `gale` at `WEATHER_DB` -14. The gale has no look of its own until M45 reads the `wind` global. Frame times on Ultra at the arrival: clear 18.2 ms at noon; rain 17.8 ms at noon, 18.0 ms at midnight; mist 17.8 and 17.6 ms.
+
 
 Files:
 

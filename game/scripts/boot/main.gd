@@ -58,6 +58,8 @@ extends Node
 ##   --show-collision               draw the collision shapes (debug; the ground too)
 ##   --look=YAW,PITCH               start the camera there (degrees, yaw 0 looks along -Z)
 ##   --time=HOUR                    the view's time of day stands at HOUR (0 to 24; screenshots)
+##   --weather=KIND[,STRENGTH]      the view's weather stands at KIND (Weather.KINDS) and STRENGTH
+##                                  (0 to 1, default 1; screenshots)
 ##   --bench=N                      time N simulated players and the enemies per tick, then quit
 ##   (none of the above)            the main menu (MainMenu); --spawn, --encounter, --look and
 ##                                  --screenshot without a role mean solo, as before M11
@@ -223,6 +225,9 @@ func _start(mode: String, code := "", world_name := "", seed_text := "") -> void
 	client.mode = mode
 	if _args.has("time"):
 		client.time_pin = float(_args["time"])
+	if _args.has("weather"):
+		var parts := (_args["weather"] as String).split(",")
+		client.weather_pin = [StringName(parts[0]), float(parts[1]) if parts.size() > 1 else 1.0]
 	if _args.has("look"):
 		var parts := (_args["look"] as String).split(",")
 		client.look = Vector2(float(parts[0]), float(parts[1]) if parts.size() > 1 else -15.0)

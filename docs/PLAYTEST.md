@@ -362,3 +362,7 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 2 (sky and light): a whole day (30 minutes; or `--time=HOUR` at 6, 12, 19 and 0): dawn and dusk read as such and are short, noon is grey and northern but not washed out, the night is dark and still playable (ground, stones and enemies visible); torches matter at night.
 - [ ] Task 2: the sun moves in small steps (0.5 degrees every few seconds): shadows do not shimmer or visibly jump; at the start of dawn (4:00) and the end of dusk (20:00) the light fades out and back while it changes between moon and sun, and nothing pops.
 - [ ] Task 2: the sun rises on your right when you face north at the start (east), stands low in the south at noon, and the sky's horizon meets the fog on the ground without a seam at every hour.
+- [ ] Task 3 (weather): over an hour of play (or `--weather=KIND[,STRENGTH]`), mist, drizzle, rain and gale come and go without popping; rain falls along your local down wherever you stand on the realm (walk far from the arrival and look up); the drops are visible by day and not glaring at night; no star shows through rain.
+- [ ] Task 3: in mist the fog thickens but you still see a few dozen meters, and the horizon never shows at any hour or weather.
+- [ ] Task 3: rain and gale sound right and are not too loud; the wind rises in a gale; clear and mist are quiet.
+- [ ] Task 3: two players see the same time and weather (join a friend mid-day, compare the sky and the rain).

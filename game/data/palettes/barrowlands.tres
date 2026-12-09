@@ -105,5 +105,6 @@ sky_numbers = {
 "sun_energy_dusk": 0.9,
 "ambient_energy_dusk": 1.6,
 "fog_density_dusk": 0.008,
-"ambient_floor": 1.2
+"ambient_floor": 1.2,
+"fog_density_mist": 0.03
 }

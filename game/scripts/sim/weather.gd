@@ -26,14 +26,18 @@ static func at(realm: RealmDef, world_seed: int, world_seconds: float) -> State:
 	var into := spells - spell
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(world_seed, realm.seed_salt, spell))
+	var kind := _pick(realm.weather, rng.randf())
+	var fade := smoothstep(0.0, t.weather_fade, into) * smoothstep(0.0, t.weather_fade, 1.0 - into)
+	return make(kind, lerpf(t.weather_peak_min, 1.0, rng.randf()) * fade)
+
+
+## A weather of that kind and strength, its wind from Tuning (also --weather's pinned one).
+static func make(kind: StringName, strength: float) -> State:
+	var t := Tuning.data()
 	var state := State.new()
-	state.kind = _pick(realm.weather, rng.randf())
-	if state.kind != &"clear":
-		var fade := (
-			smoothstep(0.0, t.weather_fade, into) * smoothstep(0.0, t.weather_fade, 1.0 - into)
-		)
-		state.strength = lerpf(t.weather_peak_min, 1.0, rng.randf()) * fade
-	var wind: float = t.weather_wind.get(state.kind, t.calm_wind)
+	state.kind = kind
+	state.strength = 0.0 if kind == &"clear" else clampf(strength, 0.0, 1.0)
+	var wind: float = t.weather_wind.get(kind, t.calm_wind)
 	state.wind = lerpf(t.calm_wind, wind, state.strength)
 	return state
 

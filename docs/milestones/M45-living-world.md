@@ -1,6 +1,6 @@
 # M45 Living world
 
-Status: Planned.
+Status: Planned (detailed to file level 2026-12-09).
 
 ## Goal
 
@@ -21,11 +21,48 @@ M37 (scatter and ground cover), M44 (wind strength and direction, sky and light)
 
 ## Tasks
 
-1. **Wind and grass (Sonnet).** Sway weights in `MeshKit` and the tree and cover generators, the shader, the global uniforms, the body positions.
-2. **Water (Opus).** `RealmDef.water_level`, the pure "is water here" function with a test, the water mesh per chunk on workers, the shader. Opus because it touches terrain chunks and a function the sim will rely on.
-3. **Particles, light, footing, close (Sonnet).** The pools, the light pass per preset with before and after screenshots and frame times, footing effects, play-test items, milestone closed.
+What M44 left for this milestone (built 2026-12-09): `Weather.at(realm, seed, seconds).wind` (0 to 1, calm 0.15, gale 1.0) is written every frame by `WeatherView.update` to the global shader uniform `wind` (`project.godot` `[shader_globals]`, a float). There is no wind direction yet. `SkyView.blend` gives the palette's fog color per phase (`Palette.sky` `fog_<phase>`), which the light pass reuses. `shaders/flat.gdshader` has a placeholder sway (per-material `wind_strength`, always 0, displacement by `VERTEX.y`) that task 1 replaces.
 
-File level detail is added when M44 lands.
+### 1. Wind and grass (Sonnet)
+
+Files:
+
+- `scripts/sim/weather.gd`: `static func wind_direction(realm, world_seed, world_seconds) -> float` (a yaw in radians in the walker's local frame, turning slowly from the same spells as `at`, pure, tested like `at`); `scripts/client/weather_view.gd` writes it as a second global, `wind_dir` (`project.godot` `[shader_globals]`, a vec3 in world space: the yaw turned into the player's tangent plane with `SimPlayer.frame`).
+- `scripts/client/meshgen/mesh_kit.gd`: sway weights in `Mesh.ARRAY_TEX_UV` (x = weight 0 to 1; absent arrays read as 0, so every kind that does not set it stays still). A helper `MeshKit.sway(arrays, from_height, to_height)` sets the weight from height in the model (0 below `from_height`, 1 at `to_height`); `MeshKit.merge` and the level-of-detail code carry the UVs along (today they copy VERTEX, NORMAL and COLOR only: lines ~74 to 76 and ~409 to 421).
+- The generators in `scripts/client/meshgen/kinds/` call `MeshKit.sway`: trees (pine, spruce, birch, oak, dead: trunk 0 below 3 m, crown high), grass, ferns, heather and bushes (blades and fronds high). Rocks, stones, logs, stumps, props and gear set nothing.
+- `shaders/flat.gdshader`: `global uniform float wind; global uniform vec3 wind_dir;`; the vertex function moves `VERTEX` along `wind_dir` (in model space: `inverse(mat3(MODEL_MATRIX)) * wind_dir`) by `UV.x * wind * amplitude * sin(TIME * speed + phase)`, where the phase comes from the instance's world position (`MODEL_MATRIX[3].xyz`; MultiMesh instances have no per-instance uniform). The `wind_strength`/`wind_speed` material uniforms go. `flat_burn.gdshader` gets the same vertex code (dying models are not scatter, but keep them alike).
+- Grass bends from bodies: `global uniform vec4 benders[4]` (xyz position, w radius) set by `GameClient` from the own player and the three nearest other players or awake enemies; only blades (`UV.x` > 0) within the radius bend away.
+
+Tests (`tests/meshgen_test.gd`): every tree kind's vertices below 3 m have weight 0; grass, fern and heather have weights above 0; a kind with no sway (rock) has none or all 0; merging keeps the UVs. `tests/daylight_test.gd`: `wind_direction` is pure and changes slowly (no step over a few degrees per second).
+
+Done when: checks green; a frame-time comparison on Ultra at the arrival with `--weather=gale` and `--weather=clear` (`STELLAMORTIS_FRAME_STATS=5`) within 1 ms; a short `--frames=10` burst shows trees and grass moving in a gale and still in calm; trunks do not leave their collision (`--show-collision`).
+
+### 2. Water (Opus)
+
+Files:
+
+- `scripts/sim/realm_def.gd`: `@export var water_level := -1000.0` (meters from the sea-level radius; below the lowest ground means no water), set in `data/realms/barrowlands.tres` so a few hollows fill (find the value from the height distribution of `Terrain.height` over `Terrain.sample_directions`; a tarn or two in the first 500 m from the arrival, none at the arrival or the boss site).
+- `scripts/sim/terrain.gd`: `static func is_water(realm, world_seed, direction) -> bool` and `water_depth(...) -> float` (pure; `Terrain.height` against `water_level`); the sim does not call them yet (M60 will).
+- New `scripts/client/water_view.gd`: per terrain chunk (`TerrainChunks` streams the collision, `TerrainView` the look: hang it on the view side next to `TerrainView`'s chunk builds), the shell at `radius + water_level` cut to the cells where the ground is below it, built on workers like `TerrainView.pack`, one `MeshInstance3D` per chunk with water.
+- New `shaders/water.gdshader`: flat facets moving slowly (vertex, by `TIME` and world position), dark color from the palette (a new role `water` in `scripts/client/palette.gd` `ROLES` and `data/palettes/barrowlands.tres`), a pale rim by depth fade, the sky's color as the only reflection, no screen-space refraction.
+- `scripts/sim/scatter.gd`/`client/ground_cover.gd`: no trees, rocks or grass in water (a check of `Terrain.is_water` where points are made; `Scatter.points` is pure, so its test numbers change: update them in the same commit).
+
+Tests (`tests/terrain_test.gd` or a new `tests/water_test.gd`): `is_water` is false at the arrival and at the boss site for seed 1234 and a few others; true at some point within 500 m for seed 1234; depth is 0 at the shore and grows inward; no scatter point stands in water.
+
+Done when: checks green; screenshots of a tarn by day, at dusk and at night on Low and Ultra; frame time within 1 ms of before.
+
+### 3. Particles, light, footing, close (Sonnet)
+
+Files:
+
+- New `scripts/client/ambient_effects.gd`: pooled `GPUParticles3D` like `HitEffects` (`scripts/client/hit_effects.gd`, `POOL`): embers at torches (`Arena._torches`) and the boss site (the M22 embers stay), motes under old trees, low mist in hollows at dawn (`Daylight.phase` DAWN), leaves in a gale (`WeatherView.state`). Build these first (the play-test of 2026-11-18 asked for them).
+- The light pass: `scripts/client/sky_view.gd` (rim light from the sky color, fog per phase already there), `scripts/client/graphics.gd` (SSAO strength, shadow softness, glow threshold per preset), `scripts/sim/arena.gd` (torch energy, reach and flicker). Before and after screenshots at noon and midnight on Low and Ultra, with frame times.
+- Footing: `scripts/client/player_view.gd` (`step_grass` at ~212 today): the ground role under the feet (grass, stone, earth, water from task 2) picks the footstep sound and a dust or splash puff from `AmbientEffects`.
+- Close: `docs/PLAYTEST.md` (M45 items), `CLAUDE.md` "Where we are", `docs/PLAN.md` §6 and §8, `VERSION` minor +1, this file's Status, and the next brief's file level detail (M46).
+
+Tests: `tests/ambient_effects_test.gd`: pools never grow past their size; the footing role at a few known spots (grass at the arrival ring's edge, stone on a ring stone's base).
+
+Done when: checks green; the screenshots and frame times above; play-test items written.
 
 ## Out of scope
 

@@ -16,6 +16,8 @@ uniform vec3 planet_dark : source_color = vec3(0.36, 0.39, 0.43);
 uniform float star_density = 0.9975;
 // 0 at night, 1 by day (Daylight.light).
 uniform float day = 0.0;
+// 0 to 1: weather clouds the night (WeatherView): stars and nebula are gone from 0.6.
+uniform float overcast = 0.0;
 uniform vec3 sky_top : source_color = vec3(0.4, 0.46, 0.53);
 uniform vec3 sky_horizon : source_color = vec3(0.64, 0.67, 0.7);
 
@@ -56,6 +58,7 @@ void sky() {
 	float n = fbm(d * 2.5 + vec3(3.0));
 	vec3 color = mix(nebula_cold, nebula_warm, smoothstep(0.35, 0.75, n)) * pow(n, 2.5) * 0.9;
 	color += vec3(star) * (1.0 - smoothstep(0.0, 0.25, -height));
+	color *= 1.0 - smoothstep(0.0, 0.6, overcast);
 	color += horizon_glow * pow(1.0 - abs(height), 10.0) * 0.7;
 	vec3 gradient = mix(sky_horizon, sky_top, smoothstep(-0.05, 0.6, height));
 	color = mix(color, gradient, day);

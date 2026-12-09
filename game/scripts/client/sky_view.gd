@@ -25,6 +25,14 @@ const SUN_MAX_ANGLE := 80.0
 ## Hours around the switch between sun and moon (start of dawn, end of dusk) over which the
 ## light fades to nothing and back, so the jump of its direction is never seen.
 const SWITCH_HOURS := 0.25
+## Fog density never goes above this, however thick the mist: past it the player is blind.
+const FOG_CAP := 0.04
+
+## Mist from 0 to 1 (WeatherView): fog thickens from the hour's density toward the palette's
+## "fog_density_mist".
+var fog_boost := 0.0
+## Any weather from 0 to 1 (WeatherView): clouds the night sky (stars and nebula fade).
+var overcast := 0.0
 
 var environment: Environment
 var light: DirectionalLight3D
@@ -103,10 +111,13 @@ func update(point: Vector3, world_seconds: float, delta: float) -> void:
 	environment.ambient_light_color = look["ambient"]
 	environment.ambient_light_energy = look["ambient_energy"]
 	environment.fog_light_color = look["fog"]
-	environment.fog_density = look["fog_density"]
+	environment.fog_density = fog_density(
+		look["fog_density"], palette.sky_numbers["fog_density_mist"], fog_boost
+	)
 	_sky.set_shader_parameter("sky_up", up)
 	_sky.set_shader_parameter("planet_direction", _frame * PLANET_DIRECTION)
 	_sky.set_shader_parameter("day", look["day"])
+	_sky.set_shader_parameter("overcast", overcast)
 	_sky.set_shader_parameter("sky_top", look["sky_top"])
 	_sky.set_shader_parameter("sky_horizon", look["sky_horizon"])
 
@@ -142,6 +153,12 @@ static func blend(palette: Palette, world_seconds: float) -> Dictionary:
 		)
 	look["ambient_energy"] = maxf(look["ambient_energy"], palette.sky_numbers["ambient_floor"])
 	return look
+
+
+## The fog density with mist: from the hour's density toward the mist's by boost, never below
+## the hour's (thinner fog would show the realm's curve, PLAN §4.8) and never above FOG_CAP.
+static func fog_density(hour_density: float, mist_density: float, boost: float) -> float:
+	return clampf(lerpf(hour_density, mist_density, boost), hour_density, FOG_CAP)
 
 
 ## The light's rotation in the walker's local frame (+Z north, -X east) at that hour: the sun

@@ -68,3 +68,10 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 [gui]
 
 theme/custom_font="res://assets/fonts/Alegreya.ttf"
+
+[shader_globals]
+
+wind={
+"type": "float",
+"value": 0.0
+}
