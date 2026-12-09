@@ -8,7 +8,7 @@ A chat box for the party, with emoji. Enter opens it, messages fade after a whil
 
 ## Depends on
 
-M54 (shares the party message RPC path). Independent of combat.
+M54 (shares the party message RPC path: the server node `Party` in `net/party.gd` with `relay`, `Limiter`, `clean_text` and the join snapshot; chat adds its RPCs there). Independent of combat.
 
 ## Design
 
