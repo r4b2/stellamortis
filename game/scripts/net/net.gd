@@ -22,6 +22,7 @@ signal ponged(sent_ms: int)
 signal server_stats_received(tps: float, tick_ms: float, tick_avg_ms: float, out_kbps: float)
 signal character_received(data: Dictionary)
 signal world_received(world_seed: int, world_name: String)
+signal world_time_received(seconds: float)
 signal room_received(code: String)
 signal notice_received(text: String)
 signal cleared_camps_requested(peer_id: int, realm_id: String)
@@ -41,7 +42,7 @@ enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 35
+const PROTOCOL_VERSION := 36
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads
@@ -89,6 +90,13 @@ func character(data: Dictionary) -> void:
 @rpc("authority", "reliable")
 func world(world_seed: int, world_name: String) -> void:
 	world_received.emit(world_seed, world_name)
+
+
+## World seconds as the server counts them (Looting.world_seconds), on joining and every
+## GameServer.WORLD_TIME_EVERY s; the client runs its own copy on between (time of day, weather).
+@rpc("authority", "reliable")
+func world_time(seconds: float) -> void:
+	world_time_received.emit(seconds)
 
 
 @rpc("any_peer", "reliable")

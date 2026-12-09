@@ -21,6 +21,9 @@ const GRAVITY_REACH := 300.0
 ## arrival (the image's pole is +Y, where players start, so a north taken from it is undefined
 ## there). See Layout.north.
 @export var north_pole := Vector3.BACK
+## Weather kinds (Weather.KINDS) and their weights; one is drawn per spell (Weather.at). Empty
+## is always clear.
+@export var weather: Dictionary[StringName, float] = {}
 ## The world flag (World.flags) set when the realm's boss falls.
 @export var boss_flag: StringName = &""
 ## Ground shape, meters: low rolling moor, broad hills, a few ridges where the mask is high.

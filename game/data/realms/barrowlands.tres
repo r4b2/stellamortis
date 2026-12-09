@@ -12,4 +12,11 @@ seed_salt = 7919
 biome = "moor"
 arrival = Vector3(0, 1, 0)
 north_pole = Vector3(0, 0, 1)
+weather = Dictionary[StringName, float]({
+&"clear": 4.0,
+&"mist": 3.0,
+&"drizzle": 2.0,
+&"rain": 1.5,
+&"gale": 1.0
+})
 boss_flag = &"warden_fallen"

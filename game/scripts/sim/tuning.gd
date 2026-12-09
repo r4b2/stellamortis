@@ -91,6 +91,28 @@ static var _data: Tuning
 ## Seconds of a gravity well's pull that become drift toward it (PLAN §4.6).
 @export var well_drag := 0.4
 
+@export_group("Daylight")
+## Seconds of one day and night (Daylight).
+@export var day_length := 1800.0
+## Share of the day that is night, centered on midnight.
+@export var night_share := 0.3333
+## Hours of dawn and of dusk each, between night and day.
+@export var twilight_hours := 1.5
+## Hour of the day at world second 0 (a new world starts in the morning).
+@export var day_start_hour := 8.0
+
+@export_group("Weather")
+## Seconds of one weather spell (Weather.at).
+@export var weather_spell := 600.0
+## Share of a spell at each end over which its weather fades in and out.
+@export var weather_fade := 0.2
+## The weakest peak strength a spell may draw (the strongest is 1).
+@export var weather_peak_min := 0.5
+## Wind with no weather, 0 to 1.
+@export var calm_wind := 0.15
+## Wind of each weather kind at full strength; kinds not listed keep calm_wind.
+@export var weather_wind: Dictionary[StringName, float] = {}
+
 
 static func data() -> Tuning:
 	if _data == null:

@@ -25,6 +25,8 @@ const SILENT_DROP := 10.0
 const AUTOSAVE := 300.0
 ## A player's character is sent at most this often (seconds).
 const CHARACTER_EVERY := 1.0
+## Seconds between world time updates to the clients (Net.world_time).
+const WORLD_TIME_EVERY := 10.0
 
 var net: Net
 var solo := false
@@ -156,6 +158,15 @@ func start(port: int) -> void:
 		timer.autostart = true
 		timer.timeout.connect(save_world)
 		add_child(timer)
+	var clock := Timer.new()
+	clock.wait_time = WORLD_TIME_EVERY
+	clock.autostart = true
+	clock.timeout.connect(
+		func() -> void:
+			for id: int in _names:
+				net.world_time.rpc_id(id, _looting.world_seconds)
+	)
+	add_child(clock)
 	net.pickup_requested.connect(
 		func(id: int, object_id: int) -> void:
 			if _heard.has(id):
@@ -389,6 +400,7 @@ func _on_hello(
 	if room != "":
 		net.room.rpc_id(id, room)
 	# The client builds the world from the seed before anything is spawned for it.
+	net.world_time.rpc_id(id, _looting.world_seconds)
 	net.world.rpc_id(id, world_seed, world_name)
 	while not _built.has(id):
 		await net.world_ready_received

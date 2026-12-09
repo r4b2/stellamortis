@@ -65,6 +65,11 @@ var server_tick_avg_ms := 0.0
 var server_out_kbps := 0.0
 ## Player host: the room code friends join with, "" without one.
 var room := ""
+## World seconds (time of day, weather): the server's (Net.world_time), run on locally between.
+## Never the client's own clock: a solo server's time stands still while nobody plays.
+var world_seconds := 0.0
+## The server has said the world time at least once.
+var world_time_heard := false
 ## Over WebRTC: the lobby that set up the connection.
 var lobby: LobbyClient
 ## Debug: only relay ICE candidates (LobbyClient.relay_only).
@@ -173,6 +178,11 @@ func _ready() -> void:
 	)
 	net.cleared_camps_received.connect(func(cleared: Dictionary) -> void: _map.cleared = cleared)
 	net.room_received.connect(func(code: String) -> void: room = code)
+	net.world_time_received.connect(
+		func(seconds: float) -> void:
+			world_seconds = seconds
+			world_time_heard = true
+	)
 	net.ponged.connect(
 		func(sent: int) -> void:
 			ping_ms = Time.get_ticks_msec() - sent
@@ -486,6 +496,7 @@ func _bot_controls(controls: PlayerControls) -> void:
 
 
 func _process(delta: float) -> void:
+	world_seconds += delta
 	_hud.room = room
 	_hud.minimap.map_open = _map.visible
 	_hud.compass.visible = not _map.visible
@@ -620,8 +631,8 @@ func _check_bot() -> void:
 	var standing := bot_plan == "combo" or bot_plan == "shoot"
 	if seconds < bot_duration or not (_bot_moved or standing):
 		return
-	# The inventory exercise went through: the shield is back on.
-	if _bot_gear_step < 2 or inventory.at(Inventory.Cell.OFF) == null:
+	# The inventory exercise went through: the shield is back on. The world time came.
+	if not world_time_heard or _bot_gear_step < 2 or inventory.at(Inventory.Cell.OFF) == null:
 		return
 	if _seen_moved.size() + 1 < bot_expect:
 		return

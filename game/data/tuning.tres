@@ -46,6 +46,20 @@ bolt_knockback = 4.0
 bolt_flinch = 0.15
 aim_speed = 3.0
 well_drag = 0.4
+day_length = 1800.0
+night_share = 0.3333
+twilight_hours = 1.5
+day_start_hour = 8.0
+weather_spell = 600.0
+weather_fade = 0.2
+weather_peak_min = 0.5
+calm_wind = 0.15
+weather_wind = Dictionary[StringName, float]({
+&"drizzle": 0.3,
+&"gale": 1.0,
+&"mist": 0.05,
+&"rain": 0.5
+})
 equip_load_max = 25.0
 load_light_ratio = 0.4
 load_medium_ratio = 0.7
