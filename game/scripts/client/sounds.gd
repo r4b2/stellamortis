@@ -60,6 +60,10 @@ static var library := {
 	&"torch": [SYNTH + "torch.wav"],
 	&"loot_drop": _numbered(KENNEY + "impactWood_light_%03d.ogg", 3),
 	&"loot_pickup": [KENNEY + "confirmation_001.ogg"],
+	# A rare, epic or legendary drop landing (M51; ObjectsView.RARITY_SOUNDS).
+	&"loot_rare": [SYNTH + "loot_rare.wav"],
+	&"loot_epic": [SYNTH + "loot_epic.wav"],
+	&"loot_legendary": [SYNTH + "loot_legendary.wav"],
 	&"chest_open": [KENNEY + "creak1.ogg"],
 	&"wind_barrows": [SYNTH + "wind_barrows.wav"],
 	&"rain": [SYNTH + "rain.wav"],

@@ -226,25 +226,40 @@ func _announce(
 	added.emit(id, data)
 
 
-## Debug (--debug-loot): a row of items of every look 6 m ahead of a spot, for screenshots.
+## Debug (--debug-loot): a row of items of every look and every rarity (M51: rolled, and a
+## legendary) 6 m ahead of a spot, for screenshots.
 func debug_pile(spot: Vector3, up: Vector3, forward: Vector3) -> void:
-	var ids: Array[StringName] = [
-		&"hide",
-		&"shield_wood",
-		&"bone",
-		&"axe_bronze",
-		&"ember",
-		&"sword_runed",
-		&"charm_bone",
-		&"legs_barrow",
-		&"ring_ember"
-	]
+	var stacks := debug_stacks()
+	(
+		stacks
+		. append_array(
+			[
+				Inventory.Stack.new(&"hide", 1),
+				Inventory.Stack.new(&"bone", 1),
+				Inventory.Stack.new(&"ember", 1),
+				Inventory.Stack.new(&"shield_wood", 1),
+			]
+		)
+	)
 	var side := forward.cross(up).normalized()
-	for i in ids.size():
-		var at := spot + forward * 6.0 + side * (i - ids.size() / 2.0) * 1.3
+	for i in stacks.size():
+		var at := spot + forward * 6.0 + side * (i - stacks.size() / 2.0) * 1.3
 		var landing := ground(at)
-		var stack := Inventory.Stack.new(ids[i], 1)
-		_announce(landing, up, stack, spot + up * 1.4, DROP_HOLD)
+		_announce(landing, up, stacks[i], spot + up * 1.4, DROP_HOLD)
+
+
+## Debug: one rolled piece of gear of each rarity from common to epic, and a legendary.
+static func debug_stacks() -> Array[Inventory.Stack]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 51
+	var stacks: Array[Inventory.Stack] = []
+	var ids: Array[StringName] = [&"axe_bronze", &"chest_chain", &"sword_runed", &"ring_ember"]
+	for rarity in 4:
+		var def := Items.by_id(ids[rarity])
+		var at := maxi(rarity, def.rarity)
+		stacks.append(Inventory.Stack.new(def.id, 1, at, Attributes.roll(def, at, rng)))
+	stacks.append(Inventory.Stack.new(&"gravebinder", 1))
+	return stacks
 
 
 ## Debug (--debug-loot=open): every chest opens as if its guards had fallen.

@@ -1,6 +1,6 @@
 # M51 Rarity and rolled attributes
 
-Status: Planned (detailed to file level 2026-12-09, after M46 closed).
+Status: Built (2026-12-09, v0.37.0), play-test pending. Detailed to file level 2026-12-09, after M46 closed.
 
 ## Goal
 
@@ -80,7 +80,7 @@ Files:
 - Debug: `Looting.debug_pile` (`--debug-loot`) lays one rolled item of every rarity plus a legendary; `GameServer._debug_inventory` (`--debug-bag`) holds a rolled item of every rarity, for screenshots.
 - `docs/PLAYTEST.md` M51: colors read and differ from the embers, gates and gold; a legendary drop is an event (beam, sound); the tooltip and compare are readable; the attribute numbers feel worth it; legendary effects are felt. M23's item about purple and gold is answered here.
 
-Tests: `tests/rarity_test.gd` grows: every attribute file loads, `low` ≤ `high` and both rise with rarity, `kinds` is not empty; every rarity color's hue is at least 35° from each palette meaning color and from the other rarities (common is unsaturated and exempt); every legendary has rarity 4 and exactly one legendary attribute, a file cannot give one attributes of its own (its def's win), and only `warden` and `barrow_elite` name one (scan `data/loot/`); 2000 seeded rolls of each table stay near its weights. `tests/inventory_panel_test.gd`: a tooltip of a rolled item lists its attributes and the compare row's sign. `tests/meshgen_test.gd` budgets hold for the legendaries' params.
+Tests: `tests/rarity_test.gd` grows: every attribute file loads, `low` ≤ `high` and both rise with rarity, `kinds` is not empty; every rarity color's hue is at least 35° from each palette meaning color and from the other rarities (common is unsaturated and exempt); every legendary has rarity 4 and exactly one legendary attribute, a file cannot give one attributes of its own (its def's win), and only `warden` and `barrow_elite` name one (scan `data/loot/`); 2000 seeded rolls of each table stay near its weights. `tests/inventory_panel_test.gd`: a tooltip of a rolled item lists its attributes and the compare row's sign. `tests/gear_look_test.gd` (every item in `Items.IDS`) holds the legendaries' params to their budgets.
 
 Done when: checks green; screenshots of the `--debug-loot` pile by day and night (every rarity and the chest), the inventory with `--debug-bag` and a tooltip in compare; play-test items written. Loot tables changed but bots do not wear loot: the suite's numbers must not move; run `--suite --short` once.
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"gravebinder"
+title = "Gravebinder"
+kind = 0
+slot = 1
+stack = 1
+rarity = 4
+weight = 2.2
+damage = 1.4
+look = &"sword"
+look_params = { "length": 0.95, "guard": 0.3, "role": "iron", "grip_role": "cloth_dark", "fitting": "bone", "pommel": "disc" }
+attributes = Dictionary[StringName, int]({&"life_on_hit": 5, &"damage_spirit": 4, &"damage": 8})

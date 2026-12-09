@@ -390,6 +390,9 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 
 - [ ] Task 1 (saves): a character and a world from before M51 load with every item where it was (the Runed sword still blue); gear picked up from a kill, a chest, the Warden or a grave after M51 keeps what it rolled when it is moved, worn, taken off, dropped and picked up again, sorted, and after a restart.
 - [ ] Task 2 (attributes): gear with damage, stamina cost, move speed or health attributes does what its numbers say; the health bar grows with a health piece and shrinks back (never above the new maximum) when it comes off; with lag, wearing or taking off a piece does not make the own health or stamina jump.
+- [ ] Task 3 (colors): `--debug-loot` by day and at night (`--time=0`): green, teal, violet and rose read as five different rarities, from a distance too, and none looks like an ember, a gate's blue or the chest's gold. Is the rose beam of a legendary an event? Do the rare, epic and legendary chimes fit the sound set?
+- [ ] Task 3 (tooltip): a rolled item's tooltip lists its attributes under the base numbers, with the worn piece's difference (green better, red worse) and the legendary effect in the rarity color; readable at a glance, not a wall of text. The pickup toast takes the rarity's color.
+- [ ] Task 3 (numbers): does a rare or epic piece feel worth wearing over the starting kit? Are the legendaries (Gravebinder: life on hit; Barrow-King's Ring: stamina regen; Warden's Last Mail: last stand under 30 % health) felt in a fight? How often does the Warden drop one (weight 6 each of its table)? This answers M23's open question about the purple and gold items.
 
 ## M47 Weapon types
 

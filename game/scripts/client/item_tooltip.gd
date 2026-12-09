@@ -1,8 +1,9 @@
 class_name ItemTooltip
 extends PanelContainer
-## What an item is (M23): name in its rarity color, kind and slot, its stats, weight, and for a
-## bag item that can be worn, the same stats against the worn item of its slot with the
-## differences in green (better) and red (worse). `rows` is the data, the node only prints it.
+## What an item is (M23): name in its rarity color, kind and slot, its stats, its attributes
+## (M51), weight, and for a bag item that can be worn, the same against the worn item of its slot
+## with the differences in green (better) and red (worse). `rows` and `attribute_rows` are the
+## data, the node only prints them.
 
 const GOOD := Color(0.45, 0.85, 0.4)
 const BAD := Color(0.9, 0.35, 0.3)
@@ -41,15 +42,23 @@ func _init() -> void:
 ## Shows `stack`, compared with `worn` (the stack in the gear cell of its slot, may be null).
 func show_item(stack: Inventory.Stack, worn: Inventory.Stack, compare: bool) -> void:
 	var def := Items.by_id(stack.id)
-	var color := ItemDef.RARITY_COLORS[def.rarity].to_html(false)
+	var color := ItemDef.RARITY_COLORS[stack.rarity].to_html(false)
 	var text := "[b][color=#%s]%s[/color][/b]\n" % [color, def.title]
-	text += "[color=#9a927f]%s %s" % [RARITIES[def.rarity], KINDS[def.kind]]
+	text += "[color=#9a927f]%s %s" % [RARITIES[stack.rarity], KINDS[def.kind]]
 	if def.slot != ItemDef.Slot.NONE:
 		text += " · %s" % SLOTS[def.slot]
 	text += "[/color]\n"
 	var other := Items.by_id(worn.id) if worn != null and compare else null
-	for row in rows(def, other):
-		text += "%s  %s" % [row["name"], row["value"]]
+	var all := rows(def, other)
+	# Attributes go between the stats and the weight, which stays last.
+	var weight: Dictionary = all.pop_back()
+	all.append_array(attribute_rows(stack, worn if compare else null))
+	all.append(weight)
+	for row in all:
+		var line := ("%s  %s" % [row["name"], row["value"]]).strip_edges()
+		if row.get("legendary", false):
+			line = "[color=#%s]%s[/color]" % [color, line]
+		text += line
 		if row["diff"] != "":
 			text += (
 				"  [color=#%s]%s[/color]"
@@ -101,6 +110,38 @@ static func rows(def: ItemDef, worn: ItemDef) -> Array[Dictionary]:
 		result.append({"name": stat[0], "value": stat[3] % stat[1], "diff": diff, "better": better})
 	result.append_array(type_rows(def))
 	result.append({"name": "Weight", "value": "%.1f" % def.weight, "diff": "", "better": false})
+	return result
+
+
+## M51: one row per attribute the item carries ("+8% damage"), and with a worn stack to compare,
+## the difference per attribute (one the worn item has and this one lacks shows at 0). A higher
+## value is always better (stamina cost counts the share saved). Legendary effects are flagged.
+static func attribute_rows(stack: Inventory.Stack, worn: Inventory.Stack) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var mine := stack.attributes()
+	var theirs: Dictionary[StringName, int] = {}
+	if worn != null:
+		theirs = worn.attributes()
+	var ids: Array[StringName] = []
+	for id: StringName in Attributes.IDS:
+		if mine.has(id) or theirs.has(id):
+			ids.append(id)
+	for id in ids:
+		var attribute := Attributes.by_id(id)
+		var value: int = mine.get(id, 0)
+		var delta: int = value - theirs.get(id, 0)
+		(
+			result
+			. append(
+				{
+					"name": attribute.title % value,
+					"value": "",
+					"diff": "%+d" % delta if worn != null and delta != 0 else "",
+					"better": delta > 0,
+					"legendary": attribute.legendary,
+				}
+			)
+		)
 	return result
 
 

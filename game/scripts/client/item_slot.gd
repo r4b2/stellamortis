@@ -48,7 +48,7 @@ func _draw() -> void:
 	var def := Items.by_id(stack.id) if stack else null
 	var color := RIM
 	if def != null:
-		color = ItemDef.RARITY_COLORS[def.rarity]
+		color = ItemDef.RARITY_COLORS[stack.rarity]
 		draw_rect(rect.grow(-1.0), Color(color, 0.07))
 		draw_rect(rect, Color(color, 0.55), false, 1.0)
 		var icon := ItemIcons.texture(def.id)

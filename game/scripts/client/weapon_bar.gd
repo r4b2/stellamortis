@@ -32,7 +32,7 @@ func show_inventory(inventory: Inventory) -> void:
 	var ranged := inventory.at(Inventory.Cell.RANGED)
 	var bolts := inventory.at(Inventory.Cell.BOLTS)
 	if ranged != null:
-		ranged = Inventory.Stack.new(ranged.id, bolts.count if bolts != null else 1)
+		ranged = ranged.copy(bolts.count if bolts != null else 1)
 	slots[2].show_stack(ranged)
 
 

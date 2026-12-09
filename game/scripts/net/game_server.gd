@@ -527,6 +527,8 @@ func _debug_inventory() -> Inventory:
 		[&"bolt", 12],
 	]:
 		inventory.add(entry[0], entry[1])
+	for stack in Looting.debug_stacks():
+		inventory.add_stack(stack)
 	inventory.equip(3)
 	inventory.equip(4)
 	return inventory

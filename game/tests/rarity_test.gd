@@ -233,3 +233,123 @@ func test_tables_roll_rarity_never_below_the_def() -> void:
 			var stack := Inventory.Stack.from_variant(data)
 			assert_int(stack.rarity).is_equal(Items.by_id(stack.id).rarity)
 			assert_int(stack.attrs.size()).is_equal(Attributes.count(stack.rarity))
+
+
+## Task 3: rarer rolls are never weaker than common ones of the same attribute.
+func test_ranges_rise_with_rarity() -> void:
+	for id in Attributes.IDS:
+		var attribute := Attributes.by_id(id)
+		if attribute.legendary:
+			continue
+		for rarity in range(1, 3):
+			assert_int(attribute.low[rarity]).is_less_equal(attribute.low[rarity + 1])
+			assert_int(attribute.high[rarity]).is_less_equal(attribute.high[rarity + 1])
+
+
+static func _hue_gap(a: Color, b: Color) -> float:
+	var gap := absf(a.h - b.h) * 360.0
+	return minf(gap, 360.0 - gap)
+
+
+## Rarity colors keep clear of the meaning colors (PLAN §3.2) and of each other; common is the
+## unsaturated one and is exempt.
+func test_rarity_colors_avoid_the_meaning_colors() -> void:
+	var palette := Palette.of(Layout.start_realm().id)
+	for rarity in range(1, 5):
+		var color := ItemDef.RARITY_COLORS[rarity]
+		for role in Palette.MEANING:
+			var gap := _hue_gap(color, palette.color(StringName(role)))
+			assert_float(gap).override_failure_message("%d vs %s" % [rarity, role]).is_greater(35.0)
+		for other in range(1, 5):
+			if other != rarity:
+				assert_float(_hue_gap(color, ItemDef.RARITY_COLORS[other])).is_greater(35.0)
+	assert_float(ItemDef.RARITY_COLORS[0].s).is_less(0.15)
+
+
+func test_legendaries_are_fixed_and_their_files_cannot_add() -> void:
+	var legendaries := 0
+	for i in range(1, Items.IDS.size()):
+		var def := Items.def(i)
+		if def.rarity < 4:
+			assert_dict(def.attributes).override_failure_message(def.id).is_empty()
+			continue
+		legendaries += 1
+		assert_bool(def.rolls()).is_false()
+		var effects := 0
+		for id: StringName in def.attributes:
+			var attribute := Attributes.by_id(id)
+			assert_object(attribute).override_failure_message("%s: %s" % [def.id, id]).is_not_null()
+			effects += 1 if attribute.legendary else 0
+		assert_int(effects).override_failure_message(def.id).is_equal(1)
+		assert_int(def.attributes.size()).is_less_equal(Attributes.MAX)
+		var read := Inventory.Stack.from_variant(
+			{"id": String(def.id), "count": 1, "rarity": 1, "attrs": {"damage": 99}}
+		)
+		assert_int(read.rarity).is_equal(4)
+		assert_dict(read.attrs).is_empty()
+		assert_dict(read.attributes()).is_equal(def.attributes)
+	assert_int(legendaries).is_equal(3)
+	# A legendary effect never comes from a file on a rolled item.
+	var sword := Inventory.Stack.from_variant(
+		{"id": "sword", "count": 1, "rarity": 3, "attrs": {"life_on_hit": 5}}
+	)
+	assert_dict(sword.attrs).is_empty()
+
+
+func test_only_the_warden_and_elites_drop_legendaries() -> void:
+	var dropping: Array[String] = []
+	for file in DirAccess.get_files_at("res://data/loot/"):
+		if not file.ends_with(".tres"):
+			continue
+		var table := LootTable.by_id(StringName(file.get_basename()))
+		assert_int(table.rarity.size()).override_failure_message(file).is_equal(4)
+		for entry in table.entries:
+			var def := Items.by_id(StringName(entry["item"]))
+			if def != null and def.rarity == 4 and not dropping.has(file.get_basename()):
+				dropping.append(file.get_basename())
+	dropping.sort()
+	assert_array(dropping).is_equal(["barrow_elite", "warden"])
+
+
+## 2000 seeded picks of each table's rarity stay within 3 points of its weights.
+func test_rarity_weights_hold() -> void:
+	for id: StringName in [&"swordsman", &"chest_elite", &"barrow_elite", &"warden"]:
+		var table := LootTable.by_id(id)
+		var total := 0
+		for weight in table.rarity:
+			total += weight
+		var seen := [0, 0, 0, 0]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		for i in 2000:
+			seen[table._pick_rarity(rng)] += 1
+		for rarity in 4:
+			var want := float(table.rarity[rarity]) / total
+			(
+				assert_float(seen[rarity] / 2000.0)
+				. override_failure_message("%s %d" % [id, rarity])
+				. is_equal_approx(want, 0.03)
+			)
+
+
+## The tooltip's attribute rows (task 3): one per attribute, the difference to the worn one.
+func test_tooltip_rows_compare_attributes() -> void:
+	var rolled := _rare_sword(8)
+	var worn := Inventory.Stack.new(&"sword", 1, 1, _attrs({"damage": 5}))
+	var rows := ItemTooltip.attribute_rows(rolled, worn)
+	assert_int(rows.size()).is_equal(2)
+	assert_str(rows[0]["name"]).is_equal("+8% damage")
+	assert_str(rows[0]["diff"]).is_equal("+3")
+	assert_bool(rows[0]["better"]).is_true()
+	assert_str(rows[1]["name"]).is_equal("+3 fire damage")
+	# The other way round: the fire the worn sword lacks shows at 0, worse.
+	var back := ItemTooltip.attribute_rows(worn, rolled)
+	assert_str(back[1]["name"]).is_equal("+0 fire damage")
+	assert_str(back[1]["diff"]).is_equal("-3")
+	assert_bool(back[1]["better"]).is_false()
+	assert_str(ItemTooltip.attribute_rows(rolled, null)[0]["diff"]).is_empty()
+	var legend := ItemTooltip.attribute_rows(Inventory.Stack.new(&"gravebinder", 1), null)
+	(
+		assert_int(legend.filter(func(row: Dictionary) -> bool: return row["legendary"]).size())
+		. is_equal(1)
+	)

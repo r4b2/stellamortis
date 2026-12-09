@@ -319,6 +319,29 @@ def ping(seed: int) -> list[float]:
     return out
 
 
+def chime(seed: int, notes: list[float], length: float, drone: float = 0.0) -> list[float]:
+    """A loot chime (M51): bell partials struck one after another, brighter and longer for a
+    rarer drop; a legendary adds a low drone under it."""
+    rng = random.Random(seed)
+    gap = 0.09
+    partials = [(1.0, 1.0), (2.76, 0.45), (5.4, 0.2)]
+    out = []
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        x = 0.0
+        for k, pitch in enumerate(notes):
+            age = t - k * gap
+            if age <= 0.0:
+                continue
+            for ratio, gain in partials:
+                decay = math.exp(-age * (2.2 + 1.5 * ratio))
+                x += gain * decay * math.sin(2 * math.pi * pitch * ratio * age + rng.random() * 0.002)
+        if drone > 0.0:
+            x += 0.35 * math.sin(2 * math.pi * drone * t) * envelope(t, length, 0.15, length * 0.6)
+        out.append(x * envelope(t, length, 0.003, 0.25))
+    return out
+
+
 def crossfade_loop(samples: list[float], seconds: float) -> list[float]:
     """Fades the tail into the head, so the loop point doesn't click."""
     n = int(seconds * RATE)
@@ -350,6 +373,9 @@ def main() -> None:
     write("hit_poison", hit_poison(160))
     write("hit_spirit", hit_spirit(170))
     write("ping", ping(180))
+    write("loot_rare", chime(190, [880.0, 1318.5], 1.0))
+    write("loot_epic", chime(191, [784.0, 1174.7, 1568.0], 1.4))
+    write("loot_legendary", chime(192, [587.3, 880.0, 1174.7, 1760.0], 2.2, 146.8))
 
 
 if __name__ == "__main__":

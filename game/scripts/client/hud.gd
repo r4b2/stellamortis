@@ -190,9 +190,13 @@ func _bar(color: Color, width: float) -> ProgressBar:
 	return bar
 
 
-## A line near the bottom for a few seconds.
-func notice(text: String) -> void:
+## A line near the bottom for a few seconds, in `color` when given (a pickup's rarity, M51).
+func notice(text: String, color := Color.TRANSPARENT) -> void:
 	_notice.text = text
+	if color.a > 0.0:
+		_notice.add_theme_color_override("font_color", color)
+	else:
+		_notice.remove_theme_color_override("font_color")
 	_notice_left = 2.5
 
 

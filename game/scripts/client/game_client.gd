@@ -263,10 +263,11 @@ func _ready() -> void:
 		func(id: int, data: Dictionary) -> void: _objects.update(id, data)
 	)
 	net.item_toast_received.connect(
-		func(item_id: String, count: int, _rarity: int) -> void:
+		func(item_id: String, count: int, rarity: int) -> void:
 			var def := Items.by_id(StringName(item_id))
 			if def != null:
-				_hud.notice("+%d %s" % [count, def.title])
+				var color := ItemDef.RARITY_COLORS[clampi(rarity, 0, 4)]
+				_hud.notice("+%d %s" % [count, def.title], color)
 	)
 	net.server_stats_received.connect(
 		func(tps: float, tick_ms: float, tick_avg_ms: float, out_kbps: float) -> void:

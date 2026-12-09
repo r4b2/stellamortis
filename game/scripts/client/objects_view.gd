@@ -29,6 +29,8 @@ const LID_OPEN := -1.9
 const LID_TIME := 0.4
 ## Beams start at this rarity.
 const BEAM_RARITY := 2
+## The chime a drop of rare, epic and legendary rarity makes as it lands (M51).
+const RARITY_SOUNDS: Array[StringName] = [&"loot_rare", &"loot_epic", &"loot_legendary"]
 const BEAM_HEIGHT := 7.0
 const ITEM_SOLID := {
 	&"hide": Color(0.5, 0.33, 0.2),
@@ -131,6 +133,7 @@ func _spawn(id: int, data: Dictionary) -> void:
 			if def != null:
 				var from: Variant = data.get("from")
 				var drop := Drop.new(def, int(data.get("count", 1)), pos, up, from)
+				drop.rarity = clampi(int(data.get("rarity", def.rarity)), 0, 4)
 				drop.view = self
 				node = drop
 		WorldObjects.Kind.CHEST:
@@ -298,6 +301,8 @@ class Drop:
 
 	var def: ItemDef
 	var count := 1
+	## The instance's rarity (M51; the server's "rarity", else the def's).
+	var rarity := 0
 	## The view that holds it (it knows the own player).
 	var view: ObjectsView
 	var _item := Node3D.new()
@@ -315,6 +320,7 @@ class Drop:
 	func _init(item: ItemDef, amount: int, at: Vector3, normal: Vector3, from: Variant) -> void:
 		def = item
 		count = amount
+		rarity = item.rarity
 		rest = at
 		up = normal
 		_from = from
@@ -322,19 +328,19 @@ class Drop:
 		name = "Drop_%s" % item.id
 
 	func _ready() -> void:
-		var color := ItemDef.RARITY_COLORS[def.rarity]
+		var color := ItemDef.RARITY_COLORS[rarity]
 		_forward = SimPlayer._tangent(Vector3.FORWARD, up)
 		_forward = _forward.rotated(up, _phase)
 		global_transform = Transform3D(SimPlayer.frame(up, _forward), rest)
 		add_child(_item)
 		_build_item()
-		_glow = ObjectsView._ring(color, 1.6 if def.rarity > 0 else 1.1)
+		_glow = ObjectsView._ring(color, 1.6 if rarity > 0 else 1.1)
 		add_child(_glow)
-		if def.rarity > 0:
-			_light = ObjectsView._light(color, 0.4 + 0.35 * def.rarity)
+		if rarity > 0:
+			_light = ObjectsView._light(color, 0.4 + 0.35 * rarity)
 			add_child(_light)
-		if def.rarity >= BEAM_RARITY:
-			_beam = ObjectsView._beam(color, 0.5 + 0.12 * def.rarity)
+		if rarity >= BEAM_RARITY:
+			_beam = ObjectsView._beam(color, 0.5 + 0.12 * rarity)
 			add_child(_beam)
 		_landed = not _from is Vector3
 		if _from is Vector3:
@@ -348,7 +354,7 @@ class Drop:
 		return not _leaving and _landed
 
 	func color() -> Color:
-		return ItemDef.RARITY_COLORS[def.rarity]
+		return ItemDef.RARITY_COLORS[rarity]
 
 	func prompt() -> String:
 		return "E   %s%s" % [def.title, "  x%d" % count if count > 1 else ""]
@@ -418,7 +424,9 @@ class Drop:
 			_beam.visible = true
 		if _light:
 			_light.visible = true
-		Sounds.play(self, &"loot_drop", -2.0, 1.3 - 0.1 * def.rarity)
+		Sounds.play(self, &"loot_drop", -2.0, 1.3 - 0.1 * rarity)
+		if rarity >= BEAM_RARITY:
+			Sounds.play(self, RARITY_SOUNDS[rarity - BEAM_RARITY], -4.0)
 		HitEffects.burst(self, rest + up * 0.15, up, HitEffects.Kind.GLINT)
 
 	## Materials lean toward a player close by (the server takes them at AUTO_REACH).
@@ -470,6 +478,7 @@ class ChestLook:
 	var _lid: MeshInstance3D
 	var _beam: MeshInstance3D
 	var _light: OmniLight3D
+	var _gold := Color(0.85, 0.65, 0.2)
 
 	func _init(at: Vector3, normal: Vector3, yaw: float, is_open: bool) -> void:
 		rest = at
@@ -489,11 +498,13 @@ class ChestLook:
 		_lid.mesh = Generators.build("chest_lid", 0, palette)[0]
 		_lid.position = ChestKind.HINGE
 		add_child(_lid)
-		var gold := ItemDef.RARITY_COLORS[4]
-		add_child(ObjectsView._ring(gold, 2.6))
-		_light = ObjectsView._light(gold, 0.9)
+		# The chest is the palette's gold, a meaning color no rarity takes.
+		var gold := palette.color(&"gold")
+		_gold = Color(gold.r, gold.g, gold.b)
+		add_child(ObjectsView._ring(_gold, 2.6))
+		_light = ObjectsView._light(_gold, 0.9)
 		add_child(_light)
-		_beam = ObjectsView._beam(gold, 0.55)
+		_beam = ObjectsView._beam(_gold, 0.55)
 		add_child(_beam)
 		set_opened(opened, false)
 
@@ -501,7 +512,7 @@ class ChestLook:
 		return not opened
 
 	func color() -> Color:
-		return ItemDef.RARITY_COLORS[4]
+		return _gold
 
 	func prompt() -> String:
 		return "E   Open the chest"

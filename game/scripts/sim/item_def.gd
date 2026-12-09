@@ -7,13 +7,15 @@ enum Kind { WEAPON, SHIELD, RANGED, ARMOR, TRINKET, MATERIAL, BOLT, CONSUMABLE }
 ## The gear slot an item goes to (NONE: bag only).
 enum Slot { NONE, MAIN, OFF, RANGED, HELM, CHEST, LEGS, CAPE, TRINKET, BOLTS }
 
-## Rarity colors, the one place color is spent: white, green, blue, purple, gold.
+## Rarity colors, the one place color is spent on loot (M51, docs/STYLE.md): bone, green, teal,
+## violet, rose. The same in every realm; each stays clear of the meaning colors (ember, gate
+## blue, gold: tests/rarity_test.gd checks the hues).
 const RARITY_COLORS: Array[Color] = [
-	Color(0.9, 0.9, 0.86),
-	Color(0.35, 0.8, 0.35),
-	Color(0.3, 0.55, 1.0),
-	Color(0.68, 0.38, 0.95),
-	Color(1.0, 0.8, 0.25),
+	Color(0.86, 0.84, 0.78),
+	Color(0.4, 0.78, 0.35),
+	Color(0.2, 0.78, 0.78),
+	Color(0.66, 0.4, 0.95),
+	Color(0.95, 0.3, 0.55),
 ]
 
 @export var id: StringName = &""
@@ -22,7 +24,7 @@ const RARITY_COLORS: Array[Color] = [
 @export var slot := Slot.NONE
 ## Most items in one stack.
 @export var stack := 1
-## 0 common (white), 1 green, 2 blue, 3 purple, 4 gold. Since M51 the least rarity an instance
+## 0 common (bone), 1 green, 2 teal, 3 violet, 4 rose. Since M51 the least rarity an instance
 ## rolls (Inventory.Stack.rarity); 4 is a legendary with fixed attributes.
 @export_range(0, 4) var rarity := 0
 @export var weight := 0.1
