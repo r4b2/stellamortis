@@ -43,6 +43,10 @@ static func jump_pads() -> Array[JumpPad]:
 
 
 ## Sets the world seed (World.build) and drops the gates that depend on it.
+static func current_seed() -> int:
+	return _world_seed
+
+
 static func set_world_seed(world_seed: int) -> void:
 	_world_seed = world_seed
 	_portals.clear()

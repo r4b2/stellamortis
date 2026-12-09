@@ -107,6 +107,7 @@ var _objects: ObjectsView
 ## The planet's wind (Sounds.ambience).
 var _ambience: AudioStreamPlayer
 var _weather: WeatherView
+var _ambient: AmbientEffects
 var _started_ms := 0
 ## The weapon picked with 1, 2 or the wheel (SimPlayer.Weapon).
 var _wanted_weapon := 0
@@ -158,6 +159,8 @@ func _ready() -> void:
 	_weather = WeatherView.new()
 	_weather.pin = weather_pin
 	add_child(_weather)
+	_ambient = AmbientEffects.new()
+	add_child(_ambient)
 	_map = MapPanel.new()
 	_map.world = _world
 	_map.camera = _rig.camera
@@ -533,6 +536,14 @@ func _process(delta: float) -> void:
 		if sky != null:
 			sky.update(me.global_position, world_seconds, delta)
 		Sounds.ambience(_ambience, _weather.state.wind)
+		_ambient.update(
+			me.global_position,
+			me.up,
+			_world.world_seed,
+			world_seconds,
+			_rig.camera.global_position,
+			_weather
+		)
 		_set_benders()
 	if me != null and not bot:
 		_rig.aiming = (

@@ -21,6 +21,7 @@ const WEATHER_DB := -14.0
 static var library := {
 	&"step_grass": _numbered(KENNEY + "footstep_grass_%03d.ogg", 5),
 	&"step_stone": _numbered(KENNEY + "footstep_concrete_%03d.ogg", 5),
+	&"splash": _numbered(SYNTH + "splash_%d.wav", 3),
 	&"swing": _numbered(BLADES + "swing_%d.ogg", 4),
 	&"swing_heavy": _numbered(BLADES + "swing_heavy_%d.ogg", 4),
 	&"hit": _numbered(BLADES + "hit_%d.ogg", 3),

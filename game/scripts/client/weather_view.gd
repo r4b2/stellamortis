@@ -19,6 +19,8 @@ const RAIN_SPEED := 20.0
 var pin: Variant = null
 ## What the player has now (read by GameClient for the wind's sound).
 var state := Weather.make(&"clear", 0.0)
+## Where the wind blows to now, world space (the `wind_dir` global).
+var wind_dir := Vector3.RIGHT
 var _rain: GPUParticles3D
 var _sound: AudioStreamPlayer
 
@@ -47,7 +49,8 @@ func update(
 		sky.overcast = state.strength
 	RenderingServer.global_shader_parameter_set(&"wind", state.wind)
 	var yaw := 0.0 if realm == null else Weather.wind_direction(realm, world_seed, world_seconds)
-	RenderingServer.global_shader_parameter_set(&"wind_dir", wind_vector(up, yaw))
+	wind_dir = wind_vector(up, yaw)
+	RenderingServer.global_shader_parameter_set(&"wind_dir", wind_dir)
 	Sounds.weather(_sound, state.kind, state.strength)
 
 

@@ -1,6 +1,6 @@
 # M45 Living world
 
-Status: Planned (detailed to file level 2026-12-09).
+Status: Built (2026-12-09, v0.35.0), play-test pending.
 
 ## Goal
 
@@ -31,7 +31,7 @@ Files:
 - `scripts/client/meshgen/mesh_kit.gd`: sway weights in `Mesh.ARRAY_TEX_UV` (x = weight 0 to 1; absent arrays read as 0, so every kind that does not set it stays still). A helper `MeshKit.sway(arrays, from_height, to_height)` sets the weight from height in the model (0 below `from_height`, 1 at `to_height`); `MeshKit.merge` and the level-of-detail code carry the UVs along (today they copy VERTEX, NORMAL and COLOR only: lines ~74 to 76 and ~409 to 421).
 - The generators in `scripts/client/meshgen/kinds/` call `MeshKit.sway`: trees (pine, spruce, birch, oak, dead: trunk 0 below 3 m, crown high), grass, ferns, heather and bushes (blades and fronds high). Rocks, stones, logs, stumps, props and gear set nothing.
 - `shaders/flat.gdshader`: `global uniform float wind; global uniform vec3 wind_dir;`; the vertex function moves `VERTEX` along `wind_dir` (in model space: `inverse(mat3(MODEL_MATRIX)) * wind_dir`) by `UV.x * wind * amplitude * sin(TIME * speed + phase)`, where the phase comes from the instance's world position (`MODEL_MATRIX[3].xyz`; MultiMesh instances have no per-instance uniform). The `wind_strength`/`wind_speed` material uniforms go. `flat_burn.gdshader` gets the same vertex code (dying models are not scatter, but keep them alike).
-- Grass bends from bodies: `global uniform vec4 benders[4]` (xyz position, w radius) set by `GameClient` from the own player and the three nearest other players or awake enemies; only blades (`UV.x` > 0) within the radius bend away.
+- Grass bends from bodies: `global uniform mat4 benders` (built: Godot has no array globals; each column xyz position, w radius) set by `GameClient` from the own player and the three nearest other players or awake enemies; only blades (`UV.x` > 0) within the radius bend away.
 
 Tests (`tests/meshgen_test.gd`): every tree kind's vertices below 3 m have weight 0; grass, fern and heather have weights above 0; a kind with no sway (rock) has none or all 0; merging keeps the UVs. `tests/daylight_test.gd`: `wind_direction` is pure and changes slowly (no step over a few degrees per second).
 
@@ -63,6 +63,10 @@ Files:
 Tests: `tests/ambient_effects_test.gd`: pools never grow past their size; the footing role at a few known spots (grass at the arrival ring's edge, stone on a ring stone's base).
 
 Done when: checks green; the screenshots and frame times above; play-test items written.
+
+## As built
+
+The code is right where this brief differs: the sway code lives in `shaders/sway.gdshaderinc` (included by both flat shaders); `WaterView` is a builder the chunk jobs of `TerrainView` call (one grid of points for ground and water), not a node of its own; the water line is `min(water_level, ground around the arrival and the boss disc minus 0.5 m)`, so a seed with a low arrival has less water; a sun of real size (soft shadow edges) was tried and dropped (2.4 ms GPU on Ultra). Numbers and open items: `docs/PLAN.md` §8.
 
 ## Out of scope
 

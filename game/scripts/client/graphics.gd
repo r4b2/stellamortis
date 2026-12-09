@@ -88,6 +88,11 @@ static func apply(viewport: Viewport, arena: Arena) -> void:
 	viewport.use_taa = ultra
 
 	env.ssao_enabled = medium_up
+	# Gentle on flat facets: SSAO's fine detail reads as dirt on them (M45 light pass).
+	env.ssao_intensity = 0.8 if not high_up else 0.95
+	env.ssao_detail = 0.0
+	# Only emission (embers, fire, meaning colors at 6x and more) blooms, never the sky.
+	env.glow_hdr_threshold = 1.3
 	env.volumetric_fog_enabled = medium_up
 	env.ssr_enabled = ultra
 	env.glow_enabled = true
@@ -105,3 +110,5 @@ static func apply(viewport: Viewport, arena: Arena) -> void:
 		)
 	)
 	arena.sun.directional_shadow_max_distance = 80.0 if low else 140.0
+	# No sun size (light_angular_distance): its soft edges cost 2.4 ms GPU on Ultra on the
+	# 1050 Ti at the arrival (M45 light pass); the soft filter quality above is the softness.

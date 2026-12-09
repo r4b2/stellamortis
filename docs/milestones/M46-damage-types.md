@@ -1,6 +1,6 @@
 # M46 Damage types and weaknesses
 
-Status: Planned.
+Status: Planned (detailed to file level 2026-12-09).
 
 ## Goal
 
@@ -20,11 +20,47 @@ M23 (items). M24 (the bot suite measures the balance change). Before M47, M50, M
 
 ## Tasks
 
-1. **Types in the sim (Opus).** `sim/combat.gd`, `sim/attack_def.gd`, `sim/enemy_def.gd`, `sim/item_def.gd`, `sim/enemy.gd`, `sim/sim_player.gd`, `data/attacks/`, `data/enemies/`, `data/items/`; `tests/combat_test.gd`, new `tests/damage_type_test.gd`. Bump `Net.PROTOCOL_VERSION` only if a synced value changes shape.
-2. **Feedback (Sonnet).** Hit numbers, words, sounds, the item tooltip's damage lines and an enemy's known weaknesses (learned by hitting it, kept in the character file).
-3. **Balance and close (Sonnet).** Resist tables, run the M24 suite, set new expectations, play-test items.
+Where hits land today (read before task 1): players hit enemies in `SimPlayer._strike` (`def.damage * Loadout.damage_scale(main_hand)` into `Enemy.take_hit(amount, from, knockback, flinch)`) and `SimPlayer._fly_bolts` (`bolt_damage[i]`, set in `_shoot` from `Tuning.bolt_damage_min/max` times `Loadout.damage_scale(ranged)`); enemies hit players in `SimPlayer._take_hit(enemy, def, t)` (called from `_defend` for swings and `_catch_bolts` for enemy bolts) through `Loadout.damage_taken(def.damage, armor)` (flat armor, never under a quarter) and `Loadout.block_share(off_hand)`. `Enemy.take_hit` applies the riposte (`def.riposte`) and the guard (`def.guard_damage`). `ItemDef.damage` is a multiplier on the attack (1.0 = the starting kit), `ItemDef.defense` flat armor or a shield's block share. `SimPlayer.armor` is one server-set int (sum of worn `defense`). Enemy hit numbers are `EnemyView._pop_number(amount, riposte)` (white, gold on a riposte), the own damage `Hud._show_damage` (from the health drop). Bots set `controls.weapon` from their skill's `ranged` (`BotBrain.fill`).
 
-File level detail is added when the milestone before it lands (`docs/milestones/README.md`).
+### 1. Types in the sim (Opus)
+
+Files:
+
+- `scripts/sim/combat.gd`: `enum DamageType { SLASH, BLUNT, PIERCE, FIRE, FROST, POISON, SPIRIT }` (append only; the name shadows nothing, check with a `godot --headless -s` script), `const TYPE_NAMES`, `static func resist(kind: int, type: DamageType) -> float` (from the kind's `EnemyDef.resist`, 1.0 when absent) and `static func outcome(multiplier) -> Outcome` (`enum Outcome { IMMUNE, RESISTED, NORMAL, WEAK }`: 0, under 1, 1, over 1).
+- `scripts/sim/attack_def.gd`: `@export var types: Dictionary[int, float] = {}` (DamageType to share of `damage`, shares sum to 1; empty means all `SLASH` for swings and `PIERCE` for bolts, so data files that set nothing keep today's numbers). `damage` stays the amount.
+- `scripts/sim/item_def.gd`: `@export var damage_types: Dictionary[int, float] = {}` (weapons: replaces the attack's `types` when set, e.g. a fire sword `{SLASH: 0.7, FIRE: 0.3}`), `@export var resist: Dictionary[int, float] = {}` (armor: flat damage off per type, added to `defense`, which stays the all-type part).
+- `scripts/sim/enemy_def.gd`: `@export var resist: Dictionary[int, float] = {}` (multiplier per type, 1.0 absent; 0 immune).
+- `scripts/sim/loadout.gd`: `static func parts(def: AttackDef, weapon_index: int, fallback: DamageType) -> Dictionary` (type to amount, from the weapon's `damage_types` or the attack's `types`, times `damage_scale`), `static func damage_dealt(parts, kind) -> float` (sum of amount times `Combat.resist`), and `damage_taken(parts, armor, worn_resist)` replacing today's single-number version (per type: flat off, never under a quarter of that part).
+- `scripts/sim/sim_player.gd`: `_strike` and `_fly_bolts` call `Enemy.take_hit` with the typed amount; `_take_hit` takes enemy parts. Order, fixed once and tested: type multiplier, then armor, then block (players) or guard and riposte (enemies). Bolts keep one number in `bolt_damage` (no new rolled back state): the type multiplier is applied at the hit from the shooter's `ranged` item, which is synced (`GEAR`).
+- `scripts/sim/enemy.gd`: `take_hit` keeps its signature (the amount is already typed); nothing else.
+- Worn type resistance: `SimPlayer` gets no new synced field in this milestone; the server sums `ItemDef.resist` of worn gear into a `Loadout.worn_resist(inventory)` dictionary the server alone uses (enemies hit players on the server and on the owning client: if the owning client mispredicts, rollback corrects it. If that shows as rubberbanding in the suite, sync it as a `GEAR` field and bump the protocol).
+- Data: `data/attacks/*.tres` (player swings `SLASH`, `heavy` `{SLASH: 0.6, BLUNT: 0.4}`, `shield_bash` `BLUNT`, enemy swings by their weapon, `warden_well` `SPIRIT`), `data/items/*.tres` (`axe_bronze` slash and blunt, `sword_runed` slash and spirit, `ring_ember` fire resist), `data/enemies/*.tres` resist tables (task 3 tunes them; task 1 sets the dead weak to blunt 1.3 and spirit 1.5, resisting pierce 0.7 and poison 0.5; the Warden slash 0.75).
+
+Tests: `tests/damage_type_test.gd` (new): parts sum to the attack's damage; an empty `types` keeps today's numbers (every existing combat test passes unchanged); weak, resisted and immune multipliers; the order type, armor, block against a hand-computed case; no starting enemy kind is immune to the starting sword or crossbow. `tests/combat_test.gd`, `tests/bestiary_test.gd`, `tests/ranged_test.gd` rerun. Bump `Net.PROTOCOL_VERSION` (what both sides simulate changes).
+
+Done when: checks green; `python tools/playtest.py --suite --short` runs (expectations may fail until task 3, note which).
+
+### 2. Feedback (Sonnet)
+
+Files:
+
+- `scripts/client/enemy_view.gd`: `_pop_number` colors by outcome (weak warm, resisted grey, immune dim with "immune"; colors from the theme, meaning colors only for weak); the outcome comes from the hitter: the view sees which player's `swing_hits` bit for this enemy turned on this tick (rolled back, on every peer) and that player's `main_hand`, or a bolt ending at the enemy and the shooter's `ranged`. A short "weak" or "resists" word above the first such hit per enemy kind per session.
+- `scripts/client/hud.gd` `_show_damage`: tinted when the own armor resisted part of a hit (the view knows the enemy's attack from the enemy's state, `Enemy.attack`).
+- `scripts/client/sounds.gd`: a hit layer per type (`hit_blunt`, `hit_fire`, ...) from the existing Kenney impacts and `tools/make_sounds.py` (a hiss for fire, a crackle for frost); `EnemyView._sounds` picks it.
+- `scripts/client/item_tooltip.gd`: damage lines per type for weapons, resist lines for armor.
+- Known weaknesses: `scripts/client/character_save.gd` gains `known: Dictionary` (enemy kind to the types seen weak or resisted), learned in `EnemyView` from the own hits; the inventory panel or a tooltip on the target shows them. Version the file format (`CharacterSave` keeps old files readable).
+
+Tests: `tests/save_test.gd` (old character files load, `known` round trips), a view test that an outcome maps to its color.
+
+Done when: checks green; screenshots of a weak, a resisted and an immune hit (`--debug-bag` gives the runed sword).
+
+### 3. Balance and close (Sonnet)
+
+Files: `data/enemies/*.tres` resist tables, `data/items/*.tres`, the bots (`scripts/client/bot/bot_brain.gd`: a bot picks sword or crossbow by the target's resist when its skill allows; `data/bots/`), `tools/scenarios/*.json` expectations, `docs/PLAYTEST.md`, `docs/PLAN.md` §6 and §8, `CLAUDE.md`, `VERSION`, this file's Status, M47's file level detail.
+
+Steps: run `python tools/playtest.py --suite` before and after the tables (`--repeat=5` for rates), compare with the baselines in `docs/PLAN.md` §8, set the new expectations, write what a person must judge (does the right weapon feel worth switching to) in `docs/PLAYTEST.md`.
+
+Done when: checks green, the suite's expectations pass, play-test items written.
 
 ## Out of scope
 

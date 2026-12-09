@@ -130,8 +130,9 @@ func _process(_delta: float) -> void:
 	var seconds := Time.get_ticks_msec() / 1000.0
 	for i in _torches.size():
 		var light := _torches[i]
+		# Slow breathing with a quicker lick on top: a flame, not a strobe.
 		light.light_energy = (
-			2.2 + 0.25 * sin(seconds * 9.0 + i * 1.7) + 0.15 * sin(seconds * 23.0 + i)
+			2.4 + 0.22 * sin(seconds * 4.3 + i * 1.7) + 0.12 * sin(seconds * 11.9 + i * 0.6)
 		)
 
 
@@ -354,10 +355,11 @@ func _torch(parent: Node3D, at: Vector3, out: Vector3, shadows: bool) -> void:
 		_fire.set_shader_parameter("glow", 8.0)
 	flame.material_override = _fire
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(AmbientEffects.torch_embers(TorchKind.FLAME_AT))
 	var light := OmniLight3D.new()
 	light.light_color = TORCH_LIGHT
-	light.omni_range = 11.0
-	light.omni_attenuation = 1.4
+	light.omni_range = 13.0
+	light.omni_attenuation = 1.25
 	light.position = Vector3(0, 1.0, 0.45)
 	light.shadow_enabled = shadows
 	root.add_child(light)

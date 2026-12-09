@@ -12,6 +12,8 @@ shader_type spatial;
 
 uniform float glow = 0.0;
 uniform vec3 glow_color : source_color = vec3(1.0, 0.35, 0.1);
+// A faint rim from the lights on the edges of facets (M45 light pass): shapes read at dusk.
+uniform float rim = 0.2;
 
 void vertex() {
 	sway_vertex(VERTEX, UV.x, MODEL_MATRIX);
@@ -23,4 +25,6 @@ void fragment() {
 	ALBEDO = lin;
 	ROUGHNESS = COLOR.a;
 	EMISSION = glow_color * glow;
+	RIM = rim;
+	RIM_TINT = 0.5;
 }

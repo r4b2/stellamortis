@@ -196,8 +196,8 @@ func _sounds(delta: float) -> void:
 	_heard_rise = rise
 
 
-## A step every stride walked on the ground: stone in the keep and on the asteroid, grass in
-## the Barrows.
+## A step every stride walked on the ground, by what is underfoot (AmbientEffects.footing, M45):
+## grass, earth (softer), stone, or a splash in water with a puff of spray or dust.
 func _footsteps(_delta: float) -> void:
 	var feet := player.global_position
 	var moved := feet.distance_to(_last_feet)
@@ -209,7 +209,21 @@ func _footsteps(_delta: float) -> void:
 	if _stride < 1.7:
 		return
 	_stride = 0.0
-	Sounds.play(self, &"step_grass", -8.0)
+	var realm := Layout.realm_at(feet)
+	if realm == null:
+		Sounds.play(self, &"step_stone", -8.0)
+		return
+	match AmbientEffects.footing(realm, Layout.current_seed(), feet):
+		AmbientEffects.Ground.WATER:
+			Sounds.play(self, &"splash", -6.0)
+			AmbientEffects.puff(self, feet, player.up, AmbientEffects.Puff.SPLASH)
+		AmbientEffects.Ground.STONE:
+			Sounds.play(self, &"step_stone", -9.0)
+		AmbientEffects.Ground.EARTH:
+			Sounds.play(self, &"step_grass", -8.0, 0.85)
+			AmbientEffects.puff(self, feet, player.up, AmbientEffects.Puff.DUST)
+		_:
+			Sounds.play(self, &"step_grass", -8.0)
 
 
 func _pose() -> void:

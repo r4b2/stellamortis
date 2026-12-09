@@ -1,7 +1,7 @@
 """Synthesizes the sounds no CC0 pack had (PLAN §6 M14): a crossbow twang, the
 telegraph cue, embers, the portal hum and travel shimmer, the gravity well rumble, a jump pad
 whoom, and ambience loops (wind for the keep and the Barrows, torch crackle; M44: rain and a
-gale). Standard library
+gale; M45: splashes underfoot). Standard library
 only; the output is checked in, so run this only to change a sound:
 
     python tools/make_sounds.py
@@ -212,6 +212,26 @@ def rain(seed: int, length: float) -> list[float]:
     return crossfade_loop(out, 0.3)
 
 
+def splash(seed: int) -> list[float]:
+    """A footstep in shallow water: a short low slosh and two small bubbles."""
+    rng = random.Random(seed)
+    slosh = Filter()
+    length = 0.32
+    bubbles = [(rng.uniform(0.04, 0.12), rng.uniform(500, 800)) for _ in range(2)]
+    out = []
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        low, band, _ = slosh.step(rng.uniform(-1, 1), 900 - 1600 * t, 0.9)
+        body = (low * 0.6 + band * 0.4) * envelope(t, length, 0.012, 0.25)
+        bubble = 0.0
+        for start, pitch in bubbles:
+            age = t - start
+            if 0.0 < age < 0.06:
+                bubble += math.sin(2 * math.pi * pitch * (1 + 6 * age) * age) * math.exp(-age / 0.02)
+        out.append(body + bubble * 0.25)
+    return out
+
+
 def crossfade_loop(samples: list[float], seconds: float) -> list[float]:
     """Fades the tail into the head, so the loop point doesn't click."""
     n = int(seconds * RATE)
@@ -236,6 +256,8 @@ def main() -> None:
     write("torch", crackle(100, 5.0))
     write("rain", rain(110, 8.0))
     write("gale", wind(120, 12.0, 700, 4.0))
+    for k in range(3):
+        write(f"splash_{k}", splash(130 + k))
 
 
 if __name__ == "__main__":
