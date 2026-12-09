@@ -46,6 +46,12 @@ static var _lock := Mutex.new()
 ## role -> Color (sRGB, alpha 1) and role -> roughness.
 @export var colors: Dictionary = {}
 @export var roughness: Dictionary = {}
+## The sky and its light by time of day (M44, SkyView): "<key>_<phase>" to a Color for the keys
+## SkyView.COLORS, phases SkyView.PHASES (night, dawn, day, dusk).
+@export var sky: Dictionary = {}
+## The same for the numbers (SkyView.NUMBERS), plus "ambient_floor": the least ambient energy at
+## any hour, so the night stays playable.
+@export var sky_numbers: Dictionary = {}
 
 
 static func of(realm_id: String) -> Palette:

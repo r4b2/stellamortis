@@ -21,18 +21,13 @@ const SITE_TORCH_RADIUS := 14.5
 const SITE_DOOR_RADIUS := 21.0
 const SITE_MOUND := Vector3(7.5, 3.4, 7.5)
 const TORCH_LIGHT := Color(1.0, 0.62, 0.32)
-const MOON_LIGHT := Color(0.62, 0.7, 0.92)
-const MOON_ROTATION := Vector3(-38.0, 30.0, 0.0)
-## Where the sky's banded moon-planet hangs when up is the world's up (the sky shader's default).
-const PLANET_DIRECTION := Vector3(-0.45, 0.32, -0.83)
-## How fast the moon follows a walker's local up on a round realm (per second, exponential).
-const MOON_FOLLOW := 1.5
 
 ## Clients: which place is drawn (show_place), for views to hide what is in another one.
 static var shown := StringName(Layout.start_realm().id)
 
 var visual := false
-## Clients only: what Graphics presets adjust.
+## Clients only: the sky and its light (SkyView); environment and sun are its, for Graphics.
+var sky: SkyView
 var environment: Environment
 var sun: DirectionalLight3D
 ## Place name (Layout.place_at) -> its node, one per generated realm, so clients can show one
@@ -41,8 +36,6 @@ var places := {}
 ## Generated meshes by kind and seed, shared by every instance; clients only.
 var _meshes := {}
 var _fire: ShaderMaterial
-## The sky shader: the moon-planet and horizon follow the walker (follow_up).
-var _sky: ShaderMaterial
 ## Torch lights; each flickers with its own phase.
 var _torches: Array[OmniLight3D] = []
 ## The boss site's embers (M22), lit while the Warden fights.
@@ -421,79 +414,9 @@ func _block(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
 	return mesh
 
 
-## Moonlight, the night sky with its moon, and post-processing (PLAN §3.1, §3.2).
+## The sky, its light and post-processing (PLAN §3.1, §3.2), in SkyView since M44.
 func _add_environment() -> void:
-	var moon := DirectionalLight3D.new()
-	moon.rotation = MOON_ROTATION * (PI / 180.0)
-	moon.light_color = MOON_LIGHT
-	moon.light_energy = 1.4
-	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 140.0
-	add_child(moon)
-
-	var sky_material := ShaderMaterial.new()
-	sky_material.shader = load("res://shaders/space_sky.gdshader")
-	sky_material.set_shader_parameter("nebula_warm", Color(0.1, 0.06, 0.1))
-	sky_material.set_shader_parameter("nebula_cold", Color(0.03, 0.04, 0.09))
-	sky_material.set_shader_parameter("horizon_glow", Color(0.2, 0.14, 0.16))
-	sky_material.set_shader_parameter("planet_size", 0.2)
-	sky_material.set_shader_parameter("planet_light", Color(0.78, 0.74, 0.66))
-	sky_material.set_shader_parameter("planet_dark", Color(0.5, 0.46, 0.42))
-	_sky = sky_material
-	var sky := Sky.new()
-	sky.sky_material = sky_material
-	sky.process_mode = Sky.PROCESS_MODE_REALTIME
-
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	# The night sky is mostly black, so ambient light comes from a fixed color instead.
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	# Bright enough that shadowed sides still read (the 2026-11-10 play-test found it far too dark).
-	env.ambient_light_color = Color(0.42, 0.45, 0.58)
-	env.ambient_light_energy = 1.8
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.25
-	env.ssao_enabled = true
-	env.ssao_intensity = 1.2
-	# No SSIL or SDFGI anywhere: they darken shade here (M41 task 1, Graphics).
-	env.ssil_enabled = false
-	env.sdfgi_enabled = false
-	env.glow_enabled = true
-	env.glow_bloom = 0.06
-	# Muted: grim, not cute. Barely any extra contrast, which crushed the shadows to black.
-	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.02
-	env.adjustment_saturation = 0.85
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.09, 0.1, 0.14)
-	env.fog_density = 0.007
-	env.fog_sky_affect = 0.0
-	# Only the zones' FogVolumes add volumetric fog.
-	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.0
-	env.volumetric_fog_emission_energy = 1.0
-	var world_env := WorldEnvironment.new()
-	world_env.environment = env
-	environment = env
-	sun = moon
-	add_child(world_env)
-
-
-## Clients: on a generated realm the moon and the sky's horizon follow the walker's local up (a
-## round ground has no single "up"); elsewhere they stay as built. Eased, so crossing a pole of
-## the frame does not snap.
-func follow_up(point: Vector3, delta: float) -> void:
-	if sun == null:
-		return
-	var def := Layout.realm_at(point)
-	var up := Vector3.UP if def == null else (point - def.center).normalized()
-	var frame := SimPlayer.frame(up, SimPlayer._tangent(Vector3.FORWARD, up))
-	var moon := frame * Basis.from_euler(MOON_ROTATION * (PI / 180.0))
-	sun.basis = sun.basis.slerp(moon, 1.0 - exp(-MOON_FOLLOW * delta))
-	_sky.set_shader_parameter("sky_up", up)
-	_sky.set_shader_parameter(
-		"planet_direction",
-		sun.basis * Basis.from_euler(MOON_ROTATION * (PI / 180.0)).inverse() * PLANET_DIRECTION
-	)
+	sky = SkyView.new()
+	add_child(sky)
+	environment = sky.environment
+	sun = sky.light

@@ -16,7 +16,7 @@ static func hour(world_seconds: float) -> float:
 
 static func phase(world_seconds: float) -> Phase:
 	var h := hour(world_seconds)
-	var b := _bounds()
+	var b := bounds()
 	if h < b[0] or h >= b[3]:
 		return Phase.NIGHT
 	if h < b[1]:
@@ -29,7 +29,7 @@ static func phase(world_seconds: float) -> Phase:
 ## How far into its phase the time is, 0 to 1 (blends dawn and dusk).
 static func progress(world_seconds: float) -> float:
 	var h := hour(world_seconds)
-	var b := _bounds()
+	var b := bounds()
 	match phase(world_seconds):
 		Phase.NIGHT:
 			return fposmod(h - b[3], 24.0) / (24.0 - b[3] + b[0])
@@ -38,6 +38,12 @@ static func progress(world_seconds: float) -> float:
 		Phase.DAY:
 			return (h - b[1]) / (b[2] - b[1])
 	return (h - b[2]) / (b[3] - b[2])
+
+
+## The first world second (from 0) at that hour of the day (--time pins the view to it).
+static func seconds_at(at_hour: float) -> float:
+	var t := Tuning.data()
+	return fposmod(at_hour - t.day_start_hour, 24.0) / 24.0 * t.day_length
 
 
 ## 0 at night, 1 by day, rising through dawn and falling through dusk.
@@ -53,7 +59,7 @@ static func light(world_seconds: float) -> float:
 
 
 ## Hours where dawn, day, dusk and night start.
-static func _bounds() -> PackedFloat32Array:
+static func bounds() -> PackedFloat32Array:
 	var t := Tuning.data()
 	var dawn := 12.0 * t.night_share
 	var dusk := 24.0 - dawn - t.twilight_hours

@@ -1,6 +1,6 @@
 # M44 Sky, time and weather
 
-Status: In progress (task 1 built 2026-12-09).
+Status: In progress (tasks 1 and 2 built 2026-12-09).
 
 ## Goal
 
@@ -31,7 +31,10 @@ Built:
 - `Net.world_time(seconds)` (reliable, protocol 36): `GameServer` sends `Looting.world_seconds` right before `Net.world` on join and every `GameServer.WORLD_TIME_EVERY` (10 s) to every player. `GameClient.world_seconds` takes it and runs on with `_process` delta between; `GameClient.world_time_heard`. A bot does not pass `_check_bot` before it heard the time (the network test covers the RPC).
 - Tests `tests/daylight_test.gd`: start hour and period, night is a third, phase order, light without jumps, a joiner's clock against the server's, same inputs same weather, kinds from the realm's table (all of them show over 400 spells), weather fades (no step over 0.02 per second, spells meet at calm), seeds differ, an empty table is clear.
 
-### 2. Sky and light (Sonnet)
+### 2. Sky and light (Sonnet) - built 2026-12-09
+
+Built as below, with these details: `SkyView.update(point, world_seconds, delta)` replaces `Arena.follow_up` (`GameClient._process` calls `_world.arena.sky.update`, `Arena.sky` is null headless); `Arena._add_environment` only makes the `SkyView` and keeps `environment` and `sun` as its. The sun's path is set by `SkyView.SUN_TILT` (55 degrees from the zenith toward the south), stops at `SUN_MAX_ANGLE` (80 degrees from noon) so it never lights from below, and the light fades out over `SWITCH_HOURS` (0.25 h) each side of the switch between moon and sun (`SkyView.switch_fade`). `Daylight.bounds()` is public for it. Day entries are muted (ambient 1.25, sun 1.8, `ambient_floor` 1.2). Frame times (`STELLAMORTIS_FRAME_STATS=5`, the arrival, 1280 by 720, GTX 1050 Ti): Ultra 18.2 ms at noon, 19.2 ms at midnight (21.1 ms before the change at night); Low 15.6 and 15.9 ms. Screenshot runs need `--delay=40` now and then: the join took longer than 25 s in half of the runs.
+
 
 Files:
 

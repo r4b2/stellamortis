@@ -356,3 +356,9 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] The map keeps north up when you turn; the same hill is in the same place whichever way you face.
 - [ ] Settings has a "Minimap" check box; off hides the minimap, the compass stays; it is remembered after a restart.
 - [ ] At 1280 by 720 the compass, the minimap and the room code label do not overlap each other, the goal text or the boss bar.
+
+## M44 Sky, time and weather
+
+- [ ] Task 2 (sky and light): a whole day (30 minutes; or `--time=HOUR` at 6, 12, 19 and 0): dawn and dusk read as such and are short, noon is grey and northern but not washed out, the night is dark and still playable (ground, stones and enemies visible); torches matter at night.
+- [ ] Task 2: the sun moves in small steps (0.5 degrees every few seconds): shadows do not shimmer or visibly jump; at the start of dawn (4:00) and the end of dusk (20:00) the light fades out and back while it changes between moon and sun, and nothing pops.
+- [ ] Task 2: the sun rises on your right when you face north at the start (east), stands low in the south at noon, and the sky's horizon meets the fog on the ground without a seam at every hour.

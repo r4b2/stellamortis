@@ -1,5 +1,7 @@
 // Space sky (PLAN §3.1): stars, a faint cold nebula, a thin horizon glow, the sun and a pale
-// ice giant lit by the sun. Cheap enough for every preset: a few hashes and 4 noise octaves.
+// ice giant lit by the sun. By day (M44, SkyView) a grey gradient from sky_horizon to sky_top
+// covers stars and nebula and the giant pales. Cheap enough for every preset: a few hashes and
+// 4 noise octaves.
 shader_type sky;
 
 uniform vec3 nebula_warm : source_color = vec3(0.07, 0.09, 0.11);
@@ -12,6 +14,10 @@ uniform float planet_size = 0.3;
 uniform vec3 planet_light : source_color = vec3(0.52, 0.56, 0.6);
 uniform vec3 planet_dark : source_color = vec3(0.36, 0.39, 0.43);
 uniform float star_density = 0.9975;
+// 0 at night, 1 by day (Daylight.light).
+uniform float day = 0.0;
+uniform vec3 sky_top : source_color = vec3(0.4, 0.46, 0.53);
+uniform vec3 sky_horizon : source_color = vec3(0.64, 0.67, 0.7);
 
 float hash(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
@@ -51,6 +57,8 @@ void sky() {
 	vec3 color = mix(nebula_cold, nebula_warm, smoothstep(0.35, 0.75, n)) * pow(n, 2.5) * 0.9;
 	color += vec3(star) * (1.0 - smoothstep(0.0, 0.25, -height));
 	color += horizon_glow * pow(1.0 - abs(height), 10.0) * 0.7;
+	vec3 gradient = mix(sky_horizon, sky_top, smoothstep(-0.05, 0.6, height));
+	color = mix(color, gradient, day);
 
 	float sun = dot(d, LIGHT0_DIRECTION);
 	color += LIGHT0_COLOR * (smoothstep(0.9993, 0.9998, sun) * 6.0 + pow(max(sun, 0.0), 300.0) * 0.6);
@@ -66,7 +74,7 @@ void sky() {
 		float bands = sin(disk.y * 22.0 + fbm(vec3(disk * 3.0, 1.0)) * 4.0) * 0.5 + 0.5;
 		vec3 surface = mix(planet_dark, planet_light, bands) * lit;
 		float rim = pow(r2, 6.0) * lit;
-		color = surface + horizon_glow * rim * 0.8;
+		color = mix(surface + horizon_glow * rim * 0.8, color, day * 0.6);
 	}
 	COLOR = color;
 }

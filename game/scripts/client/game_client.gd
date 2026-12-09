@@ -70,6 +70,8 @@ var room := ""
 var world_seconds := 0.0
 ## The server has said the world time at least once.
 var world_time_heard := false
+## An hour the view's time of day stands at (--time, screenshots), null to follow the server.
+var time_pin: Variant = null
 ## Over WebRTC: the lobby that set up the connection.
 var lobby: LobbyClient
 ## Debug: only relay ICE candidates (LobbyClient.relay_only).
@@ -496,7 +498,7 @@ func _bot_controls(controls: PlayerControls) -> void:
 
 
 func _process(delta: float) -> void:
-	world_seconds += delta
+	world_seconds = Daylight.seconds_at(time_pin) if time_pin != null else world_seconds + delta
 	_hud.room = room
 	_hud.minimap.map_open = _map.visible
 	_hud.compass.visible = not _map.visible
@@ -509,7 +511,8 @@ func _process(delta: float) -> void:
 	if me != null:
 		var place := Layout.place_at(me.global_position)
 		_world.arena.show_place(place)
-		_world.arena.follow_up(me.global_position, delta)
+		if _world.arena.sky != null:
+			_world.arena.sky.update(me.global_position, world_seconds, delta)
 		Sounds.ambience(_ambience)
 	if me != null and not bot:
 		_rig.aiming = (
