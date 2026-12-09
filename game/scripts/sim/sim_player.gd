@@ -163,9 +163,9 @@ var main_hand := 0
 var off_hand := 0
 var ranged := 0
 var armor := 0
-## Flat damage off per type from worn gear (Loadout.worn_resist). Server only, not synced: an
-## owning client predicts without it and rollback corrects its health.
-var worn_resist: Dictionary[int, float] = {}
+## What the worn gear does beyond the GEAR ints (M51: resist, attributes). Not synced and not
+## rolled back: the server sets it after every step, the owning client from its inventory copy.
+var stats := Stats.new()
 ## Loadout.Burden of the worn gear: set by the server like armor. Regen, delay and walking
 ## read it live.
 var burden := 0
@@ -298,7 +298,10 @@ func step(
 			if sprinting:
 				_spend(t.sprint_stamina * delta, t)
 			horizontal_target = (
-				wish * (t.sprint_speed if sprinting else t.walk_speed) * move_scale_of(t, burden)
+				wish
+				* (t.sprint_speed if sprinting else t.walk_speed)
+				* move_scale_of(t, burden)
+				* stats.move
 			)
 		Action.DRAW, Action.SHOOT:
 			horizontal_target = wish * t.aim_speed
@@ -318,7 +321,7 @@ func step(
 			var walk_on := wish.length_squared() > 0.01
 			var roll_speed := roll_speed_of(t, roll_burden)
 			var after := (
-				wish * t.walk_speed * move_scale_of(t, burden)
+				wish * t.walk_speed * move_scale_of(t, burden) * stats.move
 				if walk_on
 				else action_dir * roll_speed * ROLL_END
 			)
@@ -464,12 +467,12 @@ func _count_down(t: Tuning) -> void:
 	if stamina_wait > 0:
 		stamina_wait -= 1
 	elif action != Action.BLOCK or stamina <= 0.0:
-		var regen := t.stamina_regen * _scale(t.regen_scale, burden)
+		var regen := t.stamina_regen * _scale(t.regen_scale, burden) * stats.regen
 		stamina = minf(t.max_stamina, stamina + regen / Combat.TICKRATE)
 
 
 func _spend(amount: float, t: Tuning) -> void:
-	stamina = maxf(0.0, stamina - amount)
+	stamina = maxf(0.0, stamina - amount * stats.stamina_cost)
 	stamina_wait = delay_ticks(t, burden)
 
 
@@ -654,7 +657,7 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 			enemy.parry()
 			_mutate(enemy)
 			return
-		var damage := Loadout.damage_taken(parts, armor, worn_resist)
+		var damage := Loadout.damage_taken(parts, armor, stats.resist)
 		var blocked := damage * block_share()
 		health -= damage - blocked
 		stamina -= blocked * t.block_stamina
@@ -666,7 +669,7 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 			push = 1.0
 			_set_action(Action.STAGGER, Combat.ticks(t.guard_break_time))
 	else:
-		health -= Loadout.damage_taken(parts, armor, worn_resist)
+		health -= Loadout.damage_taken(parts, armor, stats.resist)
 		_set_action(Action.STAGGER, Combat.ticks(t.hurt_time))
 	velocity += _tangent(global_position - enemy.global_position, up) * def.knockback * push
 	if health <= 0.0:
@@ -690,13 +693,14 @@ func _strike() -> void:
 			center(), facing, up, def.reach, def.arc_degrees, enemy.center(), enemy.radius
 		):
 			swing_hits |= bit
+			# Set 2 swings the ranged cell's weapon, and its attributes (Stats.boost).
+			var set_two := weapon != Weapon.SWORD
+			var parts := stats.boost(Loadout.parts(def, active_item()), set_two, _low())
 			var damage := enemy.take_hit(
-				Loadout.damage_dealt(Loadout.parts(def, active_item()), enemy.kind),
-				global_position,
-				def.knockback,
-				def.flinch
+				Loadout.damage_dealt(parts, enemy.kind), global_position, def.knockback, def.flinch
 			)
 			_mutate(enemy)
+			_leech(damage)
 			if EventLog.server:
 				_note_hit(enemy, Combat.player_attacks()[attack], damage)
 
@@ -744,9 +748,13 @@ func _fly_bolts(delta: float, t: Tuning) -> void:
 			# The type comes from the crossbow (synced in GEAR), so bolts keep one number.
 			var parts := Loadout.split(bolt_damage[i], Loadout.shares(BOLT_SHARES, ranged))
 			var damage := enemy.take_hit(
-				Loadout.damage_dealt(parts, enemy.kind), from, t.bolt_knockback, t.bolt_flinch
+				Loadout.damage_dealt(stats.boost(parts, true, _low()), enemy.kind),
+				from,
+				t.bolt_knockback,
+				t.bolt_flinch
 			)
 			_mutate(enemy)
+			_leech(damage)
 			if EventLog.server:
 				_note_hit(enemy, &"bolt", damage)
 			bolt_pos[i] = Combat.closest_on_segment(from, to, enemy.center())
@@ -803,9 +811,25 @@ func _ensure_ground(point: Vector3) -> void:
 		chunks.ensure_around(point)
 
 
+## Max health with the worn gear (M51: Stats.health).
+func max_health() -> float:
+	return Tuning.data().max_health + stats.health
+
+
+## Under the last stand threshold (Stats.last_stand).
+func _low() -> bool:
+	return health < Tuning.data().last_stand_health * max_health()
+
+
+## Life on hit (Stats.life_on_hit) heals a share of what a hit dealt.
+func _leech(damage: float) -> void:
+	if stats.life_on_hit > 0.0 and action != Action.DEAD:
+		health = minf(max_health(), health + damage * stats.life_on_hit)
+
+
 ## Back at the first realm's arrival (dying sends players there).
 func _respawn(t: Tuning) -> void:
-	health = t.max_health
+	health = max_health()
 	stamina = t.max_stamina
 	velocity = Vector3.ZERO
 	var spawn := Layout.spawn_point(peer_id)

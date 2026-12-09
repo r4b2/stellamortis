@@ -78,7 +78,7 @@ func test_worn_resist_comes_off_its_type_only() -> void:
 	var inventory := Inventory.new()
 	inventory.add(&"ring_ember", 1)
 	assert_bool(inventory.equip(0)).is_true()
-	var worn := Loadout.worn_resist(inventory)
+	var worn := Stats.of(inventory).resist
 	assert_float(worn.get(T.FIRE, 0.0)).is_equal(5.0)
 	var fire: Dictionary[int, float] = {T.FIRE: 20.0}
 	var slash: Dictionary[int, float] = {T.SLASH: 20.0}
@@ -103,7 +103,7 @@ func test_player_order_type_armor_block() -> void:
 	hit.damage = 50.0
 	hit.types = {T.SLASH: 0.6, T.BLUNT: 0.4}
 	player.armor = 10
-	player.worn_resist = {T.BLUNT: 4.0}
+	player.stats.resist = {T.BLUNT: 4.0}
 	player.action = SimPlayer.Action.BLOCK
 	player.action_time = Combat.ticks(t.parry_window) + 5
 	player.stamina = t.max_stamina

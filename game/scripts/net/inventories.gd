@@ -22,8 +22,8 @@ var world: World
 var _inventories := {}
 ## Peer id -> [main_hand, off_hand, ranged, armor, burden], from Loadout.of at the last change.
 var _gear := {}
-## Peer to Loadout.worn_resist of what it wears (server only, put on the player with the gear).
-var _resist := {}
+## Peer to the Stats of what it wears (server only, put on the player with the gear).
+var _stats := {}
 ## Peer id -> the player ID (a string that outlives the connection: graves know their owner by it).
 var _ids := {}
 ## Peer id -> [second, intents counted in it].
@@ -42,7 +42,7 @@ func add_peer(peer_id: int, inventory := Inventory.starting_kit(), player_id := 
 	_inventories[peer_id] = inventory
 	_ids[peer_id] = player_id
 	_gear[peer_id] = _loadout_ints(inventory)
-	_resist[peer_id] = Loadout.worn_resist(inventory)
+	_stats[peer_id] = Stats.of(inventory)
 
 
 ## Adds an item instance to a player's bag (a pickup); returns how many did not fit.
@@ -62,7 +62,7 @@ func remove_peer(peer_id: int) -> void:
 	_inventories.erase(peer_id)
 	_ids.erase(peer_id)
 	_gear.erase(peer_id)
-	_resist.erase(peer_id)
+	_stats.erase(peer_id)
 	_rate.erase(peer_id)
 	_heals.erase(peer_id)
 
@@ -134,7 +134,7 @@ func apply(peer_id: int, op: int, a: int, b: int) -> bool:
 			done = false
 	if done:
 		_gear[peer_id] = _loadout_ints(inv)
-		_resist[peer_id] = Loadout.worn_resist(inv)
+		_stats[peer_id] = Stats.of(inv)
 		var delta := inv.changes_since(before)
 		if not delta.is_empty():
 			changed.emit(peer_id, delta)
@@ -150,7 +150,7 @@ func _use(peer_id: int, inv: Inventory, cell: int) -> bool:
 	var def := Items.by_id(stack.id)
 	if def.kind != ItemDef.Kind.CONSUMABLE:
 		return inv.equip(cell)
-	if def.heal <= 0.0 or player.health >= Tuning.data().max_health:
+	if def.heal <= 0.0 or player.health >= player.max_health():
 		return false
 	inv.drop(cell, 1)
 	var list: Array = _heals.get(peer_id, [])
@@ -183,7 +183,9 @@ func _apply_gear(tick: int) -> void:
 		var player := world.player(peer_id)
 		if player == null:
 			continue
-		player.worn_resist = _resist.get(peer_id, player.worn_resist)
+		player.stats = _stats.get(peer_id, player.stats)
+		# Taking off a health piece never leaves more than the new maximum.
+		player.health = minf(player.health, player.max_health())
 		var ints: Array[int] = _gear[peer_id]
 		if (
 			player.main_hand != ints[0]
@@ -209,4 +211,4 @@ func _apply_heals(tick: int) -> void:
 			if list[i][0] < tick - 60:
 				list.remove_at(i)
 			elif list[i][0] == tick and player != null:
-				player.health = minf(player.health + list[i][1], Tuning.data().max_health)
+				player.health = minf(player.health + list[i][1], player.max_health())

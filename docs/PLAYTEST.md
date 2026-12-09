@@ -389,6 +389,7 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 ## M51 Rarity and rolled attributes
 
 - [ ] Task 1 (saves): a character and a world from before M51 load with every item where it was (the Runed sword still blue); gear picked up from a kill, a chest, the Warden or a grave after M51 keeps what it rolled when it is moved, worn, taken off, dropped and picked up again, sorted, and after a restart.
+- [ ] Task 2 (attributes): gear with damage, stamina cost, move speed or health attributes does what its numbers say; the health bar grows with a health piece and shrinks back (never above the new maximum) when it comes off; with lag, wearing or taking off a piece does not make the own health or stamina jump.
 
 ## M47 Weapon types
 

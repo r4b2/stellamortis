@@ -29,7 +29,7 @@ var weapon_bar: WeaponBar
 var minimap: Minimap
 var compass: Compass
 var emote_wheel: EmoteWheel
-## Flat damage off per type from the own worn gear (Loadout.worn_resist of the client's copy):
+## Flat damage off per type from the own worn gear (Stats.resist of the client's copy):
 ## hits of those types pop tinted.
 var worn_resist: Dictionary[int, float] = {}
 var _health: ProgressBar
@@ -205,7 +205,7 @@ func _process(delta: float) -> void:
 	_warning.visible = warning != ""
 	_room.text = "Room %s  (F2 copies it)" % room if room != "" else ""
 	var t := Tuning.data()
-	_health.max_value = t.max_health
+	_health.max_value = player.max_health()
 	_health.value = player.health
 	_show_damage()
 	_stamina.max_value = t.max_stamina

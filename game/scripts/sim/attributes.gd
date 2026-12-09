@@ -23,6 +23,9 @@ const IDS: Array[StringName] = [
 	&"stamina_cost",
 	&"move_speed",
 	&"health",
+	&"life_on_hit",
+	&"stamina_regen",
+	&"last_stand",
 ]
 
 ## The most attributes one item holds (a legendary's fixed ones included).

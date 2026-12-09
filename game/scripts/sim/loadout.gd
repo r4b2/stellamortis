@@ -26,9 +26,25 @@ static func of(inventory: Inventory) -> Loadout:
 	for cell: int in [Inventory.Cell.HELM, Inventory.Cell.CHEST, Inventory.Cell.LEGS]:
 		var def := Items.def(_worn(inventory, cell))
 		total += def.defense if def else 0.0
+	total += armor_attributes(inventory)
 	loadout.armor = clampi(roundi(total), 0, 255)
 	loadout.burden = burden_of(equip_load(inventory), Tuning.data())
 	return loadout
+
+
+## M51: the ARMOR attributes of everything worn (rolled, or a legendary's), summed.
+static func armor_attributes(inventory: Inventory) -> int:
+	var total := 0
+	for cell in range(Inventory.Cell.MAIN, Inventory.Cell.BOLTS + 1):
+		var stack := inventory.at(cell)
+		if stack == null:
+			continue
+		var attributes := stack.attributes()
+		for id: StringName in attributes:
+			var attribute := Attributes.by_id(id)
+			if attribute != null and attribute.stat == AttributeDef.Stat.ARMOR:
+				total += attributes[id]
+	return total
 
 
 ## The weight of everything worn (the gear cells, bolts by count); the bag weighs nothing.
@@ -107,19 +123,6 @@ static func damage_taken(
 		var off: float = armor_value * amount / total + worn.get(type, 0.0)
 		left += maxf(amount - off, amount * 0.25)
 	return left
-
-
-## Flat damage off per type from the worn gear (ItemDef.resist), summed. The server keeps it on
-## the player (SimPlayer.worn_resist); it is not synced.
-static func worn_resist(inventory: Inventory) -> Dictionary[int, float]:
-	var sum: Dictionary[int, float] = {}
-	for cell in range(Inventory.Cell.MAIN, Inventory.Cell.BOLTS + 1):
-		var stack := inventory.at(cell)
-		var def := Items.by_id(stack.id) if stack else null
-		if def:
-			for type: int in def.resist:
-				sum[type] = sum.get(type, 0.0) + def.resist[type]
-	return sum
 
 
 ## The share of a hit a block stops with this off hand item (a shield adds its defense).

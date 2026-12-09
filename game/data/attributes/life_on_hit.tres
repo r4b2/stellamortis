@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttributeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/attribute_def.gd" id="1_attr"]
+
+[resource]
+script = ExtResource("1_attr")
+id = &"life_on_hit"
+title = "Heals %d%% of the damage dealt"
+stat = 7
+kinds = Array[int]([0, 1, 2, 3, 4])
+legendary = true

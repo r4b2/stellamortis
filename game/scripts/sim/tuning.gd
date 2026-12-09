@@ -117,6 +117,8 @@ static var _data: Tuning
 ## Attributes an item of each rarity rolls (M51): common, uncommon, rare, epic. Legendaries carry
 ## their own (ItemDef.attributes).
 @export var rarity_attributes := PackedInt32Array([0, 1, 2, 3])
+## Share of max health under which a last stand attribute (Stats.last_stand) adds its damage.
+@export var last_stand_health := 0.3
 
 
 static func data() -> Tuning:

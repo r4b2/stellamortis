@@ -395,6 +395,7 @@ func _on_player_spawned(player: SimPlayer) -> void:
 	_hud.minimap.me = me
 	_hud.compass.me = me
 	_hud.player = me
+	me.stats = Stats.of(inventory)
 	me.controls.reader = _bot_controls if bot else _read_controls
 	if bot and bot_skill != "":
 		_brain = _make_brain()
@@ -472,7 +473,10 @@ func _show_inventory() -> void:
 	_panel.show_inventory(inventory)
 	_hud.hotbar.show_inventory(inventory)
 	_hud.weapon_bar.show_inventory(inventory)
-	_hud.worn_resist = Loadout.worn_resist(inventory)
+	var stats := Stats.of(inventory)
+	_hud.worn_resist = stats.resist
+	if me != null:
+		me.stats = stats
 	inventory_updated.emit()
 
 
