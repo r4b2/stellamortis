@@ -19,6 +19,10 @@ enum Evade { NONE, ROLL, PARRY, BLOCK }
 enum Slip { NONE, PANIC, INTO, WRONG_WAY }
 
 const TICK := 1.0 / Combat.TICKRATE
+## A melee bot takes the crossbow only when the sword's type multiplier is at most this share of
+## the bolt's: a bot lands far fewer bolts than blows (M46: a solo expert that switched against
+## the Warden's slash 0.75 dealt 800 in 240 s and never won, against a 45 s win with the sword).
+const CROSSBOW_WHEN_BLADE_BELOW := 0.5
 
 ## The bot's state this frame (tests and logs read it), and what it has killed.
 var state := State.TRAVEL
@@ -29,6 +33,9 @@ var goal: StringName = &"camp"
 var me: SimPlayer
 ## Role: the crossbow instead of the sword.
 var ranged := false
+## The weapon it fights with now: the role's, or the other one against a target that resists
+## the role's type (BotSkill.reads_types).
+var crossbow := false
 ## Where to walk when it has nowhere known to go (null: it searches).
 var goal_point: Variant = null
 ## Returns where the objects it could take lie (an Array of Vector3), and eats what heals.
@@ -94,10 +101,10 @@ func fill(controls: PlayerControls, now: float) -> void:
 	_look = null
 	_aim = null
 	_held = 0
-	controls.weapon = SimPlayer.Weapon.CROSSBOW if ranged else SimPlayer.Weapon.SWORD
 	var view := _view(now)
 	if view != null:
 		_think(view, now, dt)
+	controls.weapon = SimPlayer.Weapon.CROSSBOW if crossbow else SimPlayer.Weapon.SWORD
 	_output(controls, now)
 
 
@@ -356,6 +363,7 @@ func _think(view: Seen, now: float, dt: float) -> void:
 		return
 	_update_bias(now, dt)
 	var foe := _pick(view)
+	_arm(foe)
 	if foe != null or _any_foe(view):
 		_last_foe_at = now
 	if _evade(view, now):
@@ -365,7 +373,7 @@ func _think(view: Seen, now: float, dt: float) -> void:
 		_back_away(foe)
 	elif foe != null:
 		state = State.ENGAGE
-		if ranged:
+		if crossbow:
 			_shoot(view, now, foe)
 		else:
 			_melee(view, now, foe)
@@ -421,6 +429,30 @@ func _pick(view: Seen) -> Foe:
 			best_distance = distance
 	_target_index = best.index if best != null else -1
 	return best
+
+
+## Picks the weapon for the target (the role's without one); a switch drops a draw in progress.
+func _arm(foe: Foe) -> void:
+	var want := ranged if foe == null else crossbow_against(foe.kind)
+	if want != crossbow:
+		crossbow = want
+		_drawing = false
+		_held = 0
+
+
+## Whether it fights this kind with the crossbow: its role's weapon, unless the skill reads types
+## and it holds both: a ranged bot draws the sword when the kind resists pierce and not slash, a
+## melee bot takes the crossbow only when the sword does at most CROSSBOW_WHEN_BLADE_BELOW of it.
+func crossbow_against(kind_id: StringName) -> bool:
+	if not skill.reads_types or me == null or me.main_hand == 0 or me.ranged == 0:
+		return ranged
+	var kind := Combat.enemy_kind(kind_id)
+	var light := Combat.attack(Combat.PLAYER_ATTACKS[0]).shares()
+	var blade := Loadout.damage_dealt(Loadout.shares(light, me.main_hand), kind)
+	var bolt := Loadout.damage_dealt(Loadout.shares(SimPlayer.BOLT_SHARES, me.ranged), kind)
+	if ranged:
+		return not (bolt < 1.0 and blade >= 1.0)
+	return blade <= bolt * CROSSBOW_WHEN_BLADE_BELOW
 
 
 func _wants(foe: Foe) -> bool:
@@ -558,7 +590,7 @@ func _shoot(view: Seen, now: float, foe: Foe) -> void:
 
 ## Melee aim error is rolled anew now and then, a drawing crossbow's settles.
 func _update_bias(now: float, dt: float) -> void:
-	if ranged:
+	if crossbow:
 		if _drawing:
 			var settle := exp(-skill.aim_settle * dt)
 			_bias_yaw *= settle

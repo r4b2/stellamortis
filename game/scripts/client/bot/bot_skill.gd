@@ -57,6 +57,9 @@ extends Resource
 ## Following: closes in beyond follow_far, stands within follow_near (m).
 @export var follow_near := 5.0
 @export var follow_far := 8.0
+## M46: it fights with its other weapon when the target resists the role's weapon's type and not
+## the other's (a person who read the hit numbers).
+@export var reads_types := false
 ## Ranged role: the band of distances it keeps to the target (m).
 @export var ranged_near := 8.0
 @export var ranged_far := 16.0

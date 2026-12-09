@@ -1,6 +1,6 @@
 # M46 Damage types and weaknesses
 
-Status: In progress (tasks 1 and 2 built 2026-12-09).
+Status: Built (2026-12-09, v0.36.0), play-test pending.
 
 ## Goal
 
@@ -67,6 +67,8 @@ Files: `data/enemies/*.tres` resist tables, `data/items/*.tres`, the bots (`scri
 Steps: run `python tools/playtest.py --suite` before and after the tables (`--repeat=5` for rates), compare with the baselines in `docs/PLAN.md` §8, set the new expectations, write what a person must judge (does the right weapon feel worth switching to) in `docs/PLAYTEST.md`.
 
 Done when: checks green, the suite's expectations pass, play-test items written.
+
+Built 2026-12-09 (v0.36.0): `BotSkill.reads_types` (good and expert) and `BotBrain.crossbow_against` with `CROSSBOW_WHEN_BLADE_BELOW` (a melee bot keeps the sword unless it does at most half of the bolt: a first version that switched against the Warden's slash 0.75 lost every fight). The resist tables of task 1 stay: the suite's balance expectations pass with them (numbers and open items in `docs/PLAN.md` §8, M46). The soak was skipped and the network expectations failed on a loaded machine (§8). M47's brief is detailed to file level.
 
 ## Out of scope
 

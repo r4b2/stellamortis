@@ -22,3 +22,4 @@ combo_length = 3
 uses_heavy = true
 uses_riposte = true
 presses_per_second = 9.0
+reads_types = true

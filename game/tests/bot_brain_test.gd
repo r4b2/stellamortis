@@ -185,3 +185,24 @@ func _scripted(skill_id: String, seeds: Array[int]) -> Array:
 	for duel in duels:
 		duel.controls.free()
 	return logs
+
+
+## M46: a skill that reads types fights a kind that resists its role's weapon with the other one.
+func test_bots_pick_the_weapon_by_resist() -> void:
+	var player := auto_free(SimPlayer.new()) as SimPlayer
+	player.main_hand = Items.index(&"sword")
+	player.ranged = Items.index(&"crossbow")
+	var expert := BotBrain.new(_skill("expert"), &"camp", 1)
+	expert.me = player
+	# The Warden resists slash (0.75): not enough to give up the sword. The dead resist pierce.
+	assert_bool(expert.crossbow_against(&"warden")).is_false()
+	assert_bool(expert.crossbow_against(&"swordsman")).is_false()
+	expert.ranged = true
+	assert_bool(expert.crossbow_against(&"swordsman")).is_false()
+	assert_bool(expert.crossbow_against(&"dummy")).is_true()
+	var novice := BotBrain.new(_skill("novice"), &"camp", 1)
+	novice.me = player
+	novice.ranged = true
+	assert_bool(novice.crossbow_against(&"swordsman")).is_true()
+	player.ranged = 0
+	assert_bool(expert.crossbow_against(&"swordsman")).is_true()
