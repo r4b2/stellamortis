@@ -364,6 +364,8 @@ static func _resolve(source: ArrayMesh, look: Dictionary, palette: Palette) -> A
 				roundi(vertex_colors[i].r * 255.0), 0, colors.size() - 1
 			)]
 		arrays[Mesh.ARRAY_COLOR] = vertex_colors
+		# UV.x is the flat shader's sway weight (M45): bodies never sway.
+		arrays[Mesh.ARRAY_TEX_UV] = null
 		var flags: int = source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		painted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		painted.surface_set_name(surface, source.surface_get_name(surface))

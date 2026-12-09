@@ -29,4 +29,7 @@ static func build(rng: RandomNumberGenerator, palette: Palette, lod: int) -> Arr
 			var t := float(k) / (POINTS[lod] - 1)
 			path.append(out * (0.04 + f[1] * t) + Vector3(0.0, f[2] * sin(t * 1.9) / 0.95, 0.0))
 		parts.append(MeshKit.blade(path, WIDTH, Vector3.UP, false, Vector3(-out.z, 0.0, out.x)))
-	return MeshKit.paint(MeshKit.merge(parts), palette.color(&"leaf"), rng, Vector3.DOWN, look)
+	var painted := MeshKit.paint(
+		MeshKit.merge(parts), palette.color(&"leaf"), rng, Vector3.DOWN, look
+	)
+	return MeshKit.sway(painted, 0.0, NOMINAL.y)

@@ -10,4 +10,4 @@ const COUNTS := Vector3i(3, 1, 1)
 
 
 static func build(rng: RandomNumberGenerator, palette: Palette, lod: int) -> Array:
-	return BushKind.cluster(rng, palette, lod, NOMINAL, ROLES, COUNTS)
+	return MeshKit.sway(BushKind.cluster(rng, palette, lod, NOMINAL, ROLES, COUNTS), 0.0, NOMINAL.y)

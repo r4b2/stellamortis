@@ -17,6 +17,8 @@ const LIMB_POINTS: Array[int] = [3, 3, 2]
 const POINTS: Array[Vector3i] = [Vector3i(3, 2, 1), Vector3i(6, 4, 1), Vector3i(8, 5, 1)]
 ## Root ridges per age, per level (old trees only).
 const RIDGES: Array[Vector3i] = [Vector3i(0, 0, 0), Vector3i(0, 0, 0), Vector3i(5, 3, 0)]
+## Trees stand still below this height (meters): the trunk must not leave its collision (M45).
+const STILL_BELOW := 3.0
 ## Nothing on a tree is thinner than this radius (15 cm across, docs/STYLE.md).
 const MIN_LIMB := 0.075
 
@@ -40,10 +42,19 @@ class Axis:
 		return base * (1.0 + (flare - 1.0) * hump)
 
 
-## Registers `<name>_young`, `_grown` and `_old`; `builder(rng, palette, lod, age)`.
+## Registers `<name>_young`, `_grown` and `_old`; `builder(rng, palette, lod, age)`. Every tree
+## sways (M45) above STILL_BELOW, up to its top.
 static func register_all(species: String, builder: Callable) -> void:
 	for age in 3:
-		Generators.register("%s_%s" % [species, AGES[age]], "tree_" + AGES[age], builder.bind(age))
+		var id := "%s_%s" % [species, AGES[age]]
+		Generators.register(id, "tree_" + AGES[age], _swaying.bind(builder, age))
+
+
+static func _swaying(
+	rng: RandomNumberGenerator, palette: Palette, lod: int, builder: Callable, age: int
+) -> Array:
+	var built: Array = builder.call(rng, palette, lod, age)
+	return MeshKit.sway(built, STILL_BELOW, maxf(Generators.bounds(built).end.y, STILL_BELOW + 1.0))
 
 
 ## `nominal` is (trunk radius above the flare, height) in meters. Six draws.

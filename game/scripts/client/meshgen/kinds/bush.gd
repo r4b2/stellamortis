@@ -46,7 +46,7 @@ static func build(rng: RandomNumberGenerator, palette: Palette, lod: int) -> Arr
 		mass[Mesh.ARRAY_VERTEX] = verts
 		var color := palette.color(clump[4] as StringName)
 		parts.append(MeshKit.paint(mass, color, rng, Vector3.DOWN, look))
-	return MeshKit.merge(parts)
+	return MeshKit.sway(MeshKit.merge(parts), 0.0, NOMINAL.y)
 
 
 ## A clump vertex (around its center), some pulled out; chosen by its place, so the faces that

@@ -43,4 +43,6 @@ static func build(rng: RandomNumberGenerator, palette: Palette, lod: int, id: St
 		var facing := (out + Vector3.UP * 0.4).normalized()
 		var across := Vector3(-out.z, 0.0, out.x)
 		parts.append(MeshKit.blade(path, WIDTH[id], facing, false, across))
-	return MeshKit.paint(MeshKit.merge(parts), palette.color(ROLE[id]), rng, Vector3.DOWN, look)
+	var color := palette.color(ROLE[id])
+	var painted := MeshKit.paint(MeshKit.merge(parts), color, rng, Vector3.DOWN, look)
+	return MeshKit.sway(painted, 0.0, nominal.y)

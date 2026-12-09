@@ -31,6 +31,24 @@ static func at(realm: RealmDef, world_seed: int, world_seconds: float) -> State:
 	return make(kind, lerpf(t.weather_peak_min, 1.0, rng.randf()) * fade)
 
 
+## Where the wind blows to (M45): a yaw in radians in the walker's local frame (0 along the
+## frame's forward), one per spell, turning smoothly from one spell's into the next over the
+## whole spell, so it never turns faster than half a turn per spell.
+static func wind_direction(realm: RealmDef, world_seed: int, world_seconds: float) -> float:
+	var spells := world_seconds / Tuning.data().weather_spell
+	var spell := floori(spells)
+	var from := _wind_yaw(realm, world_seed, spell)
+	var to := _wind_yaw(realm, world_seed, spell + 1)
+	return lerp_angle(from, to, smoothstep(0.0, 1.0, spells - spell))
+
+
+static func _wind_yaw(realm: RealmDef, world_seed: int, spell: int) -> float:
+	# Its own stream, so the weather's draws in `at` stay as they were.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector4i(world_seed, realm.seed_salt, spell, 45))
+	return rng.randf_range(-PI, PI)
+
+
 ## A weather of that kind and strength, its wind from Tuning (also --weather's pinned one).
 static func make(kind: StringName, strength: float) -> State:
 	var t := Tuning.data()

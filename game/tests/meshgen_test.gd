@@ -296,3 +296,45 @@ func test_every_generator_far_level_keeps_the_size() -> void:
 					var slack: float = full.size[axis] * 0.1
 					assert_float(box.size[axis]).is_equal_approx(full.size[axis], slack)
 					assert_float(box.position[axis]).is_equal_approx(full.position[axis], slack)
+
+
+## M45 wind sway: trees still below TreeKit.STILL_BELOW (the trunk must not leave its collision),
+## cover kinds sway, stones and props have no weights at all.
+func test_sway_weights() -> void:
+	var palette := Palette.of("barrowlands")
+	for id in Generators.ids():
+		var full: Array = Generators.arrays(id, 3, palette)[Budgets.FULL]
+		var uvs: Variant = full[Mesh.ARRAY_TEX_UV]
+		var tree := Generators.budget_kind(id).begins_with("tree_")
+		var cover := id in ["grass_tuft", "grass_tall", "fern", "heather", "bush"]
+		if not tree and not cover:
+			if uvs != null:
+				for uv in uvs as PackedVector2Array:
+					assert_float(uv.x).is_equal(0.0)
+			continue
+		assert_object(uvs).is_not_null()
+		var verts: PackedVector3Array = full[Mesh.ARRAY_VERTEX]
+		var weights := uvs as PackedVector2Array
+		assert_int(weights.size()).is_equal(verts.size())
+		var most := 0.0
+		for i in verts.size():
+			most = maxf(most, weights[i].x)
+			if tree and verts[i].y <= TreeKit.STILL_BELOW:
+				assert_float(weights[i].x).is_equal(0.0)
+		assert_float(most).is_greater(0.0)
+
+
+func test_merge_and_chip_keep_sway_weights() -> void:
+	var rng := _rng(4)
+	var swaying := MeshKit.sway(MeshKit.blob(1.0, 1, 0.2, 0.7, rng), -1.0, 1.0)
+	var still := MeshKit.blob(1.0, 0, 0.2, 0.7, rng)
+	var merged := MeshKit.merge([still, swaying])
+	var uvs: PackedVector2Array = merged[Mesh.ARRAY_TEX_UV]
+	var still_count := (still[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	assert_int(uvs.size()).is_equal((merged[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	for i in still_count:
+		assert_float(uvs[i].x).is_equal(0.0)
+	assert_bool(uvs.slice(still_count) == swaying[Mesh.ARRAY_TEX_UV]).is_true()
+	var chipped := MeshKit.chip(swaying, [Plane(Vector3.UP, 0.5)] as Array[Plane])
+	assert_bool(chipped[Mesh.ARRAY_TEX_UV] == swaying[Mesh.ARRAY_TEX_UV]).is_true()
+	assert_object(MeshKit.merge([still])[Mesh.ARRAY_TEX_UV]).is_null()

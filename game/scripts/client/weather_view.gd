@@ -2,8 +2,9 @@ class_name WeatherView
 extends Node3D
 ## The weather a player sees and hears (M44), from Weather.at for the realm the player is in:
 ## rain and drizzle as streaks falling along the player's local down around the camera, mist as
-## thicker fog (SkyView.fog_boost), the wind as the global shader uniform `wind` (project.godot
-## [shader_globals]; M45's sway reads it), rain and gale loops on the Ambience bus. View only.
+## thicker fog (SkyView.fog_boost), the wind as the global shader uniforms `wind` and `wind_dir`
+## (project.godot [shader_globals]; sway.gdshaderinc reads them, M45), rain and gale loops on the
+## Ambience bus. View only.
 
 ## Drops at full rain (amount_ratio scales it).
 const RAIN_AMOUNT := 6000
@@ -45,6 +46,8 @@ func update(
 		sky.fog_boost = state.strength if state.kind == &"mist" else 0.0
 		sky.overcast = state.strength
 	RenderingServer.global_shader_parameter_set(&"wind", state.wind)
+	var yaw := 0.0 if realm == null else Weather.wind_direction(realm, world_seed, world_seconds)
+	RenderingServer.global_shader_parameter_set(&"wind_dir", wind_vector(up, yaw))
 	Sounds.weather(_sound, state.kind, state.strength)
 
 
@@ -67,6 +70,11 @@ static func rain_ratio(weather: Weather.State) -> float:
 		&"drizzle":
 			return weather.strength * DRIZZLE_SHARE
 	return 0.0
+
+
+## The wind's yaw (Weather.wind_direction) as a world direction in the plane of `up`.
+static func wind_vector(up: Vector3, yaw: float) -> Vector3:
+	return rain_basis(up) * Vector3(sin(yaw), 0.0, cos(yaw))
 
 
 ## The emitter's frame: its +Y is the player's up, so drops fall along local gravity, not world

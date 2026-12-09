@@ -18,6 +18,10 @@ enum InputScope { NONE, WALK, FULL }
 ## Seconds without a word from the server before the HUD warns, and before giving up.
 const SILENT_WARN := 2.0
 const SILENT_LEAVE := 8.0
+## Grass, ferns and bushes lean away from bodies within this many meters (M45, `benders`).
+const BEND_RADIUS := 0.9
+## Other bodies farther than this from the own player bend nothing.
+const BEND_REACH := 30.0
 
 var net: Net
 var player_name := "player"
@@ -529,12 +533,40 @@ func _process(delta: float) -> void:
 		if sky != null:
 			sky.update(me.global_position, world_seconds, delta)
 		Sounds.ambience(_ambience, _weather.state.wind)
+		_set_benders()
 	if me != null and not bot:
 		_rig.aiming = (
 			me.weapon == SimPlayer.Weapon.CROSSBOW
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 			and (Input.is_action_pressed(&"block") or me.action == SimPlayer.Action.DRAW)
 		)
+
+
+## The `benders` shader global (sway.gdshaderinc): the own player and the three nearest other
+## players or living enemies, as columns (position, radius; radius 0 = unused).
+func _set_benders() -> void:
+	var origin := me.global_position
+	var near: Array[Vector3] = []
+	for node in _world.players.get_children():
+		if node != me and node is Node3D:
+			near.append((node as Node3D).global_position)
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		if (node as Enemy).alive():
+			near.append((node as Enemy).global_position)
+	near.sort_custom(
+		func(a: Vector3, b: Vector3) -> bool:
+			return a.distance_squared_to(origin) < b.distance_squared_to(origin)
+	)
+	var columns: Array[Vector4] = [Vector4(origin.x, origin.y, origin.z, BEND_RADIUS)]
+	for at in near:
+		if columns.size() == 4 or at.distance_to(origin) > BEND_REACH:
+			break
+		columns.append(Vector4(at.x, at.y, at.z, BEND_RADIUS))
+	while columns.size() < 4:
+		columns.append(Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set(
+		&"benders", Projection(columns[0], columns[1], columns[2], columns[3])
+	)
 
 
 ## Warns, then leaves, when the server has gone quiet (see _heard_ms).

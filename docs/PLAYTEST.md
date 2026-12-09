@@ -366,3 +366,9 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 3: in mist the fog thickens but you still see a few dozen meters, and the horizon never shows at any hour or weather.
 - [ ] Task 3: rain and gale sound right and are not too loud; the wind rises in a gale; clear and mist are quiet.
 - [ ] Task 3: two players see the same time and weather (join a friend mid-day, compare the sky and the rain).
+
+## M45 Living world
+
+- [ ] Task 1 (wind): in a gale (`--weather=gale`) tree crowns, grass, ferns, heather and bushes sway along one wind, gusts roll across the land instead of everything moving in step; in clear weather they stand almost still. Nothing sways so much it looks like rubber; trunks stay put near the ground (no gap to where you collide with them).
+- [ ] Task 1: grass, ferns and bushes lean away from you and from enemies and friends as you walk through them, and spring back.
+- [ ] Task 1: the wind slowly changes direction over a long session (watch which way the crowns lean at the start and an hour later).

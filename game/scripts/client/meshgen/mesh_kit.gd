@@ -1,7 +1,8 @@
 class_name MeshKit
 extends RefCounted
 ## Flat-shaded, vertex-colored models from code (M36, docs/STYLE.md). Every helper returns mesh
-## arrays (Mesh.ARRAY_VERTEX, ARRAY_NORMAL, ARRAY_COLOR; no index) with three own vertices per
+## arrays (Mesh.ARRAY_VERTEX, ARRAY_NORMAL, ARRAY_COLOR, the sway weight in ARRAY_TEX_UV when
+## `sway` set one; no index) with three own vertices per
 ## triangle and the face's normal on all three, so shading is flat. The helpers touch no scene
 ## tree and create no resources: they run on a worker thread. Colors start white; `paint` gives
 ## them their palette color and variation. `commit` joins parts into one ArrayMesh on the main
@@ -70,11 +71,39 @@ static func merge(parts: Array) -> Array:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var swaying := false
 	for part: Array in parts:
 		verts.append_array(part[Mesh.ARRAY_VERTEX])
 		normals.append_array(part[Mesh.ARRAY_NORMAL])
 		colors.append_array(part[Mesh.ARRAY_COLOR])
-	return _arrays(verts, normals, colors)
+		swaying = swaying or part[Mesh.ARRAY_TEX_UV] != null
+	if swaying:
+		for part: Array in parts:
+			if part[Mesh.ARRAY_TEX_UV] != null:
+				uvs.append_array(part[Mesh.ARRAY_TEX_UV])
+			else:
+				var still := PackedVector2Array()
+				still.resize((part[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+				uvs.append_array(still)
+	var out := _arrays(verts, normals, colors)
+	if swaying:
+		out[Mesh.ARRAY_TEX_UV] = uvs
+	return out
+
+
+## Wind sway weights (M45, flat.gdshader): UV.x per vertex, 0 at or below `from_height` (model
+## Y), rising to 1 at `to_height`. Kinds that never call it have no UVs and stand still.
+## Changes and returns `arrays`.
+static func sway(arrays: Array, from_height: float, to_height: float) -> Array:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs := PackedVector2Array()
+	uvs.resize(verts.size())
+	var span := maxf(to_height - from_height, EPS)
+	for i in verts.size():
+		uvs[i] = Vector2(clampf((verts[i].y - from_height) / span, 0.0, 1.0), 0.0)
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	return arrays
 
 
 ## One ArrayMesh from parts, with the shared material. Main thread.
@@ -419,6 +448,8 @@ static func chip(arrays: Array, planes: Array[Plane]) -> Array:
 			v[i + 2] = swap
 	var out := _finish(v)
 	out[Mesh.ARRAY_COLOR] = (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+	if arrays[Mesh.ARRAY_TEX_UV] != null:
+		out[Mesh.ARRAY_TEX_UV] = (arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array).duplicate()
 	return out
 
 

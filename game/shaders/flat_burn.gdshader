@@ -6,10 +6,10 @@ shader_type spatial;
 // This is flat.gdshader plus the burn-away discard, for models that die (M36 task 3: the discard
 // costs 5 to 9 % GPU time, so the plain shader has none). Keep the two in step.
 
+#include "res://shaders/sway.gdshaderinc"
+
 uniform float glow = 0.0;
 uniform vec3 glow_color : source_color = vec3(1.0, 0.35, 0.1);
-uniform float wind_strength = 0.0;
-uniform float wind_speed = 1.5;
 uniform float burn_amount : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 local;
@@ -22,8 +22,7 @@ float hash(vec3 p) {
 
 void vertex() {
 	local = VERTEX;
-	float sway = sin(TIME * wind_speed + VERTEX.x * 0.5 + VERTEX.z * 0.7) * wind_strength;
-	VERTEX.xz += vec2(sway, sway * 0.6) * max(VERTEX.y, 0.0);
+	sway_vertex(VERTEX, UV.x, MODEL_MATRIX);
 }
 
 void fragment() {

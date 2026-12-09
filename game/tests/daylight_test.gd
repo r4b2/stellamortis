@@ -99,6 +99,24 @@ func test_weather_fades_in_and_out() -> void:
 	assert_float(Weather.at(realm, 7, spell * 3.0).strength).is_less(0.001)
 
 
+func test_wind_direction_is_pure_and_turns_slowly() -> void:
+	var realm := Layout.start_realm()
+	var spell := Tuning.data().weather_spell
+	assert_float(Weather.wind_direction(realm, 1234, 777.0)).is_equal(
+		Weather.wind_direction(realm, 1234, 777.0)
+	)
+	var last := Weather.wind_direction(realm, 1234, 0.0)
+	var turned := 0.0
+	for second in int(spell * 4.0):
+		var now := Weather.wind_direction(realm, 1234, float(second))
+		var step := absf(angle_difference(last, now))
+		assert_float(step).is_less(deg_to_rad(3.0))
+		turned += step
+		last = now
+	# It does turn.
+	assert_float(turned).is_greater(0.5)
+
+
 func test_seeds_give_different_weather() -> void:
 	var realm := Layout.start_realm()
 	var spell := Tuning.data().weather_spell
