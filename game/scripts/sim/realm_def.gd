@@ -26,6 +26,10 @@ const GRAVITY_REACH := 300.0
 @export var weather: Dictionary[StringName, float] = {}
 ## The world flag (World.flags) set when the realm's boss falls.
 @export var boss_flag: StringName = &""
+## Water (M45) stands where the ground is lower than this, meters from the sea-level radius
+## (Terrain.Field.water_line keeps the arrival and the boss disc dry). The default is below any
+## ground: no water.
+@export var water_level := -1000.0
 ## Ground shape, meters: low rolling moor, broad hills, a few ridges where the mask is high.
 @export var moor_height := 3.0
 @export var moor_wavelength := 120.0

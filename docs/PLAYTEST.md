@@ -372,3 +372,6 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 1 (wind): in a gale (`--weather=gale`) tree crowns, grass, ferns, heather and bushes sway along one wind, gusts roll across the land instead of everything moving in step; in clear weather they stand almost still. Nothing sways so much it looks like rubber; trunks stay put near the ground (no gap to where you collide with them).
 - [ ] Task 1: grass, ferns and bushes lean away from you and from enemies and friends as you walk through them, and spring back.
 - [ ] Task 1: the wind slowly changes direction over a long session (watch which way the crowns lean at the start and an hour later).
+- [ ] Task 2 (water): find the tarn about 100 m from the arrival under seed 1234 (`--seed=1234 --spawn=2430,993,1825.5 --look=-100,-15`), by day, at dusk and at night (`--time=12`, `19.5`, `0`): dark, still water with a slow shimmer of facets, a pale line at the shore, the sky in it; never glaring, never brighter than the ground at night. No trees, rocks or grass stand in it.
+- [ ] Task 2: walk into a tarn: the ground under shallow water shows through near the shore; standing in it looks acceptable for now (no swimming until M60).
+- [ ] Task 2: walking around the realm, tarns and bog pools sit in hollows only, and the arrival and the boss site are always dry.

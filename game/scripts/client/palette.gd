@@ -36,6 +36,7 @@ const ROLES: Array[String] = [
 	"ember",
 	"gate",
 	"gold",
+	"water",
 ]
 ## The only roles allowed to be saturated.
 const MEANING: Array[String] = ["ember", "gate", "gold"]

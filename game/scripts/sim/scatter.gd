@@ -225,6 +225,9 @@ static func _candidates(
 			if site.covers(direction):
 				continue
 			var height := field.height(direction)
+			# Nothing stands in water (M45).
+			if height < field.water_line():
+				continue
 			var flat := Terrain._normal(field, direction).dot(direction)
 			var at := direction * realm.radius
 			var wood := forest.get_noise_3d(at.x, at.y, at.z)

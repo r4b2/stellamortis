@@ -19,6 +19,10 @@ const CELL := 2.0
 ## Heights snap to this step, meters.
 const QUANTUM := 0.01
 const SAMPLES := 10000
+## Water (M45) never reaches the ground within this many meters of the arrival, nor the boss
+## disc: the water line stays DRY_MARGIN under the lowest of them.
+const ARRIVAL_DRY := 30.0
+const DRY_MARGIN := 0.5
 ## Face frames (normal, u axis, v axis) with u x v = normal.
 const FACES := [
 	[Vector3.RIGHT, Vector3.UP, Vector3.BACK],
@@ -40,6 +44,7 @@ class Field:
 	var mask: FastNoiseLite
 	## The flat ground around the boss site (null in the raw field BossSite itself judges).
 	var site: BossSite
+	var _water := NAN
 
 	func _init(for_realm: RealmDef, world_seed: int, flatten := true) -> void:
 		realm = for_realm
@@ -85,6 +90,29 @@ class Field:
 	func surface(direction: Vector3) -> Vector3:
 		return direction * (realm.radius + height(direction))
 
+	## Height of the water surface above the sea-level sphere (M45): the realm's water_level,
+	## kept under the ground around the arrival and the boss disc whatever the seed. Water
+	## stands wherever the ground is lower. Not for the raw field (it has no site).
+	func water_line() -> float:
+		if is_nan(_water):
+			var lowest := site.level if site != null else INF
+			var arrival := realm.arrival.normalized()
+			var axis := Vector3.UP if absf(arrival.y) < 0.9 else Vector3.RIGHT
+			var east := arrival.cross(axis).normalized()
+			var north := arrival.cross(east)
+			lowest = minf(lowest, height(arrival))
+			for ring: float in [ARRIVAL_DRY * 0.5, ARRIVAL_DRY]:
+				for k in 8:
+					var turn := TAU * k / 8.0
+					var out := (east * cos(turn) + north * sin(turn)) * ring / realm.radius
+					lowest = minf(lowest, height((arrival + out).normalized()))
+			_water = minf(realm.water_level, lowest - DRY_MARGIN)
+		return _water
+
+	## Meters of water over the ground (0 on dry ground).
+	func water_depth(direction: Vector3) -> float:
+		return maxf(water_line() - height(direction), 0.0)
+
 
 ## Cells along one cube face edge: enough that the center cells are at most CELL wide, a whole
 ## number of chunks.
@@ -108,6 +136,21 @@ static func vertex_direction(face: int, i: float, j: float, cells: int) -> Vecto
 
 static func height(realm: RealmDef, world_seed: int, direction: Vector3) -> float:
 	return Field.new(realm, world_seed).height(direction)
+
+
+## Height of the water surface above the sea-level sphere (M45, see Field.water_line).
+static func water_line(realm: RealmDef, world_seed: int) -> float:
+	return Field.new(realm, world_seed).water_line()
+
+
+## Meters of water over the ground at a direction, 0 on dry ground. Pure; the sim does not call
+## it yet (M60 will).
+static func water_depth(realm: RealmDef, world_seed: int, direction: Vector3) -> float:
+	return Field.new(realm, world_seed).water_depth(direction)
+
+
+static func is_water(realm: RealmDef, world_seed: int, direction: Vector3) -> bool:
+	return water_depth(realm, world_seed, direction) > 0.0
 
 
 ## World-space surface point.

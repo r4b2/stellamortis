@@ -121,6 +121,8 @@ static func points(
 			if direction.dot(arrival) > clear or field.site.covers(direction):
 				continue
 			var height := field.height(direction)
+			if height < field.water_line():
+				continue
 			var flat := Terrain._normal(field, direction).dot(direction)
 			var at := direction * realm.radius
 			var wood := forest.get_noise_3d(at.x, at.y, at.z)

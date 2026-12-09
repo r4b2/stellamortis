@@ -56,6 +56,8 @@ static var visible_nodes := 0
 
 var realm: RealmDef
 var world_seed := 0
+## Terrain.Field.water_line of this world (M45).
+var water_line := -INF
 var _index := 0
 var _material: ShaderMaterial
 ## Vector4i(realm index, face, x, y) -> Entry.
@@ -87,6 +89,8 @@ var _kit_ready := false
 class Entry:
 	extends RefCounted
 	var mesh: MeshInstance3D
+	## The chunk's water (WaterView), null where it has none.
+	var water: MeshInstance3D
 	var points: Array[Scatter.Point] = []
 	var has_points := false
 	var has_cover := false
@@ -104,6 +108,7 @@ class Job:
 	var key: Vector4i
 	var realm: RealmDef
 	var world_seed: int
+	var water_line := -INF
 	var shell := false
 	var mesh := false
 	var points := false
@@ -113,6 +118,7 @@ class Job:
 	var given: Array[Scatter.Point] = []
 	var task := -1
 	var arrays := []
+	var water := []
 	var found: Array[Scatter.Point] = []
 	## Per (kind, variant) key: [PackedFloat32Array buffer, instance count, center]
 	var groups := {}
@@ -121,7 +127,9 @@ class Job:
 		if shell:
 			arrays = TerrainView.shell_arrays(realm, world_seed, key.y)
 		elif mesh:
-			arrays = TerrainView.chunk_arrays(realm, world_seed, key.y, key.z, key.w)
+			var grid := Terrain.chunk_points(realm, world_seed, key.y, key.z, key.w, 1)
+			arrays = TerrainView._grid_arrays(grid, Terrain.CHUNK_CELLS, 0.0, realm, world_seed)
+			water = WaterView.arrays(grid, Terrain.CHUNK_CELLS, 1, water_line, realm.radius)
 		if points:
 			found = Scatter.points(realm, world_seed, Vector3i(key.y, key.z, key.w))
 			groups = TerrainView.pack(found, density, TerrainView.VARIANTS)
@@ -145,6 +153,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_material = _ground_material()
+	water_line = Terrain.water_line(realm, world_seed)
 	# The first call loads the shader (up to 12 ms): here, not in the first commit.
 	MeshKit.material()
 	for name_of: String in Scatter.Kind.keys():
@@ -391,6 +400,7 @@ func _job(key: Vector4i) -> Job:
 	job.key = key
 	job.realm = realm
 	job.world_seed = world_seed
+	job.water_line = water_line
 	return job
 
 
@@ -523,6 +533,10 @@ func _finish(job: Job) -> void:
 		entry.mesh.mesh = _array_mesh(job.arrays)
 		entry.mesh.position = realm.center
 		add_child(entry.mesh)
+		if not job.water.is_empty():
+			entry.water = WaterView.make(job.water, realm)
+			entry.water.name = "Water_%d_%d_%d" % [job.key.y, job.key.z, job.key.w]
+			add_child(entry.water)
 		_chunks[job.key] = entry
 	if entry == null:
 		return
@@ -562,6 +576,8 @@ func _drop_cover(entry: Entry) -> void:
 func _free(key: Vector4i) -> void:
 	var entry: Entry = _chunks[key]
 	entry.mesh.queue_free()
+	if entry.water != null:
+		entry.water.queue_free()
 	_drop_scatter(entry)
 	_drop_cover(entry)
 	_chunks.erase(key)
