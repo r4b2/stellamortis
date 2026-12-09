@@ -22,6 +22,8 @@ var world: World
 var _inventories := {}
 ## Peer id -> [main_hand, off_hand, ranged, armor, burden], from Loadout.of at the last change.
 var _gear := {}
+## Peer to Loadout.worn_resist of what it wears (server only, put on the player with the gear).
+var _resist := {}
 ## Peer id -> the player ID (a string that outlives the connection: graves know their owner by it).
 var _ids := {}
 ## Peer id -> [second, intents counted in it].
@@ -40,6 +42,7 @@ func add_peer(peer_id: int, inventory := Inventory.starting_kit(), player_id := 
 	_inventories[peer_id] = inventory
 	_ids[peer_id] = player_id
 	_gear[peer_id] = _loadout_ints(inventory)
+	_resist[peer_id] = Loadout.worn_resist(inventory)
 
 
 ## Adds items to a player's bag (a pickup); returns how many did not fit.
@@ -59,6 +62,7 @@ func remove_peer(peer_id: int) -> void:
 	_inventories.erase(peer_id)
 	_ids.erase(peer_id)
 	_gear.erase(peer_id)
+	_resist.erase(peer_id)
 	_rate.erase(peer_id)
 	_heals.erase(peer_id)
 
@@ -130,6 +134,7 @@ func apply(peer_id: int, op: int, a: int, b: int) -> bool:
 			done = false
 	if done:
 		_gear[peer_id] = _loadout_ints(inv)
+		_resist[peer_id] = Loadout.worn_resist(inv)
 		var delta := inv.changes_since(before)
 		if not delta.is_empty():
 			changed.emit(peer_id, delta)
@@ -178,6 +183,7 @@ func _apply_gear(tick: int) -> void:
 		var player := world.player(peer_id)
 		if player == null:
 			continue
+		player.worn_resist = _resist.get(peer_id, player.worn_resist)
 		var ints: Array[int] = _gear[peer_id]
 		if (
 			player.main_hand != ints[0]

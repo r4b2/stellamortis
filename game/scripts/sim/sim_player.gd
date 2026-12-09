@@ -102,6 +102,8 @@ const COMBAT := [
 	"burden",
 	"roll_burden",
 ]
+## A player bolt's types when the crossbow has none of its own.
+const BOLT_SHARES: Dictionary[int, float] = {Combat.DamageType.PIERCE: 1.0}
 ## The worn gear combat reads (Loadout): set only by the server (Inventories), as part of COMBAT.
 const GEAR := ["main_hand", "off_hand", "ranged", "armor", "burden"]
 const BOLTS := ["bolt_pos", "bolt_vel", "bolt_life", "bolt_damage"]
@@ -160,6 +162,9 @@ var main_hand := 0
 var off_hand := 0
 var ranged := 0
 var armor := 0
+## Flat damage off per type from worn gear (Loadout.worn_resist). Server only, not synced: an
+## owning client predicts without it and rollback corrects its health.
+var worn_resist: Dictionary[int, float] = {}
 ## Loadout.Burden of the worn gear: set by the server like armor. Regen, delay and walking
 ## read it live.
 var burden := 0
@@ -616,12 +621,14 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 	invulnerable = Combat.ticks(t.hurt_invulnerable)
 	# Share of the attack's knockback: a block stops most of it, a guard break none.
 	var push := 1.0 if action != Action.BLOCK else t.block_knockback
+	# Order (M46): type, then armor, then the block.
+	var parts := Loadout.split(def.damage, def.shares())
 	if action == Action.BLOCK:
 		if def.parryable and action_time <= Combat.ticks(t.parry_window):
 			enemy.parry()
 			_mutate(enemy)
 			return
-		var damage := Loadout.damage_taken(def.damage, armor)
+		var damage := Loadout.damage_taken(parts, armor, worn_resist)
 		var blocked := damage * Loadout.block_share(off_hand)
 		health -= damage - blocked
 		stamina -= blocked * t.block_stamina
@@ -633,7 +640,7 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 			push = 1.0
 			_set_action(Action.STAGGER, Combat.ticks(t.guard_break_time))
 	else:
-		health -= Loadout.damage_taken(def.damage, armor)
+		health -= Loadout.damage_taken(parts, armor, worn_resist)
 		_set_action(Action.STAGGER, Combat.ticks(t.hurt_time))
 	velocity += _tangent(global_position - enemy.global_position, up) * def.knockback * push
 	if health <= 0.0:
@@ -658,7 +665,7 @@ func _strike() -> void:
 		):
 			swing_hits |= bit
 			var damage := enemy.take_hit(
-				def.damage * Loadout.damage_scale(main_hand),
+				Loadout.damage_dealt(Loadout.parts(def, main_hand), enemy.kind),
 				global_position,
 				def.knockback,
 				def.flinch
@@ -703,7 +710,11 @@ func _fly_bolts(delta: float, t: Tuning) -> void:
 		bolt_pos[i] = to
 		var enemy := Combat.enemy_on_segment(self, from, to)
 		if enemy:
-			var damage := enemy.take_hit(bolt_damage[i], from, t.bolt_knockback, t.bolt_flinch)
+			# The type comes from the crossbow (synced in GEAR), so bolts keep one number.
+			var parts := Loadout.split(bolt_damage[i], Loadout.shares(BOLT_SHARES, ranged))
+			var damage := enemy.take_hit(
+				Loadout.damage_dealt(parts, enemy.kind), from, t.bolt_knockback, t.bolt_flinch
+			)
 			_mutate(enemy)
 			if EventLog.server:
 				_note_hit(enemy, &"bolt", damage)

@@ -8,6 +8,7 @@ windup = 0.9
 active = 0.15
 recover = 1.7
 damage = 38.0
+types = Dictionary[int, float]({0: 0.6, 1: 0.4})
 stamina = 0.0
 reach = 2.3
 arc_degrees = 140.0

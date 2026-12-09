@@ -109,8 +109,9 @@ func test_armor_lowers_the_damage_taken() -> void:
 	await _run(Combat.ticks(_swinger.def.rest) + 40)
 	assert_float(_player.health).is_equal_approx(Tuning.data().max_health - (damage - 6.0), 0.01)
 	# Never below a quarter of the hit, whatever the armor.
-	assert_float(Loadout.damage_taken(damage, 255)).is_equal(damage * 0.25)
-	assert_float(Loadout.damage_taken(damage, 0)).is_equal(damage)
+	var parts: Dictionary[int, float] = {Combat.DamageType.SLASH: damage}
+	assert_float(Loadout.damage_taken(parts, 255)).is_equal(damage * 0.25)
+	assert_float(Loadout.damage_taken(parts, 0)).is_equal(damage)
 
 
 func test_a_shield_changes_the_block() -> void:

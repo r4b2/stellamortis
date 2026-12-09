@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites id="2026-12-09" name="report_1" tests="16" failures="0" skipped="0" flaky="0" time="0.000">
+	<testsuite id="0" name="meshgen_test" package="tests" timestamp="2026-12-09T14:47:02" hostname="localhost" tests="16" failures="0" errors="0" skipped="0" flaky="0" time="7.373">
+		<testcase name="test_triangle_counts" classname="meshgen_test" time="0.014">
+		</testcase>
+		<testcase name="test_same_seed_same_arrays" classname="meshgen_test" time="0.019">
+		</testcase>
+		<testcase name="test_flat_and_unshared" classname="meshgen_test" time="0.078">
+		</testcase>
+		<testcase name="test_faces_point_outward" classname="meshgen_test" time="0.015">
+		</testcase>
+		<testcase name="test_chip_flattens_corners" classname="meshgen_test" time="0.030">
+		</testcase>
+		<testcase name="test_paint_stays_in_the_variation" classname="meshgen_test" time="0.843">
+		</testcase>
+		<testcase name="test_palette_follows_the_style_sheet" classname="meshgen_test" time="0.013">
+		</testcase>
+		<testcase name="test_budgets_table" classname="meshgen_test" time="0.011">
+		</testcase>
+		<testcase name="test_every_generator_keeps_the_budgets" classname="meshgen_test" time="0.764">
+		</testcase>
+		<testcase name="test_stone_kinds_fit_their_scatter_shape" classname="meshgen_test" time="0.089">
+		</testcase>
+		<testcase name="test_prop_sizes" classname="meshgen_test" time="0.093">
+		</testcase>
+		<testcase name="test_every_generator_is_deterministic" classname="meshgen_test" time="0.545">
+		</testcase>
+		<testcase name="test_every_generator_uses_only_palette_colors" classname="meshgen_test" time="3.532">
+		</testcase>
+		<testcase name="test_every_generator_far_level_keeps_the_size" classname="meshgen_test" time="0.759">
+		</testcase>
+		<testcase name="test_sway_weights" classname="meshgen_test" time="0.435">
+		</testcase>
+		<testcase name="test_merge_and_chip_keep_sway_weights" classname="meshgen_test" time="0.016">
+		</testcase>
+	</testsuite>
+</testsuites>

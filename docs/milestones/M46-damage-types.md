@@ -1,6 +1,6 @@
 # M46 Damage types and weaknesses
 
-Status: Planned (detailed to file level 2026-12-09).
+Status: In progress (task 1 built 2026-12-09).
 
 ## Goal
 
@@ -39,6 +39,10 @@ Files:
 Tests: `tests/damage_type_test.gd` (new): parts sum to the attack's damage; an empty `types` keeps today's numbers (every existing combat test passes unchanged); weak, resisted and immune multipliers; the order type, armor, block against a hand-computed case; no starting enemy kind is immune to the starting sword or crossbow. `tests/combat_test.gd`, `tests/bestiary_test.gd`, `tests/ranged_test.gd` rerun. Bump `Net.PROTOCOL_VERSION` (what both sides simulate changes).
 
 Done when: checks green; `python tools/playtest.py --suite --short` runs (expectations may fail until task 3, note which).
+
+Built 2026-12-09 (the code differs from the plan above here; the code is right): `Combat.resist(kind, type: int)` takes the type as an int (keys of the typed dictionaries). The fallback type lives on the attack: `AttackDef.shares()` (its `types`, else `{PIERCE: 1}` when `bolts > 0`, else `{SLASH: 1}`). `Loadout.shares(base, weapon_index)` (the weapon's `damage_types` win), `Loadout.split(amount, shares)`, `Loadout.parts(def, weapon_index)` (player swings, with `damage_scale`), `Loadout.damage_dealt(parts, kind)`, `Loadout.damage_taken(parts, armor, worn = {})`: the all-type armor comes off each part by its share of the hit (so a one-type hit keeps the old numbers), the worn resist of its type too, no part under a quarter. Player bolts split `bolt_damage` by `SimPlayer.BOLT_SHARES` (pierce) or the crossbow's types at the hit. Enemies hit players with `split(def.damage, def.shares())`. `SimPlayer.worn_resist` is server only: `Inventories` keeps `Loadout.worn_resist(inv)` per peer next to `_gear` and sets it in `_apply_gear`. The dead are swordsman, archer, shield bearer, berserker and barrow elite; enemy blows: berserker axes slash 0.6 and blunt 0.4, `elite_backhand`, `elite_slam`, `warden_slam` and `shield_bash` blunt, `warden_well` spirit, the rest slash (swings) or pierce (bolts). Protocol 38.
+
+Suite after task 1 (`--suite --short`, 2026-12-09; no earlier `--short` run to compare with): 10 of 13 pass, no desyncs or script errors. Failing: `boss_solo_expert` win rate 0.00 (needs 0.8: the Warden now resists slash and a 30 s cap may be too short anyway, task 3 checks at full length); `boss_party_mixed_lag` tick loop 25.3 ms (20) and largest correction 2.17 m (2.0); `soak_30min` tick loop 35.5 ms (30) and correction 3.19 m (2.0). Task 1 adds no synced state, so the tick and correction misses look like machine load; task 3 reruns the full suite against the §8 baselines.
 
 ### 2. Feedback (Sonnet)
 

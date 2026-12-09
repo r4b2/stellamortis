@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites id="2026-12-09" name="report_1" tests="7" failures="0" skipped="0" flaky="0" time="0.000">
+	<testsuite id="0" name="scatter_collision_test" package="tests" timestamp="2026-12-09T14:47:16" hostname="localhost" tests="7" failures="0" errors="0" skipped="0" flaky="0" time="7.222">
+		<testcase name="test_same_chunk_same_shapes" classname="scatter_collision_test" time="0.287">
+		</testcase>
+		<testcase name="test_a_trunk_stops_a_walker" classname="scatter_collision_test" time="1.417">
+		</testcase>
+		<testcase name="test_a_bolt_ends_at_a_trunk" classname="scatter_collision_test" time="1.047">
+		</testcase>
+		<testcase name="test_a_ring_stone_stops_a_walker" classname="scatter_collision_test" time="0.922">
+		</testcase>
+		<testcase name="test_the_gate_opening_stays_passable" classname="scatter_collision_test" time="0.664">
+		</testcase>
+		<testcase name="test_nothing_stands_on_the_spawn_ring_or_the_dummy_posts" classname="scatter_collision_test" time="1.563">
+		</testcase>
+		<testcase name="test_a_mob_chasing_a_player_goes_around_a_trunk" classname="scatter_collision_test" time="1.267">
+		</testcase>
+	</testsuite>
+</testsuites>

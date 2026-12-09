@@ -64,9 +64,62 @@ static func damage_scale(item_index: int) -> float:
 	return def.damage if def else Tuning.data().unarmed_damage
 
 
-## A hit's damage after armor: flat armor off, never below a quarter of it.
-static func damage_taken(amount: float, armor_value: int) -> float:
-	return maxf(amount - armor_value, amount * 0.25)
+## Type to share of a hit with this weapon: its damage_types when set, else `base`.
+static func shares(base: Dictionary[int, float], weapon_index: int) -> Dictionary[int, float]:
+	var def := Items.def(weapon_index)
+	return def.damage_types if def and not def.damage_types.is_empty() else base
+
+
+## A hit split by type: amount times each share.
+static func split(amount: float, by: Dictionary[int, float]) -> Dictionary[int, float]:
+	var parts: Dictionary[int, float] = {}
+	for type: int in by:
+		parts[type] = amount * by[type]
+	return parts
+
+
+## A player attack's damage by type with this weapon (its scale and its types).
+static func parts(def: AttackDef, weapon_index: int) -> Dictionary[int, float]:
+	return split(def.damage * damage_scale(weapon_index), shares(def.shares(), weapon_index))
+
+
+## What a typed hit deals to an enemy kind, before its guard and riposte.
+static func damage_dealt(parts_of: Dictionary[int, float], kind: int) -> float:
+	var total := 0.0
+	for type: int in parts_of:
+		total += parts_of[type] * Combat.resist(kind, type)
+	return total
+
+
+## A typed hit's damage after armor, before a block: the all-type armor comes off each part by
+## its share of the hit, the worn resistance of its type too; no part drops under a quarter.
+static func damage_taken(
+	parts_of: Dictionary[int, float], armor_value: int, worn: Dictionary[int, float] = {}
+) -> float:
+	var total := 0.0
+	for amount: float in parts_of.values():
+		total += amount
+	if total <= 0.0:
+		return 0.0
+	var left := 0.0
+	for type: int in parts_of:
+		var amount := parts_of[type]
+		var off: float = armor_value * amount / total + worn.get(type, 0.0)
+		left += maxf(amount - off, amount * 0.25)
+	return left
+
+
+## Flat damage off per type from the worn gear (ItemDef.resist), summed. The server keeps it on
+## the player (SimPlayer.worn_resist); it is not synced.
+static func worn_resist(inventory: Inventory) -> Dictionary[int, float]:
+	var sum: Dictionary[int, float] = {}
+	for cell in range(Inventory.Cell.MAIN, Inventory.Cell.BOLTS + 1):
+		var stack := inventory.at(cell)
+		var def := Items.by_id(stack.id) if stack else null
+		if def:
+			for type: int in def.resist:
+				sum[type] = sum.get(type, 0.0) + def.resist[type]
+	return sum
 
 
 ## The share of a hit a block stops with this off hand item (a shield adds its defense).

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites id="2026-12-09" name="report_1" tests="13" failures="0" skipped="0" flaky="0" time="0.000">
+	<testsuite id="0" name="inventory_panel_test" package="tests" timestamp="2026-12-09T14:47:01" hostname="localhost" tests="13" failures="0" errors="0" skipped="0" flaky="0" time="0.308">
+		<testcase name="test_cells_show_the_stacks_and_the_worn_kit" classname="inventory_panel_test" time="0.028">
+		</testcase>
+		<testcase name="test_weight_line_shows_equip_load_and_class" classname="inventory_panel_test" time="0.017">
+		</testcase>
+		<testcase name="test_a_drag_emits_one_move_and_never_touches_the_inventory" classname="inventory_panel_test" time="0.019">
+		</testcase>
+		<testcase name="test_activate_equips_unequips_or_uses" classname="inventory_panel_test" time="0.020">
+		</testcase>
+		<testcase name="test_split_drop_and_sort" classname="inventory_panel_test" time="0.017">
+		</testcase>
+		<testcase name="test_keys_map_to_actions" classname="inventory_panel_test" time="0.018">
+		</testcase>
+		<testcase name="test_every_action_works_from_the_keyboard" classname="inventory_panel_test" time="0.021">
+		</testcase>
+		<testcase name="test_the_cursor_walks_the_bag_and_the_doll" classname="inventory_panel_test" time="0.011">
+		</testcase>
+		<testcase name="test_junk_is_starred_sorts_last_and_survives_a_reload" classname="inventory_panel_test" time="0.018">
+		</testcase>
+		<testcase name="test_the_tooltip_compares_with_the_worn_item" classname="inventory_panel_test" time="0.012">
+		</testcase>
+		<testcase name="test_the_hotbar_shows_the_first_eight_bag_cells" classname="inventory_panel_test" time="0.019">
+		</testcase>
+		<testcase name="test_use_heals_once_per_tick_and_wears_gear" classname="inventory_panel_test" time="0.017">
+		</testcase>
+		<testcase name="test_use_while_dead_does_nothing" classname="inventory_panel_test" time="0.015">
+		</testcase>
+	</testsuite>
+</testsuites>

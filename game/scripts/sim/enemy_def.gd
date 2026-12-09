@@ -28,6 +28,9 @@ enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN }
 @export var guard_arc := 0.0
 @export var guard_damage := 0.2
 @export var guard_react := 0.25
+## Damage multiplier per type (Combat.DamageType): 1.0 when absent, under 1 resists, over 1
+## weak, 0 immune. Applied before the guard and the riposte.
+@export var resist: Dictionary[int, float] = {}
 ## Damage multiplier for hits while staggered by a parry.
 @export var riposte := 2.5
 @export var stagger_time := 1.5

@@ -2,6 +2,12 @@ class_name Combat
 extends RefCounted
 ## Combat formulas and lookups (PLAN §4.5); the numbers live in data/.
 
+## Damage types (M46). Append only: data files (AttackDef.types, ItemDef.damage_types and
+## resist, EnemyDef.resist) key on the index.
+enum DamageType { SLASH, BLUNT, PIERCE, FIRE, FROST, POISON, SPIRIT }
+## How a hit's type multiplier reads: immune 0, resisted under 1, weak over 1.
+enum Outcome { IMMUNE, RESISTED, NORMAL, WEAK }
+
 ## Must match netfox/time/tickrate: rollback state counts ticks, data uses seconds.
 const TICKRATE := 30
 ## Player attacks by index, so the rolled back state can hold an int.
@@ -18,6 +24,11 @@ const ENEMY_KINDS: Array[StringName] = [
 	&"shield_bearer",
 	&"berserker",
 	&"barrow_elite",
+]
+
+## Names of the DamageType values, for views and logs.
+const TYPE_NAMES: Array[StringName] = [
+	&"slash", &"blunt", &"pierce", &"fire", &"frost", &"poison", &"spirit"
 ]
 
 ## The aiming camera's geometry, shared with CameraRig so the crosshair is where bolts go.
@@ -49,6 +60,19 @@ static func enemy_def(kind: int) -> EnemyDef:
 	if not _enemy_defs.has(kind):
 		_enemy_defs[kind] = load("res://data/enemies/%s.tres" % ENEMY_KINDS[kind]) as EnemyDef
 	return _enemy_defs[kind]
+
+
+## The damage multiplier of a type on an enemy kind (EnemyDef.resist, 1.0 when absent).
+static func resist(kind: int, type: int) -> float:
+	return enemy_def(kind).resist.get(type, 1.0)
+
+
+static func outcome(multiplier: float) -> Outcome:
+	if multiplier <= 0.0:
+		return Outcome.IMMUNE
+	if multiplier < 1.0:
+		return Outcome.RESISTED
+	return Outcome.WEAK if multiplier > 1.0 else Outcome.NORMAL
 
 
 static func player_attack(index: int) -> AttackDef:

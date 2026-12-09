@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites id="2026-12-09" name="report_1" tests="4" failures="0" skipped="0" flaky="0" time="0.000">
+	<testsuite id="0" name="bot_brain_test" package="tests" timestamp="2026-12-09T14:47:24" hostname="localhost" tests="4" failures="0" errors="0" skipped="0" flaky="0" time="35.923">
+		<testcase name="test_expert_beats_a_swordsman_without_dying" classname="bot_brain_test" time="4.435">
+		</testcase>
+		<testcase name="test_novice_takes_clearly_more_damage_than_expert" classname="bot_brain_test" time="5.735">
+		</testcase>
+		<testcase name="test_no_bot_presses_faster_than_its_cap" classname="bot_brain_test" time="10.741">
+		</testcase>
+		<testcase name="test_a_seed_gives_one_input_sequence" classname="bot_brain_test" time="14.987">
+		</testcase>
+	</testsuite>
+</testsuites>

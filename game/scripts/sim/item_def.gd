@@ -29,6 +29,11 @@ const RARITY_COLORS: Array[Color] = [
 @export var damage := 1.0
 ## Armor: flat damage removed from each hit. Shield: extra share of a hit a block stops.
 @export var defense := 0.0
+## Weapons and crossbows: damage type (Combat.DamageType) to share, replacing the attack's types
+## when set (a fire sword {SLASH: 0.7, FIRE: 0.3}). Worn gear: flat damage off hits of a type, on
+## top of `defense` (which is off every type).
+@export var damage_types: Dictionary[int, float] = {}
+@export var resist: Dictionary[int, float] = {}
 @export var stamina := 0.0
 ## Consumables: health restored.
 @export var heal := 0.0

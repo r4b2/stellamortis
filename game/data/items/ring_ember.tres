@@ -12,3 +12,4 @@ stack = 1
 rarity = 2
 weight = 0.1
 stamina = 10.0
+resist = Dictionary[int, float]({3: 5.0})

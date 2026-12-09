@@ -9,6 +9,9 @@ extends Resource
 @export var active := 0.12
 @export var recover := 0.3
 @export var damage := 20.0
+## Damage type (Combat.DamageType) to its share of `damage`; shares sum to 1. Empty: all slash for
+## swings, all pierce for bolts. A weapon's ItemDef.damage_types replaces it.
+@export var types: Dictionary[int, float] = {}
 @export var stamina := 12.0
 @export var reach := 2.3
 @export var arc_degrees := 110.0
@@ -44,6 +47,15 @@ extends Resource
 ## Hits in an area (reach and arc) during its active window.
 func melee() -> bool:
 	return bolts == 0 and reach > 0.0
+
+
+## Type to share of its damage: `types`, or the default of a swing or a shot.
+func shares() -> Dictionary[int, float]:
+	if not types.is_empty():
+		return types
+	var type := Combat.DamageType.PIERCE if bolts > 0 else Combat.DamageType.SLASH
+	var all: Dictionary[int, float] = {type: 1.0}
+	return all
 
 
 ## How far from the attacker a target may stand for it to be worth starting this attack as a

@@ -12,5 +12,6 @@ stack = 1
 rarity = 2
 weight = 2.0
 damage = 1.4
+damage_types = Dictionary[int, float]({0: 0.7, 6: 0.3})
 look = &"sword"
 look_params = { "length": 0.9, "guard": 0.26, "fitting": "gold", "pommel": "disc" }
