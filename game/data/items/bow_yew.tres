@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"bow_yew"
+title = "Yew Bow"
+kind = 2
+slot = 3
+stack = 1
+rarity = 1
+weight = 1.5
+look = &"bow"
+weapon_type = &"bow"

@@ -49,6 +49,8 @@ Tests: `tests/meshgen_test.gd` budgets for the new kinds; `tests/weapon_type_tes
 
 Done when: checks green, `--gallery=items` screenshot with every type.
 
+As built (task 2): items `mace_iron`, `spear_ash`, `daggers_seax` (rarity 1), `bow_yew` (rarity 1) and task 1's `greatsword`; the `daggers` look is one blade (the view puts one in each hand); `GearKit.length(look, params)` replaces the per-look match in `gear_look_test`; reach is checked as 1.3 m plus the model's length within 10 % of the type's first light swing. The elite chest takes only uncommon or better, so the seaxes and the bow are its new entries.
+
 ### 3. Views and bots (Sonnet)
 
 Files: `client/player_view.gd` (idle, block and attack clips by `WeaponType`; `AttackDef.animation` per attack; a clip played at another speed where UAL has none), `client/character_model.gd` `GRIPS` for the new props, `client/weapon_bar.gd` (two sets, set 2 any weapon), `client/inventory_panel.gd` (a two-handed main greys the off hand cell), `client/item_tooltip.gd` (type name, reach, speed), `client/bot/bot_brain.gd` (reach and chain length from the worn type instead of the sword's; `crossbow_against` from M46 compares the two sets' types), `tools/scenarios/*.json` expectations, `docs/PLAYTEST.md`.

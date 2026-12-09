@@ -395,6 +395,7 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 
 - [ ] Task 1 (chains): the Bronze Axe from the starting spares swings two wide, slow hits and a heavy; does it feel heavier than the sword? The Iron Greatsword (task 1 has no loot for it yet: `--debug-bag` or a saved character) takes both hands: wearing it sends the shield to the bag, and wearing a shield sends it to the bag.
 - [ ] Task 1 (second set): put the axe in the ranged cell and press 2: it swings the axe chain and RMB blocks (no shield, weaker than with one; no zoom). The model still shows the crossbow until task 3.
+- [ ] Task 2 (new weapons): the Iron Mace (swordsmen), Ash Spear (shield bearers), Iron Greatsword (berserkers, elites, the Warden), Twin Seaxes (elites, elite chests) and Yew Bow (archers, elite chests, the Warden) drop; each swings or shoots its own way. Do the spear's long thrusts keep the dead off, the mace's hits stagger, the seaxes' four quick cuts feel fast, the bow draw quicker and its arrows drop more than bolts? Numbers are first guesses. The models in hand and the clips come with task 3.
 
 ## M54 Emotes, pings and map pins
 

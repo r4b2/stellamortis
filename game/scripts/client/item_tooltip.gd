@@ -111,7 +111,8 @@ static func type_rows(def: ItemDef) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var shares := def.damage_types
 	if shares.is_empty() and def.kind == ItemDef.Kind.WEAPON:
-		shares = {Combat.DamageType.SLASH: 1.0}
+		# The type's first swing (M47): a mace is blunt, a spear pierces.
+		shares = Combat.attack(Combat.weapon_type(Items.index(def.id)).light).shares()
 	elif shares.is_empty() and def.kind == ItemDef.Kind.RANGED:
 		shares = SimPlayer.BOLT_SHARES
 	if not shares.is_empty():

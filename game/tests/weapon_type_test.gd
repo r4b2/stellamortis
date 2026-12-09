@@ -236,3 +236,33 @@ func test_bag_moves_work_with_an_old_two_handed_main_and_a_shield() -> void:
 	assert_int(inv.at(1).count).is_equal(7)
 	assert_bool(inv.move(1, 5)).is_true()
 	assert_str(String(inv.at(Inventory.Cell.OFF).id)).is_equal("shield_wood")
+
+
+## Every weapon item has a registered look, and a melee one is as long as its type's first swing
+## reaches: the reach counts from the body's center, so the arm and shoulder (ARM_REACH, the
+## sword's 2.3 m less its blade) come off it.
+func test_every_weapon_looks_as_long_as_it_reaches() -> void:
+	const ARM_REACH := 1.3
+	var types := {}
+	for id in Items.IDS:
+		var def := Items.by_id(id)
+		if def == null or def.kind not in [ItemDef.Kind.WEAPON, ItemDef.Kind.RANGED]:
+			continue
+		(
+			assert_bool(Generators.ids().has(String(def.look)))
+			. override_failure_message("%s has no look" % id)
+			. is_true()
+		)
+		var type := Combat.weapon_type(Items.index(id))
+		types[type] = true
+		if type.ranged:
+			continue
+		var reach := Combat.attack(type.light).reach
+		var length := GearKit.length(def.look, def.look_params)
+		(
+			assert_float(ARM_REACH + length)
+			. override_failure_message("%s: %.2f m long, reaches %.2f m" % [id, length, reach])
+			. is_between(reach * 0.9, reach * 1.1)
+		)
+	# Every type has an item.
+	assert_int(types.size()).is_equal(Combat.WEAPON_TYPES.size())

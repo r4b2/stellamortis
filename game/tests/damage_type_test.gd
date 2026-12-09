@@ -145,6 +145,8 @@ func test_outcomes_have_their_colors_and_words() -> void:
 func test_tooltip_and_panel_show_types() -> void:
 	var runed := ItemTooltip.type_rows(Items.by_id(&"sword_runed"))
 	assert_str(runed[0]["value"]).is_equal("slash 70% · spirit 30%")
+	var mace := ItemTooltip.type_rows(Items.by_id(&"mace_iron"))
+	assert_str(mace[0]["value"]).is_equal("blunt 100%")
 	var bow := ItemTooltip.type_rows(Items.by_id(&"crossbow"))
 	assert_str(bow[0]["value"]).is_equal("pierce 100%")
 	var ring := ItemTooltip.type_rows(Items.by_id(&"ring_ember"))

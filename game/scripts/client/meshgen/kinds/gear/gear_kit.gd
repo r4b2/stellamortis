@@ -52,6 +52,25 @@ static func worn(arrays: Array, rng: RandomNumberGenerator, params: Dictionary) 
 	return arrays
 
 
+## How far a melee weapon look reaches from the grip to its tip, 0 for other looks. The sim's
+## attack reach must agree with it (tests/weapon_type_test.gd).
+static func length(look: StringName, params: Dictionary) -> float:
+	match look:
+		&"sword":
+			return SwordKind.total(params)
+		&"greatsword":
+			return GreatswordKind.total(params)
+		&"daggers":
+			return DaggersKind.total(params)
+		&"axe":
+			return AxeKind.total(params)
+		&"mace":
+			return MaceKind.total(params)
+		&"spear":
+			return SpearKind.total(params)
+	return 0.0
+
+
 ## The body parts an armor piece covers, for bodies that hide what is below (M40): the item's
 ## `covers` param, else its look's own parts (a greave: `side` + "LowerLeg").
 static func covers(look: StringName, params: Dictionary) -> Array[StringName]:

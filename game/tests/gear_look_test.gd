@@ -2,7 +2,9 @@ extends GdUnitTestSuite
 ## Generated gear (M39): every item look builds inside its triangle budget, the same item gives
 ## the same mesh, and a weapon's model does not reach past its attack.
 
-const WEAPON_LOOKS: Array[StringName] = [&"sword", &"greatsword", &"axe", &"crossbow"]
+const WEAPON_LOOKS: Array[StringName] = [
+	&"sword", &"greatsword", &"axe", &"crossbow", &"mace", &"spear", &"daggers", &"bow"
+]
 const ARMOR_LOOKS: Array[StringName] = [
 	&"helm", &"horns", &"crown", &"cape", &"pauldrons", &"cuirass", &"greaves"
 ]
@@ -61,15 +63,8 @@ func test_a_weapon_is_not_longer_than_its_attack_reaches() -> void:
 		var reach := 99.0
 		for id in Combat.weapon_type(Items.index(def.id)).attacks():
 			reach = minf(reach, Combat.attack(id).reach)
-		var length := 0.0
-		match def.look:
-			&"sword":
-				length = SwordKind.total(def.look_params)
-			&"greatsword":
-				length = GreatswordKind.total(def.look_params)
-			&"axe":
-				length = AxeKind.total(def.look_params)
-		assert_float(length).is_between(0.3, reach)
+		var length := GearKit.length(def.look, def.look_params)
+		assert_float(length).is_between(0.25, reach)
 	assert_float(GreatswordKind.total({})).is_between(1.2, 1.6)
 
 
