@@ -53,6 +53,8 @@ var spawn_at_boss := false
 var debug_loot := ""
 ## Debug (--debug-bag): joining players get a mixed bag and the gear is worn in part.
 var debug_bag := false
+## Debug (--debug-marks): shared pins around the arrival and pings every 6 s (screenshots).
+var debug_marks := false
 ## Opens a room in this lobby and takes players over WebRTC instead of ENet.
 var lobby_url := ""
 ## Where the room code goes once the room is open ("!reason" if it can't be), for the host's
@@ -156,7 +158,11 @@ func start(port: int) -> void:
 	_party = Party.new()
 	_party.net = net
 	_party.players = _world.players
+	if not saved.is_empty():
+		_party.pins = Party.pins_from(saved.get("pins"))
 	add_child(_party)
+	if debug_marks:
+		_debug_marks()
 	if world_name != "":
 		var timer := Timer.new()
 		timer.wait_time = AUTOSAVE
@@ -181,6 +187,21 @@ func start(port: int) -> void:
 		func(id: int, emote: int) -> void:
 			if _heard.has(id):
 				_party.want_emote(id, emote)
+	)
+	net.mark_requested.connect(
+		func(id: int, kind: int, at: Vector3, enemy: int) -> void:
+			if _heard.has(id):
+				_party.want_mark(id, kind, at, enemy)
+	)
+	net.pin_add_requested.connect(
+		func(id: int, at: Vector3, icon: int, label: String) -> void:
+			if _heard.has(id):
+				_party.want_pin(id, at, icon, label, _names[id])
+	)
+	net.pin_remove_requested.connect(
+		func(id: int, pin_id: int) -> void:
+			if _heard.has(id):
+				_party.drop_pin(id, pin_id)
 	)
 	net.open_object_requested.connect(
 		func(id: int, object_id: int) -> void:
@@ -275,7 +296,9 @@ func _write_room_file(text: String) -> void:
 func save_world() -> void:
 	if world_name == "" or _world == null or _looting == null:
 		return
-	var data := WorldSave.capture(_world, _looting.objects, _looting.world_seconds)
+	var data := WorldSave.capture(
+		_world, _looting.objects, _looting.world_seconds, _party.pins_to_list()
+	)
 	if not WorldSave.write(world_name, data):
 		push_error("Could not save world %s" % world_name)
 
@@ -449,6 +472,33 @@ func _on_hello(
 		if debug_loot == "open":
 			get_tree().create_timer(2.0).timeout.connect(_looting.debug_open_chests)
 	_tell_others(id, "%s joined" % _names[id])
+
+
+## Three shared pins around the arrival, and every 6 s a ground ping and one on a dummy, said by
+## the first player (screenshots).
+func _debug_marks() -> void:
+	var realm := Layout.start_realm()
+	for entry: Array in [
+		[40.0, 10.0, Party.PinIcon.CAMP, "old camp"],
+		[-30.0, 25.0, Party.PinIcon.DANGER, ""],
+		[15.0, -45.0, Party.PinIcon.HOME, "home"]
+	]:
+		var at: Vector3 = Layout.arrival_spot(realm, entry[0], entry[1])[0]
+		_party.pins[_party.pins.size() + 1] = Party.pin_of(
+			{"at": at, "icon": entry[2], "label": entry[3], "by": "debug"}
+		)
+	var timer := Timer.new()
+	timer.wait_time = 6.0
+	timer.autostart = true
+	timer.timeout.connect(
+		func() -> void:
+			if _host_id == 0:
+				return
+			var ground: Vector3 = Layout.arrival_spot(realm, 5.0, -4.0)[0]
+			_party.relay(&"marked", [_host_id, Party.Mark.LOOK, ground, -1])
+			_party.relay(&"marked", [-1, Party.Mark.ENEMY, Layout.dummy_post(1)[0], 1])
+	)
+	add_child(timer)
 
 
 ## A bag with a bit of everything and a few worn pieces (screenshots).

@@ -40,6 +40,7 @@ const MOUSE := {
 	&"block": [MOUSE_BUTTON_RIGHT],
 	&"roll": [MOUSE_BUTTON_XBUTTON1],
 	&"weapon_next": [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN],
+	&"ping": [MOUSE_BUTTON_MIDDLE],
 }
 const MOUSE_SENSITIVITY := 0.0025
 

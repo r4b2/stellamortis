@@ -11,6 +11,8 @@ extends Node
 ##                                  the elite chests (a solo client passes it on)
 ##     [--debug-bag]                debug: a mixed bag and part of the gear worn at join (solo
 ##                                  passes it on)
+##     [--debug-marks]              debug: three shared map pins around the arrival and pings on
+##                                  the ground and a dummy every 6 s (solo passes it on)
 ##     [--encounter=boss]           debug: spawn inside the boss site's ring, the Warden rises
 ##                                  (a solo client passes it on)
 ##     [--seed=N] [--world=NAME]    the world's seed (random without) and name (solo and host
@@ -121,6 +123,7 @@ func _ready() -> void:
 		if _args.has("debug-loot") and server.debug_loot == "":
 			server.debug_loot = "pile"
 		server.debug_bag = _args.has("debug-bag")
+		server.debug_marks = _args.has("debug-marks")
 		server.lobby_url = _args.get("lobby", "")
 		server.room_file = _args.get("room-file", "")
 		add_child(server)
@@ -311,7 +314,7 @@ static func _debug_resist(text: String) -> void:
 func _debug_args() -> PackedStringArray:
 	var passed := PackedStringArray()
 	for key: String in [
-		"spawn", "encounter", "seed", "world", "debug-map", "debug-loot", "debug-bag"
+		"spawn", "encounter", "seed", "world", "debug-map", "debug-loot", "debug-bag", "debug-marks"
 	]:
 		if _args.has(key):
 			passed.append("--%s=%s" % [key, _args[key]])

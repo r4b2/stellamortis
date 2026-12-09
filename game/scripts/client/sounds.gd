@@ -54,6 +54,7 @@ static var library := {
 	&"ui_hover": [KENNEY + "select_001.ogg"],
 	&"ui_start": [KENNEY + "confirmation_001.ogg"],
 	&"ui_back": [KENNEY + "back_001.ogg"],
+	&"ping": [SYNTH + "ping.wav"],
 	&"portal": [SYNTH + "portal_hum.wav"],
 	&"well": [SYNTH + "well.wav"],
 	&"torch": [SYNTH + "torch.wav"],

@@ -22,6 +22,8 @@ const SILENT_LEAVE := 8.0
 const BEND_RADIUS := 0.9
 ## Other bodies farther than this from the own player bend nothing.
 const BEND_REACH := 30.0
+## Meters from a drop or chest within which a ping says "loot" (M54).
+const LOOT_PING_REACH := 1.5
 
 var net: Net
 var player_name := "player"
@@ -133,6 +135,8 @@ var _bot_moved := false
 ## Bot: how far its inventory exercise got (take the shield off, put it on again).
 var _bot_gear_step := 0
 var _brain: BotBrain
+## Pings and pins heard (M54).
+var _marks := Marks.new()
 ## --emote: seconds the own player has stood still so far.
 var _emote_wait := 0.0
 
@@ -173,6 +177,19 @@ func _ready() -> void:
 	_hud.minimap.world = _world
 	_hud.compass.camera = _rig.camera
 	_hud.compass.world = _world
+	_hud.compass.marks = _marks
+	_hud.minimap.marks = _marks
+	_hud.world_markers.marks = _marks
+	_hud.world_markers.camera = _rig.camera
+	_map.marks = _marks
+	_map.pin_wanted.connect(_place_pin)
+	_map.pin_dropped.connect(_drop_pin)
+	_map.editor_closed.connect(
+		func() -> void:
+			if map_start == "" and not Input.is_action_pressed(&"map"):
+				_map.visible = false
+				_grab()
+	)
 	var map_layer := CanvasLayer.new()
 	map_layer.layer = 5
 	map_layer.add_child(_map)
@@ -194,6 +211,7 @@ func _ready() -> void:
 	net.world_received.connect(
 		func(world_seed: int, world_name: String) -> void:
 			_world.build(world_seed, world_name)
+			_marks.world_seed = str(world_seed)
 			net.world_ready.rpc_id(1)
 	)
 	net.cleared_camps_received.connect(func(cleared: Dictionary) -> void: _map.cleared = cleared)
@@ -223,11 +241,19 @@ func _ready() -> void:
 		func(data: Dictionary) -> void:
 			var saved := Inventory.from_dict(data.get("inventory"))
 			CharacterSave.write(
-				Settings.player_id, player_name, saved, Settings.junk, Settings.known
+				Settings.player_id, player_name, saved, Settings.junk, Settings.known, Settings.pins
 			)
 	)
 	net.notice_received.connect(func(text: String) -> void: _hud.notice(text))
 	net.emoted_received.connect(_on_emoted)
+	net.marked_received.connect(_on_marked)
+	net.pin_added_received.connect(
+		func(id: int, data: Dictionary) -> void:
+			var pin := Party.pin_of(data)
+			if not pin.is_empty():
+				_marks.shared[id] = pin
+	)
+	net.pin_removed_received.connect(func(id: int) -> void: _marks.shared.erase(id))
 	net.objects_snapshot_received.connect(func(all: Dictionary) -> void: _objects.snapshot(all))
 	net.object_added_received.connect(
 		func(id: int, data: Dictionary) -> void: _objects.add(id, data)
@@ -299,9 +325,11 @@ func _say_hello() -> void:
 	if character.is_empty():
 		Settings.junk = []
 		Settings.known = {}
+		Settings.pins = {}
 	else:
 		Settings.junk = character["junk"]
 		Settings.known = character["known"]
+		Settings.pins = character["pins"]
 		if character["id"] != "":
 			Settings.player_id = character["id"]
 	var body := -1 if bot else Settings.body
@@ -312,7 +340,7 @@ func _say_hello() -> void:
 func save_character() -> void:
 	if _have_inventory and Settings.player_id != "":
 		CharacterSave.write(
-			Settings.player_id, player_name, inventory, Settings.junk, Settings.known
+			Settings.player_id, player_name, inventory, Settings.junk, Settings.known, Settings.pins
 		)
 
 
@@ -393,6 +421,7 @@ func _on_player_spawned(player: SimPlayer) -> void:
 	_objects.me = me
 	_map.me = me
 	_hud.minimap.me = me
+	_hud.world_markers.me = me
 	_hud.compass.me = me
 	_hud.player = me
 	me.stats = Stats.of(inventory)
@@ -441,6 +470,63 @@ func _on_emoted(peer_id: int, emote: int) -> void:
 	var view := body.get_node_or_null("View") as PlayerView if body != null else null
 	if view != null:
 		view.play_emote(emote)
+
+
+## A ping from anyone (Net.marked): shown for Marks.PING_SECONDS, with a sound.
+func _on_marked(peer_id: int, kind: int, at: Vector3, enemy: int) -> void:
+	var body := _world.player(peer_id)
+	_marks.add_ping(peer_id, body.player_name if body != null else "", kind, at, enemy)
+	Sounds.ui(self, &"ping")
+
+
+## The ping key: the camera's ray picks the spot and the kind (an enemy, near a drop or chest,
+## the own body when dead, else the ground looked at); the server decides and relays.
+func ping() -> void:
+	if me.action == SimPlayer.Action.DEAD:
+		net.mark.rpc_id(1, Party.Mark.HELP, me.global_position, -1)
+		return
+	var from := _rig.camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(
+		from,
+		from - _rig.camera.global_basis.z * Party.PING_REACH,
+		SimPlayer.LAYER_WORLD | SimPlayer.LAYER_ENEMIES
+	)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var enemy := hit["collider"] as Enemy
+	if enemy != null:
+		net.mark.rpc_id(1, Party.Mark.ENEMY, enemy.global_position, enemy.index)
+		return
+	var at: Vector3 = hit["position"]
+	var kind := Party.Mark.LOOK
+	for spot in _objects.spots():
+		if spot.distance_to(at) < LOOT_PING_REACH:
+			kind = Party.Mark.LOOT
+			at = spot
+	net.mark.rpc_id(1, kind, at, -1)
+
+
+## The map's editor placed a pin: shared ones go to the server, personal ones into the
+## character file.
+func _place_pin(at: Vector3, icon: int, label: String, shared: bool) -> void:
+	if shared:
+		net.pin_add.rpc_id(1, at, icon, label)
+		return
+	var own := _marks.personal()
+	if own.size() < Party.PINS_MAX:
+		own.append(Party.pin_of({"at": at, "icon": icon, "label": label, "by": player_name}))
+		save_character()
+
+
+func _drop_pin(shared: bool, key: int) -> void:
+	if shared:
+		net.pin_remove.rpc_id(1, key)
+		return
+	var own := _marks.personal()
+	if key >= 0 and key < own.size():
+		own.remove_at(key)
+		save_character()
 
 
 ## --emote: once the own player stands still, opens the wheel, or sends the emote named again
@@ -524,7 +610,7 @@ func _read_controls(controls: PlayerControls) -> void:
 	var scope := input_scope(
 		Input.mouse_mode == Input.MOUSE_MODE_CAPTURED,
 		_map.visible,
-		_pause.visible or _panel.visible or _hud.emote_wheel.visible
+		_pause.visible or _panel.visible or _hud.emote_wheel.visible or _map.editing
 	)
 	if scope == InputScope.NONE:
 		return
@@ -565,6 +651,7 @@ func _process(delta: float) -> void:
 	_hud.prompt_color = _objects.prompt_color
 	_watch_silence()
 	_start_emote()
+	_marks.update(delta, get_tree())
 	if (_snap_log or EventLog.collect) and me != null:
 		_log_snaps()
 	if me != null:
@@ -837,7 +924,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event.is_action(&"map") and not event.is_echo() and me != null and map_start == "":
 		# Held: the mouse is free for hover and zoom while it is open (walking goes on: input_scope).
-		_map.visible = event.is_pressed() and not _pause.visible
+		# The pin editor keeps it open until it closes (editor_closed).
+		_map.visible = (event.is_pressed() or _map.editing) and not _pause.visible
 		if _map.visible:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
@@ -864,6 +952,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_grab()
 	elif _hud.emote_wheel.visible:
 		return
+	elif (
+		event.is_action_pressed(&"ping")
+		and me != null
+		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	):
+		ping()
 	elif event is InputEventMouseButton and event.is_pressed() and me != null:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"interact"):

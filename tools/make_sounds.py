@@ -1,7 +1,8 @@
 """Synthesizes the sounds no CC0 pack had (PLAN §6 M14): a crossbow twang, the
 telegraph cue, embers, the portal hum and travel shimmer, the gravity well rumble, a jump pad
 whoom, and ambience loops (wind for the keep and the Barrows, torch crackle; M44: rain and a
-gale; M45: splashes underfoot; M46: hit layers for fire, frost, poison and spirit). Standard library
+gale; M45: splashes underfoot; M46: hit layers for fire, frost, poison and spirit; M54: the
+ping, a small bell). Standard library
 only; the output is checked in, so run this only to change a sound:
 
     python tools/make_sounds.py
@@ -304,6 +305,20 @@ def hit_spirit(seed: int) -> list[float]:
     return out
 
 
+def ping(seed: int) -> list[float]:
+    """A small struck bell, bright and short: a party ping cutting through a fight."""
+    rng = random.Random(seed)
+    length = 0.9
+    out = []
+    partials = [(1046.5, 1.0, 5.0), (2093.0, 0.45, 8.0), (2793.0, 0.25, 11.0), (3520.0, 0.12, 14.0)]
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        tone = sum(a * math.exp(-d * t) * math.sin(2 * math.pi * f * t) for f, a, d in partials)
+        knock = rng.uniform(-1, 1) * math.exp(-t * 120) * 0.3
+        out.append((tone + knock) * min(1.0, t / 0.002))
+    return out
+
+
 def crossfade_loop(samples: list[float], seconds: float) -> list[float]:
     """Fades the tail into the head, so the loop point doesn't click."""
     n = int(seconds * RATE)
@@ -334,6 +349,7 @@ def main() -> None:
     write("hit_frost", hit_frost(150))
     write("hit_poison", hit_poison(160))
     write("hit_spirit", hit_spirit(170))
+    write("ping", ping(180))
 
 
 if __name__ == "__main__":

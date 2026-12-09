@@ -7,6 +7,8 @@ extends RefCounted
 ## (enemy kind id -> names of the damage types seen it take more or less of); M57 adds level and
 ## perks. Version 1 files read with no known weaknesses. Version 3 (M51): items carry a rarity
 ## and attributes (Inventory.Stack); older files read as they are, every item its def's rarity.
+## `pins` (M54, no version change): the personal map pins, world seed (a string) -> list of pins
+## (Party.pin_of form): a character travels between worlds, a pin means nothing in another one.
 
 const VERSION := 3
 const FOLDER := "user://characters/"
@@ -28,6 +30,7 @@ static func read(character_name: String) -> Dictionary:
 	data["inventory"] = data["inventory"] if data.get("inventory") is Dictionary else {}
 	data["junk"] = junk_of(data.get("junk"))
 	data["known"] = known_of(data.get("known"))
+	data["pins"] = pins_of(data.get("pins"))
 	return data
 
 
@@ -37,8 +40,12 @@ static func make(
 	character_name: String,
 	inventory: Inventory,
 	junk: Array[StringName],
-	known := {}
+	known := {},
+	pins := {}
 ) -> Dictionary:
+	var saved_pins := {}
+	for world_seed: String in pins:
+		saved_pins[world_seed] = (pins[world_seed] as Array).map(Party.pin_to_save)
 	return {
 		"version": VERSION,
 		"id": player_id,
@@ -46,6 +53,7 @@ static func make(
 		"inventory": inventory.to_dict(),
 		"junk": junk.map(func(id: StringName) -> String: return String(id)),
 		"known": known,
+		"pins": saved_pins,
 	}
 
 
@@ -54,10 +62,30 @@ static func write(
 	character_name: String,
 	inventory: Inventory,
 	junk: Array[StringName],
-	known := {}
+	known := {},
+	pins := {}
 ) -> bool:
-	var data := make(player_id, character_name, inventory, junk, known)
+	var data := make(player_id, character_name, inventory, junk, known, pins)
 	return SaveFile.write(path(character_name), data)
+
+
+## The personal pins out of a saved `pins`, whatever it holds: world seed strings to lists of
+## pins (Party.pin_of), at most Party.PINS_MAX per world.
+static func pins_of(saved: Variant) -> Dictionary:
+	var out := {}
+	if not saved is Dictionary:
+		return out
+	for world_seed: Variant in saved:
+		if not (world_seed is String and saved[world_seed] is Array):
+			continue
+		var kept := []
+		for entry: Variant in saved[world_seed]:
+			var pin := Party.pin_of(entry)
+			if not pin.is_empty() and kept.size() < Party.PINS_MAX:
+				kept.append(pin)
+		if not kept.is_empty():
+			out[world_seed] = kept
+	return out
 
 
 ## The known items out of a saved junk list, whatever the list holds.

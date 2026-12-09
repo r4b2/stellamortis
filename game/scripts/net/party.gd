@@ -1,11 +1,16 @@
 class_name Party
 extends Node
-## Party messages (M54): emotes now; pings and map pins (M54 task 2) and chat (M55) go through
-## here too. Server only and outside rollback: a client asks by RPC, this node checks and relays
+## Party messages (M54): emotes, pings and shared map pins; chat (M55) goes through here too.
+## Server only and outside rollback: a client asks by RPC, this node checks and relays
 ## to every joined peer by reliable RPC, and a late joiner gets what still stands (join).
 
 ## Something was sent to a peer (`method` of Net with `args`); tests listen here.
 signal relayed(peer_id: int, method: StringName, args: Array)
+
+## What a ping points at, from what the pinger's camera ray hit (GameClient.ping).
+enum Mark { LOOK, ENEMY, LOOT, HELP }
+## A map pin's icon (Marks draws them).
+enum PinIcon { MARK, CAMP, LOOT, DANGER, HOME }
 
 ## Ground speed (m/s) under which a player counts as standing (PlayerView's idle speed).
 const STILL_SPEED := 0.4
@@ -28,16 +33,30 @@ const EMOTE_RATE := 2
 const EMOTE_WINDOW_MS := 1000
 ## Seconds between checks whether an emote still holds.
 const CHECK_EVERY := 0.1
+## Meters from the pinger a ping may be; pings per peer in PING_WINDOW_MS.
+const PING_REACH := 250.0
+const PING_RATE := 3
+const PING_WINDOW_MS := 5000
+## The highest enemy index a ping may follow (Enemy.index fits the 32 bit swing_hits).
+const ENEMY_MAX := 63
+## Shared pins per world, characters in a pin label; pins per peer in PIN_WINDOW_MS.
+const PINS_MAX := 100
+const LABEL_MAX := 24
+const PIN_RATE := 1
+const PIN_WINDOW_MS := 1000
 
 var net: Net
 ## The players node of the World (children "Player<peer id>").
 var players: Node
 ## Peer id -> the emote it plays now (only while its player holds still).
 var emotes := {}
+## Shared map pins: id -> pin (pin_of form); saved in the world file.
+var pins := {}
 
 var _peers := {}
 var _limiter := Limiter.new()
 var _check := 0.0
+var _next_pin := 1
 
 
 ## Allows at most `count` events per key within `window_ms`.
@@ -77,6 +96,58 @@ static func loops(emote: int) -> bool:
 	return emote > 0 and emote < EMOTES.size() and EMOTES[emote][2]
 
 
+## Text from a player as others may see it: control characters (newlines and tabs too) out,
+## edges trimmed, at most max_length characters. M55's chat lines use it too.
+static func clean_text(text: String, max_length: int) -> String:
+	var out := ""
+	for character in text:
+		if character.unicode_at(0) >= 32 and character.unicode_at(0) != 127:
+			out += character
+	return out.strip_edges().left(max_length).strip_edges()
+
+
+## A pin out of whatever a file or a peer sent: {at: Vector3, icon, label, by}, or {} when it is
+## not one. `at` may be a Vector3 or an array of three numbers (JSON).
+static func pin_of(saved: Variant) -> Dictionary:
+	if not saved is Dictionary:
+		return {}
+	var at: Variant = saved.get("at")
+	if at is Array and (at as Array).size() == 3:
+		var parts: Array = at
+		if parts.all(func(v: Variant) -> bool: return v is float or v is int):
+			at = Vector3(float(parts[0]), float(parts[1]), float(parts[2]))
+	if not at is Vector3 or not (at as Vector3).is_finite():
+		return {}
+	var icon: Variant = saved.get("icon")
+	if not (icon is int or icon is float) or int(icon) < 0 or int(icon) >= PinIcon.size():
+		return {}
+	var label: Variant = saved.get("label", "")
+	var by: Variant = saved.get("by", "")
+	return {
+		"at": at,
+		"icon": int(icon),
+		"label": clean_text(label if label is String else "", LABEL_MAX),
+		"by": clean_text(by if by is String else "", LABEL_MAX),
+	}
+
+
+## A pin as JSON keeps it (at as an array).
+static func pin_to_save(pin: Dictionary) -> Dictionary:
+	var at: Vector3 = pin["at"]
+	return {"at": [at.x, at.y, at.z], "icon": pin["icon"], "label": pin["label"], "by": pin["by"]}
+
+
+## The shared pins of a world file (a list), keyed by new ids from 1; bad entries are dropped.
+static func pins_from(saved: Variant) -> Dictionary:
+	var out := {}
+	if saved is Array:
+		for entry: Variant in saved:
+			var pin := pin_of(entry)
+			if not pin.is_empty() and out.size() < PINS_MAX:
+				out[out.size() + 1] = pin
+	return out
+
+
 func _init() -> void:
 	name = "Party"
 
@@ -87,6 +158,8 @@ func join(peer_id: int) -> void:
 	for other: int in emotes:
 		if loops(emotes[other]):
 			_send(peer_id, &"emoted", [other, emotes[other]])
+	for id: int in pins:
+		_send(peer_id, &"pin_added", [id, pins[id]])
 
 
 func leave(peer_id: int) -> void:
@@ -114,6 +187,61 @@ func want_emote(peer_id: int, emote: int, now_ms := Time.get_ticks_msec()) -> bo
 	emotes[peer_id] = emote
 	relay(&"emoted", [peer_id, emote])
 	return true
+
+
+## A peer pings a spot (kind Mark, the enemy index it follows or -1): refused unless the kind
+## is real, the spot is within PING_REACH of its player and it is not pinging too often.
+func want_mark(
+	peer_id: int, kind: int, at: Vector3, enemy: int, now_ms := Time.get_ticks_msec()
+) -> bool:
+	if not _peers.has(peer_id) or kind < 0 or kind >= Mark.size() or not at.is_finite():
+		return false
+	if enemy < -1 or enemy > ENEMY_MAX:
+		return false
+	var player := _player(peer_id)
+	if player == null or player.global_position.distance_to(at) > PING_REACH:
+		return false
+	if not _limiter.allow("%d:mark" % peer_id, PING_RATE, PING_WINDOW_MS, now_ms):
+		return false
+	relay(&"marked", [peer_id, kind, at, enemy])
+	EventLog.emit_now("ping", {"peer": peer_id, "kind": kind, "at": at, "enemy": enemy})
+	return true
+
+
+## A peer puts a shared pin on the map; the label is cleaned, the count capped.
+func want_pin(
+	peer_id: int, at: Vector3, icon: int, label: String, by: String, now_ms := Time.get_ticks_msec()
+) -> int:
+	if not _peers.has(peer_id) or pins.size() >= PINS_MAX:
+		return 0
+	var pin := pin_of({"at": at, "icon": icon, "label": label, "by": by})
+	if pin.is_empty():
+		return 0
+	if not _limiter.allow("%d:pin" % peer_id, PIN_RATE, PIN_WINDOW_MS, now_ms):
+		return 0
+	while pins.has(_next_pin):
+		_next_pin += 1
+	var id := _next_pin
+	pins[id] = pin
+	relay(&"pin_added", [id, pin])
+	return id
+
+
+## Anyone may take a shared pin away (friends only, like the rest of the game).
+func drop_pin(peer_id: int, id: int) -> bool:
+	if not _peers.has(peer_id) or not pins.has(id):
+		return false
+	pins.erase(id)
+	relay(&"pin_removed", [id])
+	return true
+
+
+## The shared pins as the world file keeps them.
+func pins_to_list() -> Array:
+	var out := []
+	for id: int in pins:
+		out.append(pin_to_save(pins[id]))
+	return out
 
 
 ## Forgets the emotes of players that moved, acted or left (views stop them on their own).

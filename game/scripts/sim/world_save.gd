@@ -2,7 +2,8 @@ class_name WorldSave
 extends RefCounted
 ## The world file (M23): `user://worlds/<name>.json`, written by the server. What a restart must
 ## keep: the seed, which bosses fell (and paid), the cleared camps with the seconds left, and the
-## world objects (drops, chests with their opened state, graves). Everything else is generated
+## world objects (drops, chests with their opened state, graves) and the shared map pins (M54,
+## `Party.pins_from`; no version change, an older file has none). Everything else is generated
 ## from the seed. Pure data in and out: GameServer decides when to read and write.
 
 ## The file format version (SaveFile keeps a newer file aside). 2 (M51): item instances carry a
@@ -32,7 +33,9 @@ static func write(world_name: String, data: Dictionary) -> bool:
 
 
 ## The world as a dictionary: `world_seconds` is how long this world has run.
-static func capture(world: World, objects: WorldObjects, world_seconds: float) -> Dictionary:
+static func capture(
+	world: World, objects: WorldObjects, world_seconds: float, pins := []
+) -> Dictionary:
 	var bosses := {}
 	for fight in world.encounters:
 		bosses[String(fight.realm.id)] = {
@@ -51,6 +54,7 @@ static func capture(world: World, objects: WorldObjects, world_seconds: float) -
 		"bosses": bosses,
 		"cleared": world.spawner.cleared_saved(NetworkTime.tick),
 		"objects": objects.to_dict(),
+		"pins": pins,
 	}
 
 

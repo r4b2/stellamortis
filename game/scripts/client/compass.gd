@@ -21,6 +21,8 @@ const ARRIVAL := MapPanel.GATE
 var me: Node3D
 var camera: Camera3D
 var world: World
+## Pings and pins (M54).
+var marks: Marks
 
 var _look := Vector3.BACK
 
@@ -47,8 +49,9 @@ static func distance(realm: RealmDef, from: Vector3, to: Vector3) -> float:
 
 
 ## The markers of a realm as [direction from the realm's center, color, label]. The boss site is
-## greyed once the Warden has fallen. M54's pings and M56's downed allies add entries here.
-static func markers(realm: RealmDef, world_seed: int, boss_fallen: bool) -> Array:
+## greyed once the Warden has fallen. Then `extra`: M54's pings and pins (Marks.entries), M56's
+## downed allies.
+static func markers(realm: RealmDef, world_seed: int, boss_fallen: bool, extra := []) -> Array:
 	var list := []
 	list.append([realm.arrival.normalized(), ARRIVAL, "arrival"])
 	for portal in Layout.portals():
@@ -59,6 +62,7 @@ static func markers(realm: RealmDef, world_seed: int, boss_fallen: bool) -> Arra
 	if boss_fallen:
 		site_color = Color(0.55, 0.55, 0.55, 0.6)
 	list.append([BossSite.at(realm, world_seed).direction, site_color, "boss site"])
+	list.append_array(extra)
 	return list
 
 
@@ -106,7 +110,9 @@ func _draw() -> void:
 			var letter: String = LETTERS[compass_degrees]
 			var color := MapPanel.OWN if compass_degrees == 0 else TEXT
 			draw_string(font, Vector2(x - 5.0, base - 4.0), letter, 0, -1, 15, color)
-	for entry in markers(realm, world.world_seed, Encounter.flag_set(self, realm.boss_flag)):
+	var extra := marks.entries(realm) if marks != null else []
+	var fallen := Encounter.flag_set(self, realm.boss_flag)
+	for entry in markers(realm, world.world_seed, fallen, extra):
 		var direction: Vector3 = entry[0]
 		var color: Color = entry[1]
 		var target := bearing_to(center, north, direction)

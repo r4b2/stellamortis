@@ -6,7 +6,15 @@ extends Control
 ## The terrain is an equirectangular height image built once per realm and seed on worker
 ## threads and drawn by a shader (inverse projection per pixel); markers are drawn on top through
 ## the forward projection. Client only: everything shown is a pure function of the realm and the
-## world seed, or a node of the World.
+## world seed, or a node of the World. M54: pings and pins (Marks) on top; a left click opens the
+## PinEditor there, a right click on a pin takes it away (GameClient sends or saves both).
+
+## The editor placed a pin at a world point.
+signal pin_wanted(at: Vector3, icon: int, label: String, shared: bool)
+## A right click on a pin: a shared id or a personal index.
+signal pin_dropped(shared: bool, key: int)
+## The editor closed (placed or cancelled): the map may close if M is no longer held.
+signal editor_closed
 
 const IMAGE_SIZE := Vector2i(1024, 512)
 ## The view is this many meters across at the most zoomed in; the full realm at the other end.
@@ -41,6 +49,12 @@ var world: World
 var span := 600.0
 ## Cleared camps, camp id -> seconds left, as the server last said (host or --debug-map only).
 var cleared := {}
+## Pings and pins (M54).
+var marks: Marks
+## The pin editor is open: the map stays open and takes the keyboard.
+var editing: bool:
+	get:
+		return _editor != null and _editor.visible
 
 var _realm: RealmDef
 var _key := ""
@@ -56,6 +70,11 @@ var _view: ColorRect
 ## Markers drawn this frame: [screen position, details].
 var _hits: Array = []
 var _mouse := Vector2(-1000.0, -1000.0)
+var _editor: PinEditor
+## Where the editor's pin goes.
+var _pin_at := Vector3.ZERO
+## Pins drawn this frame: [screen position, shared, key].
+var _pin_hits: Array = []
 
 
 ## One realm's height image being built on the WorkerThreadPool, a task per image row.
@@ -161,6 +180,13 @@ func _ready() -> void:
 	_shader.shader = load("res://shaders/map.gdshader") as Shader
 	_view.material = _shader
 	add_child(_view)
+	_editor = PinEditor.new()
+	_editor.placed.connect(
+		func(icon: int, label: String, shared: bool) -> void:
+			pin_wanted.emit(_pin_at, icon, label, shared)
+	)
+	_editor.closed.connect(func() -> void: editor_closed.emit())
+	add_child(_editor)
 
 
 func _process(_delta: float) -> void:
@@ -186,6 +212,14 @@ func _gui_input(event: InputEvent) -> void:
 			factor = ZOOM_STEP
 		if factor > 0.0:
 			span = clampf(span * factor, MIN_SPAN, _full_span())
+		elif button.button_index == MOUSE_BUTTON_LEFT and not editing and _inside(button.position):
+			var direction := unproject(
+				_center, _north, button.position - _frame().get_center(), _zoom()
+			)
+			_pin_at = _realm.center + direction * _realm.radius
+			_editor.open(button.position)
+		elif button.button_index == MOUSE_BUTTON_RIGHT and not editing:
+			_drop_pin_at(button.position)
 		accept_event()
 
 
@@ -290,6 +324,7 @@ func _draw() -> void:
 	_draw_site(font)
 	_draw_enemies()
 	_draw_players()
+	_draw_marks(font)
 	_draw_rings()
 	_draw_legend(font)
 	_draw_hover(font)
@@ -395,6 +430,41 @@ func _draw_players() -> void:
 		_hits.append([p, "player %s" % player.player_name])
 
 
+## Pins with their icon and label, and the pings (M54).
+func _draw_marks(font: Font) -> void:
+	_pin_hits.clear()
+	if marks == null:
+		return
+	for entry: Array in marks.pins_in(_realm):
+		var pin: Dictionary = entry[0]
+		var p := _screen(pin["at"])
+		if not _inside(p):
+			continue
+		var color := Marks.SHARED if entry[1] else Marks.PERSONAL
+		Marks.draw_icon(self, p, pin["icon"], color, 7.0)
+		draw_string(font, p + Vector2(11, 5), Marks.pin_text(pin), 0, -1, 15, color)
+		_pin_hits.append([p, entry[1], entry[2]])
+		var whose := "shared, by %s" % pin["by"] if entry[1] else "personal"
+		_hits.append([p, "pin %s (%s); right click removes" % [Marks.pin_text(pin), whose]])
+	for ping in marks.pings_in(_realm):
+		var p := _screen(ping["at"])
+		if _inside(p):
+			Marks.draw_diamond(self, p, Marks.KIND_COLORS[ping["kind"]], 8.0)
+			_hits.append([p, "ping %s" % Marks.ping_text(ping)])
+
+
+func _drop_pin_at(p: Vector2) -> void:
+	var best := HOVER_RADIUS
+	var found: Array = []
+	for hit: Array in _pin_hits:
+		var distance := p.distance_to(hit[0])
+		if distance < best:
+			best = distance
+			found = hit
+	if not found.is_empty():
+		pin_dropped.emit(found[1], found[2])
+
+
 ## Debug: the distances the server wakes (WAKE) and frees (SLEEP) camps at, around every player.
 func _draw_rings() -> void:
 	var meters := _zoom() / (PI * _realm.radius)
@@ -414,6 +484,8 @@ func _draw_legend(font: Font) -> void:
 	draw_string(font, top, "N", 0, -1, 20, OWN)
 	draw_string(font, at, "%d m across" % roundi(minf(span, _full_span())), 0, -1, 16, OWN)
 	var rows := [[OWN, "you"], [FRIEND, "player"], [GATE, "gate"], [SITE, "boss site"]]
+	rows.append([Marks.SHARED, "shared pin (click: new pin)"])
+	rows.append([Marks.PERSONAL, "your pin (right click: remove)"])
 	for id: StringName in KIND_COLORS:
 		rows.append([KIND_COLORS[id], str(id)])
 	rows.append([Menus.PARCHMENT, "camp (ring), roamer (dot)"])

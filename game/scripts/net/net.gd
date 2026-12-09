@@ -17,6 +17,9 @@ signal pinged(peer_id: int, sent_ms: int)
 signal world_ready_received(peer_id: int)
 signal inventory_intent_received(peer_id: int, op: int, a: int, b: int)
 signal emote_requested(peer_id: int, emote: int)
+signal mark_requested(peer_id: int, kind: int, at: Vector3, enemy: int)
+signal pin_add_requested(peer_id: int, at: Vector3, icon: int, label: String)
+signal pin_remove_requested(peer_id: int, id: int)
 # Client side.
 signal rejected(reason: String)
 signal ponged(sent_ms: int)
@@ -38,13 +41,16 @@ signal object_removed_received(id: int, by: int)
 signal object_updated_received(id: int, data: Dictionary)
 signal item_toast_received(item_id: String, count: int, rarity: int)
 signal emoted_received(peer_id: int, emote: int)
+signal marked_received(peer_id: int, kind: int, at: Vector3, enemy: int)
+signal pin_added_received(id: int, data: Dictionary)
+signal pin_removed_received(id: int)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 42
+const PROTOCOL_VERSION := 43
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads
@@ -207,6 +213,41 @@ func emote(id: int) -> void:
 @rpc("authority", "reliable")
 func emoted(peer_id: int, id: int) -> void:
 	emoted_received.emit(peer_id, id)
+
+
+## A client pings a spot (Party.Mark kind, the enemy index it follows or -1). Not `ping`: that is
+## the latency check above.
+@rpc("any_peer", "reliable")
+func mark(kind: int, at: Vector3, enemy: int) -> void:
+	mark_requested.emit(multiplayer.get_remote_sender_id(), kind, at, enemy)
+
+
+## A ping everyone shows for a few seconds (not sent to late joiners).
+@rpc("authority", "reliable")
+func marked(peer_id: int, kind: int, at: Vector3, enemy: int) -> void:
+	marked_received.emit(peer_id, kind, at, enemy)
+
+
+## A client puts a shared pin on the map (Party.PinIcon, a label the server cleans).
+@rpc("any_peer", "reliable")
+func pin_add(at: Vector3, icon: int, label: String) -> void:
+	pin_add_requested.emit(multiplayer.get_remote_sender_id(), at, icon, label)
+
+
+@rpc("any_peer", "reliable")
+func pin_remove(id: int) -> void:
+	pin_remove_requested.emit(multiplayer.get_remote_sender_id(), id)
+
+
+## A shared pin (Party.pin_of form), to everyone and every pin to a late joiner.
+@rpc("authority", "reliable")
+func pin_added(id: int, data: Dictionary) -> void:
+	pin_added_received.emit(id, data)
+
+
+@rpc("authority", "reliable")
+func pin_removed(id: int) -> void:
+	pin_removed_received.emit(id)
 
 
 ## ENet slows a connection down (and drops its unreliable packets, which is all of netfox's state

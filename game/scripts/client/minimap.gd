@@ -16,6 +16,8 @@ const ENEMY_RADIUS := 3.5
 var me: Node3D
 var camera: Camera3D
 var world: World
+## Pings and pins (M54).
+var marks: Marks
 ## True while the big map is open (set by GameClient).
 var map_open := false
 
@@ -120,6 +122,12 @@ func _draw() -> void:
 		if player == null or player == me or Layout.realm_at(player.global_position) != _realm:
 			continue
 		draw_circle(_screen(player.global_position), 4.0, MapPanel.FRIEND)
+	if marks != null:
+		for entry: Array in marks.pins_in(_realm):
+			var color := Marks.SHARED if entry[1] else Marks.PERSONAL
+			Marks.draw_icon(self, _screen(entry[0]["at"]), entry[0]["icon"], color, 4.5)
+		for ping in marks.pings_in(_realm):
+			Marks.draw_diamond(self, _screen(ping["at"]), Marks.KIND_COLORS[ping["kind"]], 5.5)
 	var turn := Layout.bearing(_center, _north, _look)
 	var tip := PackedVector2Array(
 		[

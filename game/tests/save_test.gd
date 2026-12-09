@@ -116,7 +116,8 @@ func test_world_file_round_trip() -> void:
 	var drop := objects.add_drop(
 		Inventory.Stack.new(&"bone", 7), Vector3(10, 20, 30), Vector3.UP, 12.0
 	)
-	var data := WorldSave.capture(first, objects, 321.0)
+	var pin := Party.pin_of({"at": Vector3(4, 5, 6), "icon": 2, "label": "chest", "by": "Ana"})
+	var data := WorldSave.capture(first, objects, 321.0, [Party.pin_to_save(pin)])
 	assert_bool(SaveFile.write(DIR + "w.json", data)).is_true()
 	var read := SaveFile.read(DIR + "w.json", WorldSave.VERSION)
 	first.free()
@@ -134,6 +135,10 @@ func test_world_file_round_trip() -> void:
 	assert_int(loaded.entries.size()).is_equal(1)
 	assert_int((loaded.at(drop) as WorldObjects.Entry).stack().count).is_equal(7)
 	assert_float(WorldSave.seconds_of(read)).is_equal(321.0)
+	assert_dict(Party.pins_from(read.get("pins"))).is_equal({1: pin})
+	# A file from before M54 has no pins.
+	read.erase("pins")
+	assert_dict(Party.pins_from(read.get("pins"))).is_empty()
 	second.free()
 
 
@@ -330,3 +335,16 @@ func test_rolled_items_survive_every_save() -> void:
 		var stack := inventories.inventory(1).at(cell)
 		found = found or (stack != null and stack.same(sword))
 	assert_bool(found).is_true()
+
+
+## M54: personal pins live in the character file by world seed; old files and junk read as none.
+func test_personal_pins_round_trip_by_world_seed() -> void:
+	var character_name := "test_m54_pins"
+	var pin := Party.pin_of({"at": Vector3(1, 2, 3), "icon": 4, "label": "home", "by": "Ana"})
+	CharacterSave.write("abc", character_name, Inventory.new(), [], {}, {"1234": [pin]})
+	var read := CharacterSave.read(character_name)
+	assert_dict(read["pins"]).is_equal({"1234": [pin]})
+	DirAccess.remove_absolute(CharacterSave.path(character_name))
+	var hostile := {"1234": [{"at": "x"}, pin], "5": "nope", 6: [pin]}
+	assert_dict(CharacterSave.pins_of(hostile)).is_equal({"1234": [pin]})
+	assert_dict(CharacterSave.pins_of(null)).is_empty()
