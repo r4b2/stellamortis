@@ -49,6 +49,9 @@ preset, F11 fullscreen.
   fills), release to shoot. Bolts fall with the gravity they fly through.
 - No lock-on (Valheim style): attacks and the shield turn you to where the camera looks, rolls go
   where you move (no direction: where the camera looks).
+- Party: hold G for the emote wheel (release over an emote; moving ends it), the middle mouse
+  button pings what you look at (ground, enemy, loot; "help" when dead) for everyone. Hold M for
+  the map: a click places a pin (shared with the world or your own), a right click removes one.
 
 You start in the keep, a walled yard on a small planet. Two training squires stand north of the
 spawn: the left one only takes hits, the right one

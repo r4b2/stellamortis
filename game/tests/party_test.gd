@@ -144,3 +144,11 @@ func test_edge_point_keeps_markers_on_screen() -> void:
 	assert_vector(WorldMarkers.edge_point(Vector2(500, 300), true, rect)).is_equal_approx(
 		Vector2(500, 600 - m), Vector2(0.01, 0.01)
 	)
+
+
+func test_players_out_of_view_get_an_edge_arrow() -> void:
+	var rect := Rect2(0, 0, 1000, 600)
+	assert_bool(WorldMarkers.out_of_view(Vector2(500, 300), false, rect)).is_false()
+	assert_bool(WorldMarkers.out_of_view(Vector2(500, 300), true, rect)).is_true()
+	assert_bool(WorldMarkers.out_of_view(Vector2(1200, 300), false, rect)).is_true()
+	assert_bool(WorldMarkers.out_of_view(Vector2(5, 300), false, rect)).is_true()

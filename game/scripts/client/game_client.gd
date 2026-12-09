@@ -137,6 +137,8 @@ var _bot_gear_step := 0
 var _brain: BotBrain
 ## Pings and pins heard (M54).
 var _marks := Marks.new()
+## Bot: the death (SimPlayer.respawns) it last pinged "help" for.
+var _helped := -1
 ## --emote: seconds the own player has stood still so far.
 var _emote_wait := 0.0
 
@@ -181,6 +183,7 @@ func _ready() -> void:
 	_hud.minimap.marks = _marks
 	_hud.world_markers.marks = _marks
 	_hud.world_markers.camera = _rig.camera
+	_hud.world_markers.players = _world.players
 	_map.marks = _marks
 	_map.pin_wanted.connect(_place_pin)
 	_map.pin_dropped.connect(_drop_pin)
@@ -653,6 +656,10 @@ func _process(delta: float) -> void:
 	_watch_silence()
 	_start_emote()
 	_marks.update(delta, get_tree())
+	if bot and me != null and me.action == SimPlayer.Action.DEAD and me.respawns != _helped:
+		# Where a bot died shows for the party and in the play-test reports (event "ping").
+		_helped = me.respawns
+		ping()
 	if (_snap_log or EventLog.collect) and me != null:
 		_log_snaps()
 	if me != null:

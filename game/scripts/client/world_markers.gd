@@ -1,7 +1,9 @@
 class_name WorldMarkers
 extends Control
 ## Pings on screen (M54): a diamond where the ping is with who, what and how far; one off screen
-## or behind the camera sticks to the screen's edge. Client only, drawn on the HUD.
+## or behind the camera sticks to the screen's edge. Other players out of view are an arrow at
+## the edge with name and distance (in view, their Label3D names them). Off with Settings.marks.
+## Client only, drawn on the HUD.
 
 ## Pixels kept free along the screen's edge.
 const MARGIN := 28.0
@@ -11,6 +13,8 @@ const LIFT := 1.2
 var marks: Marks
 var camera: Camera3D
 var me: Node3D
+## The players node of the World (others are drawn when out of view).
+var players: Node
 
 
 ## Where a marker goes: the projected point when it is in front and inside `rect` (shrunk by
@@ -32,12 +36,18 @@ static func edge_point(screen_pos: Vector2, behind: bool, rect: Rect2) -> Vector
 	return middle + direction * scale
 
 
+## Whether a player at this screen point needs an edge arrow: behind the camera or off screen.
+static func out_of_view(screen_pos: Vector2, behind: bool, rect: Rect2) -> bool:
+	return behind or not rect.grow(-MARGIN).has_point(screen_pos)
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _process(_delta: float) -> void:
+	visible = Settings.marks
 	queue_redraw()
 
 
@@ -46,6 +56,7 @@ func _draw() -> void:
 		return
 	var font := get_theme_font("font", "Label")
 	var rect := Rect2(Vector2.ZERO, size)
+	_draw_players(font, rect)
 	var realm := Layout.realm_at(me.global_position)
 	for ping in marks.pings_in(realm):
 		var at: Vector3 = ping["at"]
@@ -63,3 +74,35 @@ func _draw() -> void:
 			font, Vector2(left, p.y - 14.0), text, 0, -1, 15, 4, Color(0, 0, 0, 0.7)
 		)
 		draw_string(font, Vector2(left, p.y - 14.0), text, 0, -1, 15, color)
+
+
+## Players out of view: an arrow at the edge pointing their way, with name and distance.
+func _draw_players(font: Font, rect: Rect2) -> void:
+	if players == null:
+		return
+	for node in players.get_children():
+		var player := node as SimPlayer
+		if player == null or player == me:
+			continue
+		var point := player.global_position + player.up * (SimPlayer.HEIGHT + 0.3)
+		var behind := camera.is_position_behind(point)
+		var screen := camera.unproject_position(point)
+		if not out_of_view(screen, behind, rect):
+			continue
+		var p := edge_point(screen, behind, rect)
+		var out := (p - rect.get_center()).normalized()
+		var tip := PackedVector2Array(
+			[
+				p + out * 9.0,
+				p - out * 5.0 + out.orthogonal() * 7.0,
+				p - out * 5.0 - out.orthogonal() * 7.0
+			]
+		)
+		draw_colored_polygon(tip, MapPanel.FRIEND)
+		var meters := roundi(me.global_position.distance_to(player.global_position))
+		var text := "%s  %d m" % [player.player_name, meters]
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var at := p - out * 22.0 + Vector2(-width * 0.5, 5.0)
+		at.x = clampf(at.x, 4.0, size.x - width - 4.0)
+		draw_string_outline(font, at, text, 0, -1, 15, 4, Color(0, 0, 0, 0.7))
+		draw_string(font, at, text, 0, -1, 15, MapPanel.FRIEND)

@@ -1,6 +1,6 @@
 # M54 Emotes, pings and map pins
 
-Status: Planned (detailed to file level 2026-12-09, after M46).
+Status: Built (2026-12-10, v0.38.0), play-test pending.
 
 ## Goal
 

@@ -219,6 +219,12 @@ def analyse(scenario, out, info):
         elif kind == "kill":
             kills[e["kind"]] = kills.get(e["kind"], 0) + 1
     deaths = {names[p]: sum(1 for e in ev if e.get("e") == "death" and e["who"] == p) for p in bot_of}
+    ping_kinds = ["look", "enemy", "loot", "help"]  # Party.Mark (M54): bots ping "help" where they die
+    pings = {}
+    for e in ev:
+        if e.get("e") == "ping":
+            kind = ping_kinds[e["kind"]] if 0 <= e.get("kind", -1) < len(ping_kinds) else str(e.get("kind"))
+            pings[kind] = pings.get(kind, 0) + 1
     ph = phases(ev)
     boss = {}
     if "BOSS" in ph:
@@ -279,7 +285,7 @@ def analyse(scenario, out, info):
         if "ttk" in boss:
             scalars["ttk"] = boss["ttk"]
     return {"scalars": scalars, "per_skill": per_skill, "taken_by_attack": taken_by_attack, "kills": kills,
-            "deaths": deaths, "net": net, "lag_classes": lag_table, "state_pairs_checked": checked,
+            "deaths": deaths, "pings": pings, "net": net, "lag_classes": lag_table, "state_pairs_checked": checked,
             "ended": info["ended"], "exit_codes": info["codes"], "stamina_empty": None}
 
 
@@ -348,7 +354,7 @@ def write_report(scenario, name, runs, results, out):
     md += ["", "Damage taken per enemy attack:", "", "| attack | hits | damage | deaths |", "|---|---|---|---|"]
     for a, v in sorted(last["taken_by_attack"].items(), key=lambda kv: -kv[1]["damage"]):
         md.append(f"| {a} | {v['hits']} | {v['damage']:.0f} | {v['deaths']} |")
-    md += ["", f"Deaths per player: {last['deaths']}. Kills: {last['kills']}. "
+    md += ["", f"Deaths per player: {last['deaths']}. Pings: {last.get('pings', {})}. Kills: {last['kills']}. "
            "Dodge success and stamina-empty time are not in the log yet (open item of M24).",
            "", "## Network (last run)", "", json.dumps({k: round(v, 2) for k, v in last["net"].items()}), "",
            "| lag class | bots | corrections/min per bot | mean m | max m | ping ms |", "|---|---|---|---|---|---|"]

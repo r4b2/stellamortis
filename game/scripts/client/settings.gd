@@ -19,6 +19,8 @@ static var fullscreen := true
 static var vsync := true
 ## The round minimap in the HUD corner (M43).
 static var minimap := true
+## Pings and the names of players out of view on screen (M54, WorldMarkers).
+static var marks := true
 ## Frame rate cap, 0 is unlimited.
 static var max_fps := 0
 ## --vsync / --max-fps for this run (-1: none); applied but never saved.
@@ -54,6 +56,7 @@ static func load_saved() -> void:
 	fullscreen = bool(config.get_value("display", "fullscreen", fullscreen))
 	vsync = bool(config.get_value("display", "vsync", vsync))
 	minimap = bool(config.get_value("display", "minimap", minimap))
+	marks = bool(config.get_value("display", "marks", marks))
 	# Only the caps the panel offers: a hand-edited cap below the 30 Hz tick would starve it.
 	max_fps = int(config.get_value("display", "max_fps", max_fps))
 	if max_fps not in FPS_CAPS:
@@ -81,6 +84,7 @@ static func save() -> void:
 	config.set_value("display", "fullscreen", fullscreen)
 	config.set_value("display", "vsync", vsync)
 	config.set_value("display", "minimap", minimap)
+	config.set_value("display", "marks", marks)
 	config.set_value("display", "max_fps", max_fps)
 	config.set_value("audio", "volume", volume)
 	config.set_value("input", "shake", shake)

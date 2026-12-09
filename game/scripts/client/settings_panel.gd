@@ -72,6 +72,15 @@ func _ready() -> void:
 	minimap.toggled.connect(_on_minimap)
 	add_child(Menus.row("Minimap", minimap))
 
+	var marks := CheckBox.new()
+	marks.button_pressed = Settings.marks
+	marks.toggled.connect(
+		func(on: bool) -> void:
+			Settings.marks = on
+			Settings.save()
+	)
+	add_child(Menus.row("Pings and names on screen", marks))
+
 	var cap := OptionButton.new()
 	for fps: int in Settings.FPS_CAPS:
 		cap.add_item("Unlimited" if fps == 0 else str(fps))

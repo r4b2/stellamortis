@@ -323,7 +323,7 @@ func _draw() -> void:
 	_draw_gates(font)
 	_draw_site(font)
 	_draw_enemies()
-	_draw_players()
+	_draw_players(font)
 	_draw_marks(font)
 	_draw_rings()
 	_draw_legend(font)
@@ -407,7 +407,7 @@ func _draw_enemies() -> void:
 		_hits.append([p, "%s, slot %d, %s, camp %s" % [id, enemy.index, action, _camp(enemy)]])
 
 
-func _draw_players() -> void:
+func _draw_players(font: Font) -> void:
 	for node in world.players.get_children():
 		var player := node as SimPlayer
 		if player == null or Layout.realm_at(player.global_position) != _realm:
@@ -427,6 +427,7 @@ func _draw_players() -> void:
 			draw_colored_polygon(tip, OWN)
 		else:
 			draw_circle(p, 5.0, FRIEND)
+			draw_string(font, p + Vector2(9, 5), player.player_name, 0, -1, 15, FRIEND)
 		_hits.append([p, "player %s" % player.player_name])
 
 
