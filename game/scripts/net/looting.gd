@@ -11,7 +11,7 @@ signal added(id: int, data: Dictionary)
 signal removed(id: int, by: int)
 signal updated(id: int, data: Dictionary)
 ## What a pickup gave a player, and a line for one player's HUD.
-signal toast(peer_id: int, item_id: StringName, count: int)
+signal toast(peer_id: int, item_id: StringName, count: int, rarity: int)
 signal notice(peer_id: int, text: String)
 
 ## Materials lying this close (m) to a living player go into its bag by themselves.
@@ -162,9 +162,9 @@ func _open_grave(peer_id: int, id: int, entry: WorldObjects.Entry, player: SimPl
 		var stack := entry.contents.cells[cell]
 		if stack == null:
 			continue
-		var left := inventories.give(peer_id, stack.id, stack.count)
+		var left := inventories.give(peer_id, stack)
 		if left < stack.count:
-			toast.emit(peer_id, stack.id, stack.count - left)
+			toast.emit(peer_id, stack.id, stack.count - left, stack.rarity)
 		if left == 0:
 			entry.contents.cells[cell] = null
 		else:
@@ -271,13 +271,13 @@ func ground(point: Vector3) -> Vector3:
 func _take(peer_id: int, id: int, asked: bool) -> bool:
 	var entry := objects.at(id)
 	var held := entry.stack()
-	var left := inventories.give(peer_id, held.id, held.count)
+	var left := inventories.give(peer_id, held)
 	if left >= held.count:
 		if asked or not entry.warned:
 			notice.emit(peer_id, "Bag full")
 		entry.warned = true
 		return false
-	toast.emit(peer_id, held.id, held.count - left)
+	toast.emit(peer_id, held.id, held.count - left, held.rarity)
 	if left == 0:
 		_remove(id, peer_id)
 	else:

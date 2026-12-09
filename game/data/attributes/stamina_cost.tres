@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AttributeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/attribute_def.gd" id="1_attr"]
+
+[resource]
+script = ExtResource("1_attr")
+id = &"stamina_cost"
+title = "-%d%% stamina cost"
+stat = 4
+type = -1
+kinds = Array[int]([3, 4])
+low = Array[int]([0, 3, 5, 8])
+high = Array[int]([0, 5, 8, 12])
+weight = 8

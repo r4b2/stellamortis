@@ -142,8 +142,8 @@ func start(port: int) -> void:
 				net.object_updated.rpc_id(id, object_id, data)
 	)
 	_looting.toast.connect(
-		func(id: int, item: StringName, count: int) -> void:
-			net.item_toast.rpc_id(id, String(item), count)
+		func(id: int, item: StringName, count: int, rarity: int) -> void:
+			net.item_toast.rpc_id(id, String(item), count, rarity)
 	)
 	_looting.notice.connect(func(id: int, text: String) -> void: net.notice.rpc_id(id, text))
 	add_child(_looting)

@@ -113,6 +113,11 @@ static var _data: Tuning
 ## Wind of each weather kind at full strength; kinds not listed keep calm_wind.
 @export var weather_wind: Dictionary[StringName, float] = {}
 
+@export_group("Loot")
+## Attributes an item of each rarity rolls (M51): common, uncommon, rare, epic. Legendaries carry
+## their own (ItemDef.attributes).
+@export var rarity_attributes := PackedInt32Array([0, 1, 2, 3])
+
 
 static func data() -> Tuning:
 	if _data == null:

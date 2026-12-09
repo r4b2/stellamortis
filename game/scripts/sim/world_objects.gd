@@ -47,6 +47,7 @@ class Entry:
 		if kind == Kind.DROP and held != null:
 			data["item"] = String(held.id)
 			data["count"] = held.count
+			data["rarity"] = held.rarity
 		elif kind == Kind.GRAVE:
 			data["owner"] = owner
 		return data

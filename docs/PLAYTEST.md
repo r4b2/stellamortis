@@ -385,3 +385,7 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 2 (sounds): a heavy attack or the bronze axe adds a dull crunch (blunt), the runed sword a hollow falling tone (spirit); neither is too loud next to the thud. Fire, frost and poison layers exist (`tools/make_sounds.py`) but nothing deals those types yet.
 - [ ] Task 3 (balance): does the right weapon feel worth switching to? The heavy attack and the bronze axe (blunt) against the dead, the runed sword (spirit) against anything, the crossbow against the dead (resisted, slower kills). The Warden resists slash (x0.75): is it still the fight it was, a bit longer?
 - [ ] Task 2 (tooltips and panel): weapon tooltips list their types ("slash 70% · spirit 30%"), the Ember Ring "Resists fire 5"; after hitting the dead with a few weapons, the inventory panel lists what you learned ("Swordsman: weak to blunt, spirit; resists pierce"), and it is still there after leaving and joining again.
+
+## M51 Rarity and rolled attributes
+
+- [ ] Task 1 (saves): a character and a world from before M51 load with every item where it was (the Runed sword still blue); gear picked up from a kill, a chest, the Warden or a grave after M51 keeps what it rolled when it is moved, worn, taken off, dropped and picked up again, sorted, and after a restart.

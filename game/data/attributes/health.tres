@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AttributeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/attribute_def.gd" id="1_attr"]
+
+[resource]
+script = ExtResource("1_attr")
+id = &"health"
+title = "+%d health"
+stat = 6
+type = -1
+kinds = Array[int]([3, 4])
+low = Array[int]([0, 4, 6, 10])
+high = Array[int]([0, 6, 10, 15])
+weight = 8

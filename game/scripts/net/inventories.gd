@@ -45,13 +45,13 @@ func add_peer(peer_id: int, inventory := Inventory.starting_kit(), player_id := 
 	_resist[peer_id] = Loadout.worn_resist(inventory)
 
 
-## Adds items to a player's bag (a pickup); returns how many did not fit.
-func give(peer_id: int, id: StringName, count: int) -> int:
+## Adds an item instance to a player's bag (a pickup); returns how many did not fit.
+func give(peer_id: int, stack: Inventory.Stack) -> int:
 	var inv: Inventory = _inventories.get(peer_id)
 	if inv == null:
-		return count
+		return stack.count
 	var before := inv.cell_dict()
-	var left := inv.add(id, count)
+	var left := inv.add_stack(stack)
 	var delta := inv.changes_since(before)
 	if not delta.is_empty():
 		changed.emit(peer_id, delta)

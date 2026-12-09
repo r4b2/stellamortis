@@ -106,7 +106,7 @@ func move(from: int, to: int) -> bool:
 		cells[to] = moving
 		cells[from] = null
 		return true
-	if target.id == moving.id:
+	if target.same(moving):
 		var room := Items.by_id(moving.id).stack - target.count
 		if room <= 0:
 			return false
@@ -132,7 +132,7 @@ func split(cell: int, count: int) -> bool:
 	if free < 0:
 		return false
 	source.count -= count
-	cells[free] = Stack.new(source.id, count)
+	cells[free] = source.copy(count)
 	return true
 
 
@@ -150,7 +150,7 @@ func unequip(cell: int) -> bool:
 	var stack := at(cell)
 	if stack == null or not is_gear(cell):
 		return false
-	var left := _put_in_bag(stack.id, stack.count)
+	var left := _put_in_bag(stack)
 	if left == stack.count:
 		return false
 	if left == 0:
@@ -166,17 +166,23 @@ func drop(cell: int, count: int) -> Stack:
 	if stack == null or count < 1 or count > stack.count:
 		return null
 	stack.count -= count
-	var removed := Stack.new(stack.id, count)
+	var removed := stack.copy(count)
 	if stack.count <= 0:
 		cells[cell] = null
 	return removed
 
 
-## Puts items into the bag (stacks first, then empty cells); returns how many did not fit.
+## Puts plain items into the bag (stacks first, then empty cells); returns how many did not fit.
 func add(id: StringName, count: int) -> int:
-	if not Items.has(id) or count < 1:
-		return maxi(count, 0)
-	return _put_in_bag(id, count)
+	return add_stack(Stack.new(id, count))
+
+
+## Puts an item instance (M51: its rarity and attributes) into the bag, merging only with the
+## same instance; returns how many did not fit. `stack` itself is not stored.
+func add_stack(stack: Stack) -> int:
+	if stack == null or not Items.has(stack.id) or stack.count < 1:
+		return maxi(stack.count, 0) if stack != null else 0
+	return _put_in_bag(stack)
 
 
 ## How many of an id the bag holds.
@@ -190,23 +196,31 @@ func count_of(id: StringName) -> int:
 
 ## Orders the bag by kind, rarity (high first) and id, merging stacks (full ones first). Items
 ## whose Items index has its bit set in `junk` (the player's star marks) go after all others.
+## Items that do not stack stay the instances they are (M51).
 func sort(junk := 0) -> bool:
 	var before := to_dict()
 	var totals := {}
+	var order: Array[Stack] = []
 	for cell in BAG_SIZE:
-		if cells[cell] != null:
-			totals[cells[cell].id] = totals.get(cells[cell].id, 0) + cells[cell].count
-	var ids := totals.keys()
-	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return _before(a, b, junk))
+		var stack := cells[cell]
+		if stack == null:
+			continue
+		if Items.by_id(stack.id).stack == 1:
+			order.append(stack)
+		else:
+			totals[stack.id] = totals.get(stack.id, 0) + stack.count
+	for id: StringName in totals:
+		order.append(Stack.new(id, totals[id]))
+	order.sort_custom(func(a: Stack, b: Stack) -> bool: return _before(a, b, junk))
 	for cell in BAG_SIZE:
 		cells[cell] = null
 	var next := 0
-	for id: StringName in ids:
-		var left: int = totals[id]
-		var size := Items.by_id(id).stack
+	for stack in order:
+		var left := stack.count
+		var size := Items.by_id(stack.id).stack
 		while left > 0:
 			var put := mini(left, size)
-			cells[next] = Stack.new(id, put)
+			cells[next] = stack.copy(put)
 			next += 1
 			left -= put
 	return to_dict() != before
@@ -219,7 +233,7 @@ func store_matching(other: Inventory) -> bool:
 		var stack := cells[cell]
 		if stack == null or other.count_of(stack.id) == 0:
 			continue
-		var left := other.add(stack.id, stack.count)
+		var left := other.add_stack(stack)
 		if left < stack.count:
 			moved = true
 			if left == 0:
@@ -296,18 +310,21 @@ static func is_junk(junk: int, id: StringName) -> bool:
 	return bit > 0 and bit < 63 and (junk >> bit) & 1 == 1
 
 
-## Order of two ids in sort(): kind, then higher rarity, then the id.
-static func _before(a: StringName, b: StringName, junk := 0) -> bool:
-	var ja := is_junk(junk, a)
-	if ja != is_junk(junk, b):
+## Order of two stacks in sort(): kind, then higher rarity, then the id, then the attributes
+## (so the order of rolled items is stable).
+static func _before(a: Stack, b: Stack, junk := 0) -> bool:
+	var ja := is_junk(junk, a.id)
+	if ja != is_junk(junk, b.id):
 		return not ja
-	var da := Items.by_id(a)
-	var db := Items.by_id(b)
+	var da := Items.by_id(a.id)
+	var db := Items.by_id(b.id)
 	if da.kind != db.kind:
 		return da.kind < db.kind
-	if da.rarity != db.rarity:
-		return da.rarity > db.rarity
-	return String(a) < String(b)
+	if a.rarity != b.rarity:
+		return a.rarity > b.rarity
+	if a.id != b.id:
+		return String(a.id) < String(b.id)
+	return str(a.attrs) < str(b.attrs)
 
 
 static func _cell_number(key: Variant) -> int:
@@ -335,39 +352,78 @@ func _gear_cell(def: ItemDef) -> int:
 	return SLOT_CELL.get(def.slot, -1)
 
 
-func _put_in_bag(id: StringName, count: int) -> int:
-	var size := Items.by_id(id).stack
-	var left := count
+func _put_in_bag(item: Stack) -> int:
+	var size := Items.by_id(item.id).stack
+	var left := item.count
 	for cell in BAG_SIZE:
 		var stack := cells[cell]
-		if left > 0 and stack != null and stack.id == id and stack.count < size:
+		if left > 0 and stack != null and stack.same(item) and stack.count < size:
 			var put := mini(left, size - stack.count)
 			stack.count += put
 			left -= put
 	for cell in BAG_SIZE:
 		if left > 0 and cells[cell] == null:
 			var put := mini(left, size)
-			cells[cell] = Stack.new(id, put)
+			cells[cell] = item.copy(put)
 			left -= put
 	return left
 
 
-## One stack of one item.
+## One stack of one item. Gear is an instance (M51): its rarity and rolled attributes travel with
+## it; items that do not roll (ItemDef.rolls) have their def's rarity and none.
 class Stack:
 	extends RefCounted
 
 	var id: StringName
 	var count: int
+	var rarity := 0
+	## Attributes id -> value, rolled (a legendary's are its def's, see attributes()).
+	var attrs: Dictionary[StringName, int] = {}
 
-	func _init(item: StringName = &"", amount := 0) -> void:
+	## `item_rarity` -1 is the def's rarity.
+	func _init(
+		item: StringName = &"",
+		amount := 0,
+		item_rarity := -1,
+		rolled: Dictionary[StringName, int] = {}
+	) -> void:
 		id = item
 		count = amount
+		var def := Items.by_id(item)
+		rarity = item_rarity if item_rarity >= 0 else (def.rarity if def else 0)
+		attrs = rolled.duplicate()
 
+	## What the item carries: a legendary's fixed attributes, else the rolled ones.
+	func attributes() -> Dictionary[StringName, int]:
+		var def := Items.by_id(id)
+		return def.attributes if def and def.rarity >= 4 else attrs
+
+	## Whether two stacks are the same item instance (only those merge).
+	func same(other: Stack) -> bool:
+		return other.id == id and other.rarity == rarity and other.attrs == attrs
+
+	## The same instance with another count.
+	func copy(amount: int) -> Stack:
+		return Stack.new(id, amount, rarity, attrs)
+
+	## {"id", "count"}, plus "rarity" when it is not the def's and "attrs" when rolled, so a plain
+	## item's dict is what it was before M51.
 	func to_dict() -> Dictionary:
-		return {"id": String(id), "count": count}
+		var data := {"id": String(id), "count": count}
+		var def := Items.by_id(id)
+		if def != null and rarity != def.rarity:
+			data["rarity"] = rarity
+		if not attrs.is_empty():
+			var saved := {}
+			for key: StringName in attrs:
+				saved[String(key)] = attrs[key]
+			data["attrs"] = saved
+		return data
 
-	## A stack from {"id", "count"} of any content: null for unknown items and what is not a
-	## dictionary, a count below 1 dropped and a big one clamped to the item's stack size.
+	## A stack from {"id", "count", "rarity", "attrs"} of any content: null for unknown items and
+	## what is not a dictionary, a count below 1 dropped and a big one clamped to the item's stack
+	## size; a rarity clamped to the def's to epic and attributes through Attributes.clean for
+	## items that roll, the def's rarity and none for the rest.
 	static func from_variant(data: Variant) -> Stack:
 		if not data is Dictionary:
 			return null
@@ -379,4 +435,12 @@ class Stack:
 		if item == null or not (amount is int or amount is float):
 			return null
 		var count := int(clampf(float(amount), -1.0, 1.0e6))
-		return Stack.new(item.id, mini(count, item.stack)) if count >= 1 else null
+		if count < 1:
+			return null
+		var stack := Stack.new(item.id, mini(count, item.stack))
+		if item.rolls():
+			var raw_rarity: Variant = (data as Dictionary).get("rarity")
+			if (raw_rarity is int or raw_rarity is float) and is_finite(float(raw_rarity)):
+				stack.rarity = clampi(int(clampf(float(raw_rarity), 0.0, 3.0)), item.rarity, 3)
+			stack.attrs = Attributes.clean(item, stack.rarity, (data as Dictionary).get("attrs"))
+		return stack

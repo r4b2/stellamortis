@@ -22,7 +22,8 @@ const RARITY_COLORS: Array[Color] = [
 @export var slot := Slot.NONE
 ## Most items in one stack.
 @export var stack := 1
-## 0 common (white), 1 green, 2 blue, 3 purple, 4 gold.
+## 0 common (white), 1 green, 2 blue, 3 purple, 4 gold. Since M51 the least rarity an instance
+## rolls (Inventory.Stack.rarity); 4 is a legendary with fixed attributes.
 @export_range(0, 4) var rarity := 0
 @export var weight := 0.1
 ## Weapons and crossbows: multiplier on the attack's damage (1.0 is the starting kit).
@@ -44,3 +45,11 @@ const RARITY_COLORS: Array[Color] = [
 @export var look_params: Dictionary = {}
 ## The CharacterModel.show_prop name of a hand item.
 @export var prop: StringName = &""
+## M51: a legendary's fixed attributes (Attributes id to value); other items roll theirs.
+@export var attributes: Dictionary[StringName, int] = {}
+
+
+## Whether instances of this item roll a rarity and attributes (M51): gear that does not stack,
+## below legendary. Everything else is its def's rarity with no attributes.
+func rolls() -> bool:
+	return stack == 1 and kind <= Kind.TRINKET and rarity < 4

@@ -231,7 +231,7 @@ func _ready() -> void:
 		func(id: int, data: Dictionary) -> void: _objects.update(id, data)
 	)
 	net.item_toast_received.connect(
-		func(item_id: String, count: int) -> void:
+		func(item_id: String, count: int, _rarity: int) -> void:
 			var def := Items.by_id(StringName(item_id))
 			if def != null:
 				_hud.notice("+%d %s" % [count, def.title])

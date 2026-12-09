@@ -277,3 +277,56 @@ func test_known_weaknesses_round_trip_and_old_files_load() -> void:
 	var hostile := {"swordsman": ["blunt", "blunt", "nope", 3], "nobody": ["fire"], "archer": 5}
 	assert_dict(CharacterSave.known_of(hostile)).is_equal({"swordsman": ["blunt"]})
 	assert_dict(CharacterSave.known_of("garbage")).is_empty()
+
+
+## M51: a rolled item survives the character file, a world drop and a grave; a version 2
+## character file still loads, its items at their defs' rarity.
+func test_rolled_items_survive_every_save() -> void:
+	var rolled: Dictionary[StringName, int] = {&"damage": 9, &"damage_spirit": 3}
+	var sword := Inventory.Stack.new(&"sword", 1, 2, rolled)
+	var character_name := "test_m51_rarity"
+	var path := CharacterSave.path(character_name)
+	var old := {
+		"version": 2,
+		"id": "abc",
+		"name": character_name,
+		"inventory": {"3": {"id": "sword_runed", "count": 1}},
+		"junk": [],
+	}
+	assert_bool(SaveFile.write(path, old)).is_true()
+	var read := CharacterSave.read(character_name)
+	var inventory := Inventory.for_character(read)
+	assert_int(inventory.at(3).rarity).is_equal(2)
+	assert_dict(inventory.at(3).attrs).is_empty()
+	inventory.cells[4] = sword
+	CharacterSave.write("abc", character_name, inventory, [])
+	var again := Inventory.for_character(CharacterSave.read(character_name))
+	assert_bool(again.same_as(inventory)).is_true()
+	DirAccess.remove_absolute(path)
+
+	var objects := WorldObjects.new()
+	var drop := objects.add_drop(sword.copy(1), Vector3(1, 2, 3), Vector3.UP, 4.0)
+	assert_int(int(objects.at(drop).to_net()["rarity"])).is_equal(2)
+	var saved: Variant = JSON.parse_string(JSON.stringify(objects.to_dict()))
+	var loaded := WorldObjects.from_dict(saved)
+	assert_bool(loaded.at(drop).stack().same(sword)).is_true()
+
+	var s := _graves_setup()
+	var inventories: Inventories = s["inventories"]
+	var looting: Looting = s["looting"]
+	var me: SimPlayer = s["players"][1]
+	inventories.give(1, sword.copy(1))
+	me.respawns = 2
+	me.action = SimPlayer.Action.DEAD
+	(s["graves"] as Graves)._watch(1)
+	me.action = SimPlayer.Action.NONE
+	var grave := 0
+	for id: int in looting.objects.entries:
+		if (looting.objects.at(id) as WorldObjects.Entry).kind == WorldObjects.Kind.GRAVE:
+			grave = id
+	assert_bool(looting.open(1, grave)).is_true()
+	var found := false
+	for cell in Inventory.BAG_SIZE:
+		var stack := inventories.inventory(1).at(cell)
+		found = found or (stack != null and stack.same(sword))
+	assert_bool(found).is_true()

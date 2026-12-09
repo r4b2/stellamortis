@@ -5,9 +5,10 @@ extends RefCounted
 ## Fields: `version`, `id` (the player ID graves know it by), `name`, `inventory`
 ## (Inventory.to_dict), `junk` (item ids starred as junk) and, from version 2 (M46), `known`
 ## (enemy kind id -> names of the damage types seen it take more or less of); M57 adds level and
-## perks. Version 1 files read with no known weaknesses.
+## perks. Version 1 files read with no known weaknesses. Version 3 (M51): items carry a rarity
+## and attributes (Inventory.Stack); older files read as they are, every item its def's rarity.
 
-const VERSION := 2
+const VERSION := 3
 const FOLDER := "user://characters/"
 
 

@@ -35,14 +35,14 @@ signal objects_snapshot_received(all: Dictionary)
 signal object_added_received(id: int, data: Dictionary)
 signal object_removed_received(id: int, by: int)
 signal object_updated_received(id: int, data: Dictionary)
-signal item_toast_received(item_id: String, count: int)
+signal item_toast_received(item_id: String, count: int, rarity: int)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 38
+const PROTOCOL_VERSION := 39
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads
@@ -188,10 +188,10 @@ func object_updated(id: int, data: Dictionary) -> void:
 	object_updated_received.emit(id, data)
 
 
-## What the own pickup gave: shown as "+2 Iron scrap".
+## What the own pickup gave: shown as "+2 Iron scrap"; `rarity` is the instance's (M51).
 @rpc("authority", "reliable")
-func item_toast(item_id: String, count: int) -> void:
-	item_toast_received.emit(item_id, count)
+func item_toast(item_id: String, count: int, rarity: int) -> void:
+	item_toast_received.emit(item_id, count, rarity)
 
 
 ## ENet slows a connection down (and drops its unreliable packets, which is all of netfox's state

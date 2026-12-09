@@ -5,8 +5,9 @@ extends RefCounted
 ## world objects (drops, chests with their opened state, graves). Everything else is generated
 ## from the seed. Pure data in and out: GameServer decides when to read and write.
 
-## The file format version (SaveFile keeps a newer file aside).
-const VERSION := 1
+## The file format version (SaveFile keeps a newer file aside). 2 (M51): item instances carry a
+## rarity and attributes; version 1 files read as they are (every item its def's rarity).
+const VERSION := 2
 const FOLDER := "user://worlds/"
 
 
