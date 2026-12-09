@@ -10,6 +10,7 @@ export_presets.cfg.local
 # Test output
 game/reports/
 game/gdunit4_testadapter/
+game/tmp/
 
 # Tooling
 __pycache__/

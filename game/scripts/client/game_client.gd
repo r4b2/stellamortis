@@ -217,7 +217,9 @@ func _ready() -> void:
 	net.character_received.connect(
 		func(data: Dictionary) -> void:
 			var saved := Inventory.from_dict(data.get("inventory"))
-			CharacterSave.write(Settings.player_id, player_name, saved, Settings.junk)
+			CharacterSave.write(
+				Settings.player_id, player_name, saved, Settings.junk, Settings.known
+			)
 	)
 	net.notice_received.connect(func(text: String) -> void: _hud.notice(text))
 	net.objects_snapshot_received.connect(func(all: Dictionary) -> void: _objects.snapshot(all))
@@ -290,8 +292,10 @@ func _say_hello() -> void:
 	var character := {} if bot else CharacterSave.read(player_name)
 	if character.is_empty():
 		Settings.junk = []
+		Settings.known = {}
 	else:
 		Settings.junk = character["junk"]
+		Settings.known = character["known"]
 		if character["id"] != "":
 			Settings.player_id = character["id"]
 	var body := -1 if bot else Settings.body
@@ -301,7 +305,9 @@ func _say_hello() -> void:
 ## Writes the character file from the inventory the server last confirmed (and the junk list).
 func save_character() -> void:
 	if _have_inventory and Settings.player_id != "":
-		CharacterSave.write(Settings.player_id, player_name, inventory, Settings.junk)
+		CharacterSave.write(
+			Settings.player_id, player_name, inventory, Settings.junk, Settings.known
+		)
 
 
 func _watch_connection() -> void:
@@ -432,6 +438,7 @@ func _show_inventory() -> void:
 	_panel.show_inventory(inventory)
 	_hud.hotbar.show_inventory(inventory)
 	_hud.weapon_bar.show_inventory(inventory)
+	_hud.worn_resist = Loadout.worn_resist(inventory)
 	inventory_updated.emit()
 
 

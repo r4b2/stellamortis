@@ -26,6 +26,12 @@ static var library := {
 	&"swing_heavy": _numbered(BLADES + "swing_heavy_%d.ogg", 4),
 	&"hit": _numbered(BLADES + "hit_%d.ogg", 3),
 	&"thud": _numbered(KENNEY + "impactPunch_medium_%03d.ogg", 3),
+	# Hit layers by damage type (M46; EnemyView.TYPE_SOUNDS): slash is `hit`.
+	&"hit_blunt": [KENNEY + "impactMining_000.ogg"],
+	&"hit_fire": [SYNTH + "hit_fire.wav"],
+	&"hit_frost": [SYNTH + "hit_frost.wav"],
+	&"hit_poison": [SYNTH + "hit_poison.wav"],
+	&"hit_spirit": [SYNTH + "hit_spirit.wav"],
 	&"boom": _numbered(KENNEY + "impactPunch_heavy_%03d.ogg", 3),
 	&"hurt": _numbered(BLADES + "hurt_%d.ogg", 3),
 	&"block": _numbered(KENNEY + "impactPlank_medium_%03d.ogg", 3),

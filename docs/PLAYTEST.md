@@ -378,3 +378,9 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 3 (particles): torches give off a few embers by day and night; at dawn a thin mist lies in the hollows around the tarns (`--time=5`); in a gale (`--weather=gale`) leaves blow past along the wind; under old trees by day motes drift. All of it quiet, never a snow storm. Say if mist or leaves are too faint to notice.
 - [ ] Task 3 (footing): steps sound of grass on the moor, softer on leaf litter in the woods with a little dust, of stone on the arrival's ring stones and on rock, and splash with spray in a tarn.
 - [ ] Task 3 (light): at noon and at midnight (`--time=12`, `0`) the facets read clean (no dirty shading in creases), edges of stones catch a faint rim of light, only fire and embers glow, and the torches light a wider pool at night with a calm flicker.
+
+## M46 Damage types and weaknesses
+
+- [ ] Task 2 (hit numbers): against the dead (swordsmen, archers, shield bearers, berserkers, elites), the runed sword's hits pop warm orange (weak), crossbow bolts grey (resisted); against the Warden, plain sword hits grey. The first weak or resisted hit on a kind says "weak" or "resists" above the number, once per kind per session. The colors read at a glance at fighting distance, in rain and at night.
+- [ ] Task 2 (sounds): a heavy attack or the bronze axe adds a dull crunch (blunt), the runed sword a hollow falling tone (spirit); neither is too loud next to the thud. Fire, frost and poison layers exist (`tools/make_sounds.py`) but nothing deals those types yet.
+- [ ] Task 2 (tooltips and panel): weapon tooltips list their types ("slash 70% · spirit 30%"), the Ember Ring "Resists fire 5"; after hitting the dead with a few weapons, the inventory panel lists what you learned ("Swordsman: weak to blunt, spirit; resists pierce"), and it is still there after leaving and joining again.

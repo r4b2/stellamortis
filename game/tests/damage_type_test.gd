@@ -123,3 +123,32 @@ func test_enemy_order_type_then_riposte() -> void:
 	var blunt: Dictionary[int, float] = {T.BLUNT: 10.0}
 	var dealt := enemy.take_hit(Loadout.damage_dealt(blunt, enemy.kind), Vector3(0, 0, 3))
 	assert_float(dealt).is_equal_approx(13.0 * enemy.def.riposte, 0.001)
+
+
+## The view (task 2): hit numbers by outcome, gold on a riposte, the tooltip's type rows and the
+## panel's known weaknesses.
+func test_outcomes_have_their_colors_and_words() -> void:
+	var weak := EnemyView.number_color(Combat.Outcome.WEAK, false)
+	var normal := EnemyView.number_color(Combat.Outcome.NORMAL, false)
+	var resisted := EnemyView.number_color(Combat.Outcome.RESISTED, false)
+	assert_that(normal).is_equal(Color.WHITE)
+	assert_bool(weak.r > weak.b and weak != normal).is_true()
+	assert_float(resisted.s).is_less(0.05)
+	assert_float(resisted.v).is_less(normal.v)
+	assert_that(EnemyView.number_color(Combat.Outcome.WEAK, true)).is_equal(EnemyView.RIPOSTE_COLOR)
+	assert_str(EnemyView.OUTCOME_WORDS[Combat.Outcome.IMMUNE]).is_equal("immune")
+	assert_int(EnemyView.TYPE_SOUNDS.size()).is_equal(Combat.TYPE_NAMES.size())
+	for sound: StringName in EnemyView.TYPE_SOUNDS:
+		assert_bool(sound == &"" or Sounds.library.has(sound)).is_true()
+
+
+func test_tooltip_and_panel_show_types() -> void:
+	var runed := ItemTooltip.type_rows(Items.by_id(&"sword_runed"))
+	assert_str(runed[0]["value"]).is_equal("slash 70% · spirit 30%")
+	var bow := ItemTooltip.type_rows(Items.by_id(&"crossbow"))
+	assert_str(bow[0]["value"]).is_equal("pierce 100%")
+	var ring := ItemTooltip.type_rows(Items.by_id(&"ring_ember"))
+	assert_str(ring[0]["name"]).is_equal("Resists fire")
+	assert_array(ItemTooltip.type_rows(Items.by_id(&"hide"))).is_empty()
+	var text := InventoryPanel.known_text({"swordsman": ["blunt", "pierce"], "warden": ["slash"]})
+	assert_str(text).is_equal("Swordsman: weak to blunt; resists pierce\nWarden: resists slash")

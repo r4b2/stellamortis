@@ -1,7 +1,7 @@
 """Synthesizes the sounds no CC0 pack had (PLAN §6 M14): a crossbow twang, the
 telegraph cue, embers, the portal hum and travel shimmer, the gravity well rumble, a jump pad
 whoom, and ambience loops (wind for the keep and the Barrows, torch crackle; M44: rain and a
-gale; M45: splashes underfoot). Standard library
+gale; M45: splashes underfoot; M46: hit layers for fire, frost, poison and spirit). Standard library
 only; the output is checked in, so run this only to change a sound:
 
     python tools/make_sounds.py
@@ -232,6 +232,78 @@ def splash(seed: int) -> list[float]:
     return out
 
 
+def hit_fire(seed: int) -> list[float]:
+    """A fire hit: a bright hiss that flares and falls, with a few hard crackles."""
+    rng = random.Random(seed)
+    band = Filter()
+    length = 0.42
+    out = []
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        _, b, high = band.step(rng.uniform(-1, 1), 3200 - 2200 * t / length, 0.9)
+        crack = rng.uniform(-1, 1) * 1.6 if rng.random() < 0.006 else 0.0
+        out.append((high * 0.5 + b * 0.4 + crack) * envelope(t, length, 0.005, 0.3))
+    return out
+
+
+def hit_frost(seed: int) -> list[float]:
+    """A frost hit: ice cracking, sharp high clicks over a thin glassy ring."""
+    rng = random.Random(seed)
+    hiss = Filter()
+    length = 0.38
+    out = []
+    cracks: list[tuple[int, float]] = []
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        if rng.random() < 0.004 * (1 - t / length):
+            cracks.append((i, rng.uniform(0.4, 1.0)))
+        _, _, high = hiss.step(rng.uniform(-1, 1), 5000, 0.7)
+        crack = 0.0
+        for start, size in cracks[-5:]:
+            age = i - start
+            if age < 120:
+                crack += rng.uniform(-1, 1) * size * math.exp(-age / 18)
+        ring = math.sin(2 * math.pi * 2650 * t) * math.exp(-t * 14) * 0.25
+        out.append(high * 0.15 * envelope(t, length, 0.003, 0.2) + crack + ring)
+    return out
+
+
+def hit_poison(seed: int) -> list[float]:
+    """A poison hit: a low wet hiss with a few thick bubbles."""
+    rng = random.Random(seed)
+    wet = Filter()
+    length = 0.45
+    bubbles = [(rng.uniform(0.03, 0.3), rng.uniform(180, 320)) for _ in range(4)]
+    out = []
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        low, b, _ = wet.step(rng.uniform(-1, 1), 1100 - 500 * t / length, 1.4)
+        body = (b * 0.6 + low * 0.3) * envelope(t, length, 0.01, 0.3)
+        bubble = 0.0
+        for start, pitch in bubbles:
+            age = t - start
+            if 0.0 < age < 0.08:
+                bubble += math.sin(2 * math.pi * pitch * (1 + 4 * age) * age) * math.exp(-age / 0.025)
+        out.append(body + bubble * 0.5)
+    return out
+
+
+def hit_spirit(seed: int) -> list[float]:
+    """A spirit hit: a hollow falling tone with an airy breath, as if something left the body."""
+    rng = random.Random(seed)
+    air = Filter()
+    length = 0.6
+    out = []
+    phase = 0.0
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        phase += 2 * math.pi * (660 - 380 * t / length) / RATE
+        tone = math.sin(phase) + 0.35 * math.sin(phase * 1.5)
+        _, b, _ = air.step(rng.uniform(-1, 1), 1500, 3.5)
+        out.append((tone * 0.45 + b * 0.5) * envelope(t, length, 0.01, 0.45))
+    return out
+
+
 def crossfade_loop(samples: list[float], seconds: float) -> list[float]:
     """Fades the tail into the head, so the loop point doesn't click."""
     n = int(seconds * RATE)
@@ -258,6 +330,10 @@ def main() -> None:
     write("gale", wind(120, 12.0, 700, 4.0))
     for k in range(3):
         write(f"splash_{k}", splash(130 + k))
+    write("hit_fire", hit_fire(140))
+    write("hit_frost", hit_frost(150))
+    write("hit_poison", hit_poison(160))
+    write("hit_spirit", hit_spirit(170))
 
 
 if __name__ == "__main__":

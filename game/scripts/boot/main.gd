@@ -56,6 +56,9 @@ extends Node
 ##                                  times per test (S seconds each); quits when --seconds or
 ##                                  --screenshot is given
 ##   --show-collision               draw the collision shapes (debug; the ground too)
+##   --debug-resist=TYPE:MULT[,...] the training dummies' resist table in this process only
+##                                  (pierce:0 immune): its hit numbers show that outcome while a
+##                                  solo server deals the real damage (screenshots of M46)
 ##   --look=YAW,PITCH               start the camera there (degrees, yaw 0 looks along -Z)
 ##   --time=HOUR                    the view's time of day stands at HOUR (0 to 24; screenshots)
 ##   --weather=KIND[,STRENGTH]      the view's weather stands at KIND (Weather.KINDS) and STRENGTH
@@ -88,6 +91,8 @@ var _presence: Presence
 func _ready() -> void:
 	_args = parse_args(OS.get_cmdline_user_args())
 	ItemIcons.warm(self)
+	if _args.has("debug-resist"):
+		_debug_resist(_args["debug-resist"])
 	if _args.has("bench"):
 		var bench := Bench.new()
 		bench.players = int(_args["bench"])
@@ -286,6 +291,17 @@ func _host(client: GameClient) -> void:
 			client.join_room(lobby, text)
 			return
 	_on_left("The local server did not open a room")
+
+
+## --debug-resist: replaces the dummy's EnemyDef.resist in this process (views only).
+static func _debug_resist(text: String) -> void:
+	var table: Dictionary[int, float] = {}
+	for pair in text.split(","):
+		var parts := pair.split(":")
+		var type := Combat.TYPE_NAMES.find(StringName(parts[0]))
+		if type >= 0 and parts.size() == 2:
+			table[type] = float(parts[1])
+	Combat.enemy_def(Combat.enemy_kind(&"dummy")).resist = table
 
 
 ## Debug args a client passes on to the server it spawns.

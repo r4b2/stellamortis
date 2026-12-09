@@ -75,6 +75,8 @@ var held := -1
 
 var _slots: Array[ItemSlot] = []
 var _weight: Label
+## The enemy weaknesses the player has seen (Settings.known).
+var _known: Label
 var _tooltip: ItemTooltip
 
 
@@ -116,6 +118,12 @@ func _ready() -> void:
 	column.add_child(body)
 	body.add_child(_doll())
 	body.add_child(_bag())
+	_known = Label.new()
+	_known.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_known.custom_minimum_size.x = 600.0
+	_known.add_theme_font_size_override("font_size", 15)
+	_known.add_theme_color_override("font_color", Color(Menus.PARCHMENT, 0.7))
+	column.add_child(_known)
 
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
@@ -206,6 +214,8 @@ func show_inventory(value: Inventory) -> void:
 		_slots[cell].show_stack(stack, stack != null and Settings.junk.has(stack.id))
 		_slots[cell].mark(cell == cursor, cell == held)
 	_show_load()
+	_known.text = known_text(Settings.known)
+	_known.visible = _known.text != ""
 	_update_tooltip()
 
 
@@ -217,6 +227,33 @@ func _show_load() -> void:
 	var max_text := str(roundi(t.equip_load_max))
 	_weight.text = "Equip load  %.1f / %s  %s" % [load_value, max_text, BURDEN_NAMES[burden]]
 	_weight.add_theme_color_override("font_color", BURDEN_COLORS[burden])
+
+
+## One line per enemy kind with seen weaknesses: "Swordsman: weak to blunt, spirit; resists
+## pierce" (from Settings.known, judged by the kind's resist table now).
+static func known_text(known: Dictionary) -> String:
+	var lines: Array[String] = []
+	for id: String in known:
+		var kind := Combat.enemy_kind(StringName(id))
+		if kind < 0:
+			continue
+		var by_outcome := {}
+		for type_name: String in known[id]:
+			var type := Combat.TYPE_NAMES.find(StringName(type_name))
+			var outcome := Combat.outcome(Combat.resist(kind, type))
+			if outcome != Combat.Outcome.NORMAL:
+				by_outcome[outcome] = by_outcome.get(outcome, []) + [type_name]
+		var parts: Array[String] = []
+		for entry: Array in [
+			[Combat.Outcome.WEAK, "weak to"],
+			[Combat.Outcome.RESISTED, "resists"],
+			[Combat.Outcome.IMMUNE, "immune to"]
+		]:
+			if by_outcome.has(entry[0]):
+				parts.append("%s %s" % [entry[1], ", ".join(by_outcome[entry[0]])])
+		if not parts.is_empty():
+			lines.append("%s: %s" % [id.capitalize(), "; ".join(parts)])
+	return "\n".join(lines)
 
 
 func set_cursor(cell: int) -> void:

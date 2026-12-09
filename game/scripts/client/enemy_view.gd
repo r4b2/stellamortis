@@ -76,6 +76,24 @@ const BOOM_PITCH := 0.6
 const BOOM_DB := 2.0
 ## Moving faster than this (m/s) plays the walk.
 const WALKING := 0.4
+## Hit numbers by Combat.Outcome (M46): immune dim, resisted grey, normal white, weak warm (the
+## one meaning color). A riposte stays gold whatever the type did.
+const OUTCOME_COLORS: Array[Color] = [
+	Color(0.5, 0.5, 0.48, 0.8), Color(0.62, 0.62, 0.6), Color.WHITE, Color(1.0, 0.55, 0.2)
+]
+const RIPOSTE_COLOR := Color(1, 0.85, 0.3)
+## Said over the first such hit on a kind this session ("immune" replaces the number every time).
+const OUTCOME_WORDS: Array[String] = ["immune", "resists", "", "weak"]
+## Hit layer by Combat.DamageType; pierce has none (bolts play their own where they land).
+const TYPE_SOUNDS: Array[StringName] = [
+	&"hit", &"hit_blunt", &"", &"hit_fire", &"hit_frost", &"hit_poison", &"hit_spirit"
+]
+## A type plays its layer from this share of the hit on.
+const TYPE_SOUND_SHARE := 0.25
+const SLASH_ONLY: Dictionary[int, float] = {Combat.DamageType.SLASH: 1.0}
+
+## Enemy kind -> the outcomes already named by a word this session.
+static var _told := {}
 
 var enemy: Enemy
 ## The kind the model was built for, -1 before the first build.
@@ -97,6 +115,11 @@ var _well_material: ShaderMaterial
 var _motes: GPUParticles3D
 var _last_health := -1.0
 var _was_parried := false
+## Player instance id -> whether its swing had hit this enemy by last frame (to see new hits).
+var _swing_seen := {}
+## The last hit found on it: who dealt it (null: unknown) and its types (empty: unknown).
+var _hitter: SimPlayer
+var _hit_shares: Dictionary[int, float] = {}
 ## Sounds: the action last frame, and the Warden's well loop.
 var _heard_action := -1
 var _well_sound: AudioStreamPlayer3D
@@ -378,6 +401,7 @@ func _process(delta: float) -> void:
 		return
 	if _model == null:
 		return
+	_typed_hit(_last_health - enemy.health if _last_health >= 0.0 else 0.0)
 	if _last_health >= 0.0 and enemy.health < _last_health:
 		_hit_sounds(_last_health - enemy.health)
 	if _last_health >= 0.0 and enemy.health < _last_health and enemy.alive():
@@ -412,6 +436,7 @@ func _process(delta: float) -> void:
 ## clips; it tips over when it is downed and disappears once the body would burn.
 func _process_dummy() -> void:
 	var lost := _last_health - enemy.health
+	_typed_hit(lost if _last_health >= 0.0 else 0.0)
 	if _last_health >= 0.0 and lost > 0.0:
 		_hit_sounds(lost)
 		if enemy.alive():
@@ -462,8 +487,14 @@ func _hit(lost: float) -> void:
 func _hit_sounds(lost: float) -> void:
 	var weight := HitEffects.weight(lost)
 	Sounds.play(self, &"thud", clampf(weight, 0.0, 1.0) * 4.0 - 4.0)
-	if weight >= HitEffects.BLADE_WEIGHT:
-		Sounds.play(self, &"hit")
+	var shares := _hit_shares if not _hit_shares.is_empty() else SLASH_ONLY
+	for type: int in shares:
+		var sound := TYPE_SOUNDS[type]
+		if sound == &"" or shares[type] < TYPE_SOUND_SHARE:
+			continue
+		# The blade only on heavy hits, as before types.
+		if type != Combat.DamageType.SLASH or weight >= HitEffects.BLADE_WEIGHT:
+			Sounds.play(self, sound)
 	if not enemy.alive():
 		Sounds.play(self, &"boom", BOOM_DB, BOOM_PITCH)
 	if _boss():
@@ -661,11 +692,85 @@ func _idle_or_walk() -> void:
 
 
 func _pop_number(amount: float, riposte: bool) -> void:
+	var outcome := _outcome()
+	if outcome == Combat.Outcome.IMMUNE:
+		return
 	var size := roundi(64 * (1.0 + 0.6 * clampf(HitEffects.weight(amount), 0.0, 1.0)))
-	_pop_text("%d" % roundi(amount), Color(1, 0.85, 0.3) if riposte else Color.WHITE, size)
+	_pop_text("%d" % roundi(amount), number_color(outcome, riposte), size)
 
 
-func _pop_text(text: String, color: Color, size := 64) -> void:
+## The color of a hit number: gold on a riposte, else by the type's outcome.
+static func number_color(outcome: Combat.Outcome, riposte: bool) -> Color:
+	return RIPOSTE_COLOR if riposte else OUTCOME_COLORS[outcome]
+
+
+## A hit this frame (health lost, or a new swing hit that dealt nothing): finds its types, says
+## "immune" (every time) or "weak"/"resists" (the first time per kind this session), and the
+## own player learns the kind's weaknesses (Settings.known). View only: the sim dealt the numbers.
+func _typed_hit(lost: float) -> void:
+	var swing := _new_swing()
+	if lost <= 0.0 and swing == null:
+		return
+	_find_hit(swing)
+	var outcome := _outcome()
+	if lost <= 0.0 and outcome != Combat.Outcome.IMMUNE:
+		return
+	var told: Array = _told.get(enemy.kind, [])
+	if outcome == Combat.Outcome.IMMUNE:
+		_pop_text(OUTCOME_WORDS[outcome], OUTCOME_COLORS[outcome], 48)
+	elif OUTCOME_WORDS[outcome] != "" and not told.has(outcome):
+		told.append(outcome)
+		_told[enemy.kind] = told
+		_pop_text(OUTCOME_WORDS[outcome], OUTCOME_COLORS[outcome], 44, 0.45)
+	if _hitter != null and _hitter.peer_id == multiplayer.get_unique_id():
+		CharacterSave.learn(Settings.known, enemy.kind, _hit_shares)
+
+
+## The player whose swing hit this enemy since the last frame (its bit in swing_hits turned on),
+## null when none did.
+func _new_swing() -> SimPlayer:
+	var bit := 1 << enemy.index
+	var found: SimPlayer = null
+	for node in get_tree().get_nodes_in_group(SimPlayer.GROUP):
+		var player := node as SimPlayer
+		var id := player.get_instance_id()
+		var on := (player.swing_hits & bit) != 0
+		if on and not _swing_seen.get(id, false) and found == null:
+			found = player
+		_swing_seen[id] = on
+	return found
+
+
+## Who dealt the hit and its types: the swing's attack with its main hand, else the spent bolt
+## nearest to the body with its shooter's crossbow; unknown when neither is found.
+func _find_hit(swing: SimPlayer) -> void:
+	_hitter = swing
+	_hit_shares = {}
+	if swing != null:
+		var def := Combat.player_attack(swing.attack)
+		_hit_shares = Loadout.shares(def.shares(), swing.main_hand)
+		return
+	var nearest := enemy.radius + 1.0
+	var center := enemy.center()
+	for node in get_tree().get_nodes_in_group(SimPlayer.GROUP):
+		var player := node as SimPlayer
+		for i in player.bolt_life.size():
+			var gap := player.bolt_pos[i].distance_to(center)
+			if player.bolt_life[i] <= 0 and gap < nearest:
+				nearest = gap
+				_hitter = player
+	if _hitter != null:
+		_hit_shares = Loadout.shares(SimPlayer.BOLT_SHARES, _hitter.ranged)
+
+
+## The Combat.Outcome of the last hit found on this kind; NORMAL when its types are unknown.
+func _outcome() -> Combat.Outcome:
+	if _hit_shares.is_empty():
+		return Combat.Outcome.NORMAL
+	return Combat.outcome(Loadout.damage_dealt(_hit_shares, enemy.kind))
+
+
+func _pop_text(text: String, color: Color, size := 64, rise := 0.0) -> void:
 	var label := Label3D.new()
 	label.text = text
 	label.modulate = color
@@ -674,7 +779,7 @@ func _pop_text(text: String, color: Color, size := 64) -> void:
 	label.font_size = size
 	label.pixel_size = 0.006
 	label.outline_size = 14
-	label.position = Vector3(randf_range(-0.3, 0.3), enemy.height + 0.2, 0)
+	label.position = Vector3(randf_range(-0.3, 0.3), enemy.height + 0.2 + rise, 0)
 	add_child(label)
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label, "position:y", label.position.y + 0.9, 0.8)

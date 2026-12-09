@@ -1,6 +1,6 @@
 # M46 Damage types and weaknesses
 
-Status: In progress (task 1 built 2026-12-09).
+Status: In progress (tasks 1 and 2 built 2026-12-09).
 
 ## Goal
 
@@ -57,6 +57,8 @@ Files:
 Tests: `tests/save_test.gd` (old character files load, `known` round trips), a view test that an outcome maps to its color.
 
 Done when: checks green; screenshots of a weak, a resisted and an immune hit (`--debug-bag` gives the runed sword).
+
+Built 2026-12-09: `EnemyView` finds the hit's types itself: `_new_swing` (a player's `swing_hits` bit for the enemy that turned on since the last frame: its attack's `shares()` with its `main_hand`), else `_find_hit` takes the spent bolt nearest to the body (`SimPlayer.BOLT_SHARES` or its shooter's crossbow). `number_color(outcome, riposte)` and `OUTCOME_COLORS` (riposte stays gold), `OUTCOME_WORDS` ("immune" replaces the number every time; "weak"/"resists" once per kind per session, static `_told`), `TYPE_SOUNDS` (a layer for each type with at least a quarter of the hit; slash is the old blade `hit` on heavy hits only, pierce none since bolts play `bolt_hit`). `Hud.worn_resist` (set from `Loadout.worn_resist` of the client's inventory in `GameClient._show_inventory`) tints the own damage number toward parchment when the nearest striking or shooting enemy's attack has a resisted type. `ItemTooltip.type_rows` (types for weapons and crossbows, defaults slash and pierce; "Resists <type>" rows). Known weaknesses: `Settings.known` (like `junk`), `CharacterSave` version 2 with `known`, `known_of` (cleans), `learn(known, kind, shares)` (types whose resist is not 1), version 1 files load with none; `InventoryPanel.known_text` under the bag. Sounds `hit_blunt` (Kenney `impactMining_000`), `hit_fire`, `hit_frost`, `hit_poison`, `hit_spirit` (synthesized). Screenshots: `--debug-resist=TYPE:MULT` sets the training dummies' resist table in that process only, so a shooting bot shows each outcome (`--bot --bot-plan=shoot --duration=110 --seed=1234 --spawn=2497,1004,1800 --look=42,-4 --debug-resist=pierce:1.5 --delay=40 --frames=60`); the server deals the real damage, so the client's own prediction is corrected. Open: an immune bolt deals nothing and leaves no new swing bit, so it pops no "immune" (no kind is immune yet).
 
 ### 3. Balance and close (Sonnet)
 

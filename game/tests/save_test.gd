@@ -250,3 +250,30 @@ func test_hostile_character_is_clamped() -> void:
 	assert_array(CharacterSave.junk_of(["bone", "nope", 5, "bone"])).is_equal([&"bone"])
 	assert_str(CharacterSave.clean_id("ab c/../d")).is_equal("abcd")
 	assert_int(CharacterSave.clean_id("x".repeat(500)).length()).is_equal(64)
+
+
+## M46: the character file keeps the known weaknesses (version 2), and a version 1 file without
+## them still loads.
+func test_known_weaknesses_round_trip_and_old_files_load() -> void:
+	var character_name := "test_m46_known"
+	var path := CharacterSave.path(character_name)
+	var old := {"version": 1, "id": "abc", "name": character_name, "inventory": {}, "junk": []}
+	assert_bool(SaveFile.write(path, old)).is_true()
+	var read := CharacterSave.read(character_name)
+	assert_str(read["id"]).is_equal("abc")
+	assert_dict(read["known"]).is_empty()
+	var known := {}
+	var blunt: Dictionary[int, float] = {Combat.DamageType.BLUNT: 1.0}
+	var slash: Dictionary[int, float] = {Combat.DamageType.SLASH: 1.0}
+	var swordsman := Combat.enemy_kind(&"swordsman")
+	assert_bool(CharacterSave.learn(known, swordsman, blunt)).is_true()
+	assert_bool(CharacterSave.learn(known, swordsman, blunt)).is_false()
+	# Slash is plain on the dead: nothing to learn.
+	assert_bool(CharacterSave.learn(known, swordsman, slash)).is_false()
+	CharacterSave.write("abc", character_name, Inventory.new(), [], known)
+	read = CharacterSave.read(character_name)
+	assert_dict(read["known"]).is_equal({"swordsman": ["blunt"]})
+	DirAccess.remove_absolute(path)
+	var hostile := {"swordsman": ["blunt", "blunt", "nope", 3], "nobody": ["fire"], "archer": 5}
+	assert_dict(CharacterSave.known_of(hostile)).is_equal({"swordsman": ["blunt"]})
+	assert_dict(CharacterSave.known_of("garbage")).is_empty()

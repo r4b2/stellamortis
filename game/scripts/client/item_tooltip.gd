@@ -99,5 +99,29 @@ static func rows(def: ItemDef, worn: ItemDef) -> Array[Dictionary]:
 		if worn != null and absf(delta) > 0.001:
 			diff = ("%+.2f" if stat[0] == "Damage" else "%+.0f") % delta
 		result.append({"name": stat[0], "value": stat[3] % stat[1], "diff": diff, "better": better})
+	result.append_array(type_rows(def))
 	result.append({"name": "Weight", "value": "%.1f" % def.weight, "diff": "", "better": false})
+	return result
+
+
+## M46: a weapon's damage types ("Types  slash 70% · spirit 30%"; without its own, what its
+## attacks deal: slash for blades, pierce for crossbows) and a "Resists <type>" row per worn
+## resistance. Never compared.
+static func type_rows(def: ItemDef) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var shares := def.damage_types
+	if shares.is_empty() and def.kind == ItemDef.Kind.WEAPON:
+		shares = {Combat.DamageType.SLASH: 1.0}
+	elif shares.is_empty() and def.kind == ItemDef.Kind.RANGED:
+		shares = SimPlayer.BOLT_SHARES
+	if not shares.is_empty():
+		var parts: Array[String] = []
+		for type: int in shares:
+			parts.append("%s %d%%" % [Combat.TYPE_NAMES[type], roundi(shares[type] * 100.0)])
+		result.append({"name": "Types", "value": " · ".join(parts), "diff": "", "better": false})
+	for type: int in def.resist:
+		var row_name := "Resists %s" % Combat.TYPE_NAMES[type]
+		result.append(
+			{"name": row_name, "value": "%.0f" % def.resist[type], "diff": "", "better": false}
+		)
 	return result

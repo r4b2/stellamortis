@@ -31,6 +31,9 @@ static var shake := 1.0
 ## Items the player starred as junk (InventoryPanel): they sort last. Kept in the character file
 ## (CharacterSave), loaded when a game starts; not in settings.cfg.
 static var junk: Array[StringName] = []
+## Enemy weaknesses the player has seen (CharacterSave.known_of form), learned from the own hits
+## in EnemyView; kept in the character file like `junk`.
+static var known := {}
 ## 16 random hex characters made on the first run ([player] id): the ID the server and graves
 ## know this installation by, until a character file brings its own.
 static var player_id := ""

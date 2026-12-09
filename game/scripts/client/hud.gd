@@ -28,6 +28,9 @@ var hotbar: Hotbar
 var weapon_bar: WeaponBar
 var minimap: Minimap
 var compass: Compass
+## Flat damage off per type from the own worn gear (Loadout.worn_resist of the client's copy):
+## hits of those types pop tinted.
+var worn_resist: Dictionary[int, float] = {}
 var _health: ProgressBar
 var _stamina: ProgressBar
 var _dead: Label
@@ -229,9 +232,10 @@ func _show_damage() -> void:
 	var label := Label.new()
 	label.text = "-%d" % roundi(lost)
 	label.add_theme_font_size_override("font_size", 18 if blocked else 26)
-	label.add_theme_color_override(
-		"font_color", Color(0.6, 0.62, 0.64) if blocked else HEALTH.lightened(0.25)
-	)
+	var color := Color(0.6, 0.62, 0.64) if blocked else HEALTH.lightened(0.25)
+	if _resisted():
+		color = color.lerp(Menus.PARCHMENT, 0.6)
+	label.add_theme_color_override("font_color", color)
 	var bar := _health.get_global_rect()
 	label.position = Vector2(bar.end.x + 12.0 + randf_range(0.0, 16.0), bar.position.y - 14.0)
 	_health.get_parent().get_parent().add_child(label)
@@ -239,6 +243,31 @@ func _show_damage() -> void:
 	tween.tween_property(label, "position:y", label.position.y - 36.0, 0.9)
 	tween.tween_property(label, "modulate:a", 0.0, 0.6).set_delay(0.4)
 	tween.chain().tween_callback(label.queue_free)
+
+
+## Whether the own gear's type resistance took part of the hit just taken: the attack of the
+## nearest enemy striking (else the nearest shooter's bolt) has a type the gear resists. A view
+## guess; the server dealt the numbers.
+func _resisted() -> bool:
+	if worn_resist.is_empty():
+		return false
+	var def: AttackDef = null
+	var nearest := INF
+	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy.action == Enemy.Action.HIDDEN:
+			continue
+		var gap := enemy.global_position.distance_to(player.global_position)
+		var striking := enemy.striking()
+		if gap < nearest and (striking or enemy.bolt_slots() > 0):
+			nearest = gap
+			def = enemy.attack_def() if striking else enemy.shot_def()
+	if def == null:
+		return false
+	for type: int in def.shares():
+		if worn_resist.get(type, 0.0) > 0.0:
+			return true
+	return false
 
 
 func _show_encounter() -> void:
