@@ -140,6 +140,29 @@ static var _data: Tuning
 ## Share of max health under which a last stand attribute (Stats.last_stand) adds its damage.
 @export var last_stand_health := 0.3
 
+@export_group("Status")
+## M50 (Status): meters run from 0 to Status.FULL; points decay per tick while no effect runs.
+@export var status_decay := 1
+## Seconds between the ticks of damage over time (burn, poison).
+@export var status_period := 0.5
+## Bleed: a burst of this share of max health at the trigger, never more than bleed_cap; it shows
+## (views, bots) for bleed_time seconds.
+@export var bleed_share := 0.3
+@export var bleed_cap := 150.0
+@export var bleed_time := 1.0
+## Burn: burn_damage every status_period for burn_time seconds.
+@export var burn_time := 6.0
+@export var burn_damage := 3.0
+## Frostbite: for frost_time seconds, walking and stamina regain scale by frost_move and
+## frost_regen, damage taken by frost_taken.
+@export var frost_time := 8.0
+@export var frost_move := 0.65
+@export var frost_regen := 0.5
+@export var frost_taken := 1.2
+## Poison: poison_damage every status_period for poison_time seconds.
+@export var poison_time := 30.0
+@export var poison_damage := 1.0
+
 
 static func data() -> Tuning:
 	if _data == null:

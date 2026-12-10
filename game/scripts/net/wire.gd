@@ -114,6 +114,8 @@ static func _fill() -> void:
 		"bolt_damage": PackedFloats.new(),
 		"bolt_hits": PackedMasks.new(),
 		"bolt_pierce": PackedCounters.new(),
+		"status_meter": Statuses.new(),
+		"status_left": Statuses.new(),
 		# Packed groups (pack/unpack).
 		"net_motion": Bytes.new(),
 		"net_combat": Bytes.new(),
@@ -214,4 +216,31 @@ class PackedFloats:
 		items.resize(buffer.get_u8())
 		for i in items.size():
 			items[i] = buffer.get_float()
+		return items
+
+
+## Status.COUNT ints (M50: meters, ticks left): a byte with a bit per non-zero entry, then those
+## entries as varuints. A body without statuses costs one byte.
+class Statuses:
+	extends NetworkSchemaSerializer
+
+	var _value := NetworkSchemas.varuint()
+
+	func encode(value: Variant, buffer: StreamPeerBuffer) -> void:
+		var items := value as PackedInt32Array
+		var mask := 0
+		for i in Status.COUNT:
+			if items[i] != 0:
+				mask |= 1 << i
+		buffer.put_u8(mask)
+		for i in Status.COUNT:
+			if items[i] != 0:
+				_value.encode(maxi(0, items[i]), buffer)
+
+	func decode(buffer: StreamPeerBuffer) -> Variant:
+		var items := Status.fresh()
+		var mask := buffer.get_u8()
+		for i in Status.COUNT:
+			if mask & (1 << i):
+				items[i] = _value.decode(buffer)
 		return items

@@ -85,6 +85,8 @@ const STATE := [
 	"skill_cooldown",
 	"bolt_hits",
 	"bolt_pierce",
+	"status_meter",
+	"status_left",
 ]
 const MOTION := ["up", "ref_forward", "facing", "grounded", "crouched", "action_dir"]
 const COMBAT := [
@@ -111,6 +113,8 @@ const COMBAT := [
 	"roll_burden",
 	"guard_left",
 	"skill_cooldown",
+	"status_meter",
+	"status_left",
 ]
 ## A player bolt's types when the crossbow has none of its own.
 const BOLT_SHARES: Dictionary[int, float] = {Combat.DamageType.PIERCE: 1.0}
@@ -176,6 +180,9 @@ var bolt_pierce := PackedInt32Array()
 var guard_left := 0
 ## Ticks until the weapon skill can be used again.
 var skill_cooldown := 0
+## Status buildup and the ticks each effect still runs (Status, M50).
+var status_meter := Status.fresh()
+var status_left := Status.fresh()
 ## Item indices (Items.IDS) of the worn main hand, off hand and crossbow, the armor total and
 ## the burden (Loadout). The starting kit until the server says otherwise.
 var main_hand := 0
@@ -301,6 +308,7 @@ func step(
 	if wish.length_squared() > 1.0:
 		wish = wish.normalized()
 	_count_down(t)
+	Status.tick_player(self, t)
 	_buffer(pressed, t)
 	if action == Action.NONE and wanted_weapon >= 0 and wanted_weapon != weapon:
 		weapon = wanted_weapon as Weapon
@@ -325,7 +333,10 @@ func step(
 			if sprinting:
 				_spend(t.sprint_stamina * delta, t)
 			horizontal_target = (
-				wish * Sneak.speed(self, t, sprinting) * move_scale_of(t, burden) * stats.move
+				wish
+				* Sneak.speed(self, t, sprinting)
+				* move_scale_of(t, burden)
+				* Status.walk_scale(self, t)
 			)
 		Action.DRAW, Action.SHOOT:
 			horizontal_target = wish * t.aim_speed
@@ -353,7 +364,7 @@ func step(
 			var walk_on := wish.length_squared() > 0.01
 			var roll_speed := roll_speed_of(t, roll_burden)
 			var after := (
-				wish * t.walk_speed * move_scale_of(t, burden) * stats.move
+				wish * t.walk_speed * move_scale_of(t, burden) * Status.walk_scale(self, t)
 				if walk_on
 				else action_dir * roll_speed * ROLL_END
 			)
@@ -527,6 +538,7 @@ func _count_down(t: Tuning) -> void:
 		stamina_wait -= 1
 	elif (action != Action.BLOCK and action != Action.CHARGE) or stamina <= 0.0:
 		var regen := t.stamina_regen * _scale(t.regen_scale, burden) * stats.regen
+		regen *= Status.regen_scale(status_left, t)
 		stamina = minf(t.max_stamina, stamina + regen / Combat.TICKRATE)
 
 
@@ -771,12 +783,13 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 	if in_stance():
 		push = 0.0
 	# Order (M46): type, then armor, then the block.
-	var parts := Loadout.split(def.damage, def.shares())
+	var parts := Loadout.split(def.damage * Status.taken_scale(status_left, t), def.shares())
 	if action == Action.BLOCK:
 		if def.parryable and action_time <= Combat.ticks(weapon_type().parry_window):
 			enemy.parry()
 			_mutate(enemy)
 			return
+		Status.hit_player(self, def.buildup, 1.0 - block_share())
 		var damage := Loadout.damage_taken(parts, armor, stats.resist)
 		var blocked := damage * block_share()
 		health -= damage - blocked
@@ -791,6 +804,7 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 		else:
 			guard_left = Combat.ticks(t.counter_window)
 	else:
+		Status.hit_player(self, def.buildup)
 		health -= Loadout.damage_taken(parts, armor, stats.resist)
 		# M49: a flinch under the armor's poise does not stagger.
 		if not in_stance() and def.flinch >= Loadout.poise(armor, t):
@@ -874,6 +888,7 @@ func _leech(damage: float) -> void:
 func _respawn(t: Tuning) -> void:
 	health = max_health()
 	stamina = t.max_stamina
+	Status.clear(status_meter, status_left)
 	velocity = Vector3.ZERO
 	# The shrine it last rested at (M52), else the arrival ring.
 	var spawn := Shrines.respawn_point(self)

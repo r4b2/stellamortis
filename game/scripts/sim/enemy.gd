@@ -38,11 +38,14 @@ const STATE := [
 	"velocity",
 	"attack",
 	"leap_to",
+	"status_meter",
+	"status_left",
 	"bolt_pos",
 	"bolt_vel",
 	"bolt_life",
 ]
 const BOLTS := ["bolt_pos", "bolt_vel", "bolt_life"]
+const STATUS := ["status_meter", "status_left"]
 ## How close a bolt must pass a body's axis to hit it, on top of the body's radius.
 const BOLT_RADIUS := 0.2
 ## How far ahead (m) a walker looks for a wall to slide around.
@@ -95,6 +98,9 @@ var awareness := Awareness.UNAWARE
 var attack := 0
 ## Where the running leap lands (ZERO: none; chosen when the attack begins).
 var leap_to := Vector3.ZERO
+## Status buildup and the ticks each effect still runs (Status, M50).
+var status_meter := Status.fresh()
+var status_left := Status.fresh()
 var bolt_pos := PackedVector3Array()
 var bolt_vel := PackedVector3Array()
 ## Ticks left in flight, 0 for a free slot.
@@ -168,13 +174,17 @@ func bolt_slots() -> int:
 ## awake slot on every resimulated tick: action, kind, attack and parried as bytes, seven vectors
 ## (the basis' three axes, the origin, up, facing, velocity) as 32 bit floats, health and
 ## max_health, then action_time, quiet_time, flinch_time, well_time, combo and poise_left as
-## varuints, then leap_to (12 bytes) only while a leap runs (bit 1 of the parried byte);
+## varuints, then leap_to (12 bytes) only while a leap runs (bit 1 of the parried byte), then
+## status_meter and status_left (Wire.Statuses) only while one is non-zero (bit 4);
 ## awareness is bits 2 and 3 of that byte.
 ## A field added to STATE must be added here (tests/wire_test.gd fails otherwise).
 func _pack_state() -> PackedByteArray:
 	var at := transform
 	var leaping := leap_to != Vector3.ZERO
-	var flags := (1 if parried else 0) | (2 if leaping else 0) | awareness << 2
+	var statuses := Status.any(status_meter, status_left)
+	var flags := (
+		(1 if parried else 0) | (2 if leaping else 0) | awareness << 2 | (16 if statuses else 0)
+	)
 	var bytes := PackedByteArray([action, kind, attack, flags])
 	var vectors := PackedVector3Array(
 		[at.basis.x, at.basis.y, at.basis.z, at.origin, up, facing, velocity]
@@ -189,6 +199,8 @@ func _pack_state() -> PackedByteArray:
 		bytes.append(rest)
 	if leaping:
 		bytes.append_array(PackedVector3Array([leap_to]).to_byte_array())
+	if statuses:
+		bytes.append_array(Wire.pack(self, STATUS))
 	return bytes
 
 
@@ -228,6 +240,10 @@ func _unpack_state(bytes: PackedByteArray) -> int:
 	if bytes[3] & 2:
 		leap_to = bytes.slice(at, at + 12).to_vector3_array()[0]
 		at += 12
+	if bytes[3] & 16:
+		at += Wire.unpack(self, STATUS, bytes.slice(at))
+	else:
+		Status.clear(status_meter, status_left)
 	return at
 
 
@@ -346,6 +362,7 @@ func take_hit(
 ) -> float:
 	if not alive() or action == Action.RISE:
 		return 0.0
+	amount *= Status.taken_scale(status_left, Tuning.data())
 	if action == Action.STAGGER and parried:
 		amount *= def.riposte
 	if action == Action.BROKEN and critical:
@@ -470,6 +487,7 @@ func reset(start: Action) -> void:
 	combo = 0
 	poise_left = def.poise_max
 	_start_unaware()
+	Status.clear(status_meter, status_left)
 	for i in bolt_life.size():
 		bolt_life[i] = 0
 	_set_action(start)
@@ -492,6 +510,7 @@ func wake(players := 1) -> void:
 	well_time = 0
 	poise_left = def.poise_max
 	_start_unaware()
+	Status.clear(status_meter, status_left)
 	_set_action(Action.RISE)
 	_sync_body()
 
@@ -511,13 +530,17 @@ func _sync_body() -> void:
 
 
 ## Hidden slots do next to nothing; the rest run their kind's behavior.
-func _rollback_tick(delta: float, _tick: int, _is_fresh: bool) -> void:
+func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	if action == Action.HIDDEN:
 		_sync_body()
 		return
+	if EventLog.collect:
+		EventLog.begin(self, tick)
 	action_time += 1
 	quiet_time += 1
 	_regen_poise()
+	if alive() and action != Action.RISE:
+		Status.tick_enemy(self, Tuning.data())
 	match def.behavior:
 		EnemyDef.Behavior.DUMMY:
 			TrainingDummy.tick(self, delta)
@@ -695,6 +718,7 @@ func _around(wish: Vector3, speed: float, delta: float) -> Vector3:
 
 ## Walks along wish (tangent, length up to 1) at speed, under gravity, on its own up.
 func _walk(wish: Vector3, speed: float, delta: float) -> void:
+	speed *= Status.move_scale(status_left, Tuning.data())
 	wish = _around(wish, speed, delta)
 	var gravity := Gravity.sample(global_position)
 	_follow_gravity(gravity, delta)

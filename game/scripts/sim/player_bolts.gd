@@ -103,6 +103,7 @@ static func fly(p: SimPlayer, delta: float, t: Tuning) -> void:
 				t.bolt_flinch,
 				p.bolt_damage[i] * t.bolt_poise
 			)
+			Status.hit_enemy(enemy, Status.buildup(null, p.ranged), damage)
 			SimPlayer._mutate(enemy)
 			p._leech(damage)
 			if EventLog.server:

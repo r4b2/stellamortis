@@ -24,6 +24,7 @@ static func melee(p: SimPlayer, enemy: Enemy, def: AttackDef) -> void:
 	var damage := enemy.take_hit(
 		dealt, p.global_position, def.knockback, def.flinch * stagger, poise, def.criticals
 	)
+	Status.hit_enemy(enemy, Status.buildup(def, p.active_item()), damage)
 	SimPlayer._mutate(enemy)
 	p._leech(damage)
 	if EventLog.server:

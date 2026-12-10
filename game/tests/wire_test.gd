@@ -81,6 +81,9 @@ func test_every_enemy_kind_round_trips_and_fits_a_packet() -> void:
 		enemy.combo = 9
 		enemy.poise_left = 500
 		enemy.max_health = 1350.0
+		for i in Status.COUNT:
+			enemy.status_meter[i] = Status.FULL
+			enemy.status_left[i] = 900
 		_round_trip(enemy, Enemy.STATE)
 		assert_int(_encoded_size(enemy, Enemy.STATE)).is_less(PACKET_LIMIT - 32)
 
@@ -231,3 +234,34 @@ func test_enemy_bolts_travel_only_when_in_flight() -> void:
 	assert_vector(other.bolt_pos[7]).is_equal(Vector3(-4, 1.5, 30))
 	assert_vector(other.bolt_vel[7]).is_equal(Vector3(1, 2, 3))
 	assert_vector(other.bolt_pos[3]).is_equal(Vector3(9, 8, 7))
+
+
+func test_statuses_travel_in_net_combat_and_cost_a_byte_each_when_clear() -> void:
+	var player := auto_free(SimPlayer.new()) as SimPlayer
+	assert_int(_encoded_size(player, ["status_meter", "status_left"])).is_equal(2)
+	player.status_meter[Status.Kind.FROST] = 200
+	player.status_left[Status.Kind.POISON] = 900
+	var other := auto_free(SimPlayer.new()) as SimPlayer
+	other.net_combat = player.net_combat
+	assert_array(other.status_meter).is_equal(player.status_meter)
+	assert_array(other.status_left).is_equal(player.status_left)
+
+
+func test_an_enemy_without_statuses_packs_no_extra_byte() -> void:
+	var slot := auto_free(Enemy.new()) as Enemy
+	slot.kind = Combat.enemy_kind(&"swordsman")
+	var clear := slot._pack_state().size()
+	slot.status_meter[Status.Kind.BLEED] = 120
+	slot.status_left[Status.Kind.BURN] = 170
+	assert_int(slot._pack_state().size()).is_equal(clear + 5)
+	var other := auto_free(Enemy.new()) as Enemy
+	other.net_combat = slot.net_combat
+	assert_array(other.status_meter).is_equal(slot.status_meter)
+	assert_array(other.status_left).is_equal(slot.status_left)
+	slot.status_meter.fill(0)
+	slot.status_left.fill(0)
+	other.net_combat = slot.net_combat
+	assert_bool(Status.any(other.status_meter, other.status_left)).is_false()
+	slot.action = Enemy.Action.HIDDEN
+	slot.status_meter[Status.Kind.BLEED] = 120
+	assert_int(slot.net_combat.size()).is_equal(1)

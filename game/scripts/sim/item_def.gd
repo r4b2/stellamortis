@@ -37,6 +37,10 @@ const RARITY_COLORS: Array[Color] = [
 ## top of `defense` (which is off every type).
 @export var damage_types: Dictionary[int, float] = {}
 @export var resist: Dictionary[int, float] = {}
+## Weapons and crossbows (M50): Status.Kind to buildup points added to each hit (bolts too).
+## Worn gear: Status.Kind to the share of buildup it stops (Stats.status_resist).
+@export var buildup: Dictionary[int, float] = {}
+@export var status_resist: Dictionary[int, float] = {}
 @export var stamina := 0.0
 ## Consumables: health restored.
 @export var heal := 0.0

@@ -47,6 +47,8 @@ enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN }
 @export var sight_arc := 120.0
 @export var hearing := 6.0
 @export var call_radius := 14.0
+## Buildup multiplier per status (Status.Kind, M50): 1.0 when absent, 0 immune.
+@export var status_resist: Dictionary[int, float] = {}
 ## Damage multiplier for hits while staggered by a parry.
 @export var riposte := 2.5
 @export var stagger_time := 1.5

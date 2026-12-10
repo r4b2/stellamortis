@@ -69,6 +69,7 @@ func _same(a: Stats, b: Stats) -> bool:
 		and a.melee_added == b.melee_added
 		and a.ranged_added == b.ranged_added
 		and a.resist == b.resist
+		and a.status_resist == b.status_resist
 		and a.stamina_cost == b.stamina_cost
 		and a.move == b.move
 		and a.health == b.health

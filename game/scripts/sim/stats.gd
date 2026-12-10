@@ -19,6 +19,9 @@ var melee_added: Dictionary[int, float] = {}
 var ranged_added: Dictionary[int, float] = {}
 ## Flat damage off hits of a type (ItemDef.resist and RESIST attributes).
 var resist: Dictionary[int, float] = {}
+## Buildup multiplier per status (Status.Kind, M50): 1 minus the worn ItemDef.status_resist,
+## never under 0; 1.0 when absent.
+var status_resist: Dictionary[int, float] = {}
 ## Multiplier on every stamina spend (never under STAMINA_FLOOR).
 var stamina_cost := 1.0
 ## Multiplier on walking and sprinting.
@@ -48,6 +51,8 @@ static func of(inventory: Inventory) -> Stats:
 			continue
 		for type: int in def.resist:
 			stats.resist[type] = stats.resist.get(type, 0.0) + def.resist[type]
+		for kind: int in def.status_resist:
+			stats.status_resist[kind] = stats.status_resist.get(kind, 1.0) - def.status_resist[kind]
 		var for_melee := cell != Inventory.Cell.RANGED
 		var for_ranged := cell != Inventory.Cell.MAIN
 		var attributes := stack.attributes()
@@ -80,6 +85,8 @@ static func of(inventory: Inventory) -> Stats:
 				AttributeDef.Stat.LAST_STAND:
 					stats.last_stand += value / 100.0
 				# ARMOR goes into the rolled back armor int (Loadout.of).
+	for kind: int in stats.status_resist:
+		stats.status_resist[kind] = maxf(0.0, stats.status_resist[kind])
 	stats.melee_scale = 1.0 + melee_pct / 100.0
 	stats.ranged_scale = 1.0 + ranged_pct / 100.0
 	stats.stamina_cost = maxf(STAMINA_FLOOR, 1.0 - cost_pct / 100.0)
