@@ -2,8 +2,7 @@ class_name PlayerHits
 extends RefCounted
 ## What a player's melee hit does to an enemy (M49 moved it out of SimPlayer._strike): damage by
 ## type and charge, the flinch, the poise drain, the critical on a broken enemy and the backstab
-## on an unaware one. Runs inside
-## the player's own tick, like the rest of SimPlayer.
+## on an unaware one. Runs inside the player's own tick, like the rest of SimPlayer.
 
 
 ## One swing landing on one enemy (the caller checked the area and swing_hits).

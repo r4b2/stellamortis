@@ -12,3 +12,4 @@ notice = 10.0
 rest = 1.2
 heal_after = 4.0
 down_time = 2.0
+call_radius = 0.0

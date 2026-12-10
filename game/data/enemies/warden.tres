@@ -32,3 +32,4 @@ poise_delay = 2.0
 poise_regen = 60.0
 broken_time = 3.0
 critical = 1.5
+call_radius = 0.0

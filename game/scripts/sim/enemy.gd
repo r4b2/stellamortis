@@ -168,9 +168,8 @@ func bolt_slots() -> int:
 ## awake slot on every resimulated tick: action, kind, attack and parried as bytes, seven vectors
 ## (the basis' three axes, the origin, up, facing, velocity) as 32 bit floats, health and
 ## max_health, then action_time, quiet_time, flinch_time, well_time, combo and poise_left as
-## varuints, then
-## leap_to (12 bytes) only while a leap runs (bit 1 of the parried byte); awareness is bits 2
-## and 3 of that byte.
+## varuints, then leap_to (12 bytes) only while a leap runs (bit 1 of the parried byte);
+## awareness is bits 2 and 3 of that byte.
 ## A field added to STATE must be added here (tests/wire_test.gd fails otherwise).
 func _pack_state() -> PackedByteArray:
 	var at := transform
