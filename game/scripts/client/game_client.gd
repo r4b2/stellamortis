@@ -270,7 +270,7 @@ func _ready() -> void:
 	net.pin_removed_received.connect(func(id: int) -> void: _marks.shared.erase(id))
 	_hud.chat_box.bind(net)
 	_hud.chat_box.closed.connect(_grab)
-	_world.shrines.listen(net)
+	_world.listen(net)
 	_shrines_view.world = _world
 	_shrines_view.hud = _hud
 	_shrines_view.map = _map

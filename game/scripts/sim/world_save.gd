@@ -4,7 +4,8 @@ extends RefCounted
 ## keep: the seed, which bosses fell (and paid), the cleared camps with the seconds left, and the
 ## world objects (drops, chests with their opened state, graves) and the shared map pins (M54,
 ## `Party.pins_from`; no version change, an older file has none) and the lit shrines (M52,
-## `Shrines.lit_from`, the same). Everything else is generated
+## `Shrines.lit_from`, the same) and the felled nodes (M58, `"nodes"`: the Scatter.VERSION they
+## were felled under and ResourceNodes.to_list; the same). Everything else is generated
 ## from the seed. Pure data in and out: GameServer decides when to read and write.
 
 ## The file format version (SaveFile keeps a newer file aside). 2 (M51): item instances carry a
@@ -35,7 +36,12 @@ static func write(world_name: String, data: Dictionary) -> bool:
 
 ## The world as a dictionary: `world_seconds` is how long this world has run.
 static func capture(
-	world: World, objects: WorldObjects, world_seconds: float, pins := [], shrines := []
+	world: World,
+	objects: WorldObjects,
+	world_seconds: float,
+	pins := [],
+	shrines := [],
+	felled := {}
 ) -> Dictionary:
 	var bosses := {}
 	for fight in world.encounters:
@@ -57,6 +63,7 @@ static func capture(
 		"objects": objects.to_dict(),
 		"pins": pins,
 		"shrines": shrines,
+		"nodes": {"scatter": Scatter.VERSION, "felled": ResourceNodes.to_list(felled)},
 	}
 
 
@@ -75,6 +82,19 @@ static func restore(data: Dictionary, world: World) -> void:
 			if (saved as Dictionary).get("looted", false) == true:
 				world.spawner.boss_looted[fight.realm.id] = true
 	world.spawner.restore_cleared(data.get("cleared"), NetworkTime.tick)
+
+
+## The felled nodes of a loaded file into Gathering; a file from another Scatter.VERSION (other
+## points under the same indices) or without nodes leaves every node standing.
+static func restore_nodes(data: Dictionary, gathering: Gathering) -> void:
+	var nodes: Variant = data.get("nodes")
+	if not nodes is Dictionary:
+		return
+	var version: Variant = (nodes as Dictionary).get("scatter")
+	if not (version is int or version is float) or int(version) != Scatter.VERSION:
+		print("The world's felled nodes are from another scatter: every node stands again")
+		return
+	gathering.restore((nodes as Dictionary).get("felled"))
 
 
 ## The seconds the world ran, 0 for a bad value.

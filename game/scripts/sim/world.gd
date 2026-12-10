@@ -23,6 +23,8 @@ var chunks: TerrainChunks
 var spawner: Spawner
 ## Lit shrines and where each player rested (M52), on every peer.
 var shrines: Shrines
+## Felled trees and broken rock (M58), on every peer.
+var gathering: Gathering
 var _spawner: MultiplayerSpawner
 var _enemies: Node3D
 
@@ -49,8 +51,17 @@ func _ready() -> void:
 	shrines = Shrines.new()
 	shrines.players = players
 	add_child(shrines)
+	gathering = Gathering.new()
+	gathering.players = players
+	add_child(gathering)
 	_add_dummies()
 	_add_pool()
+
+
+## Client: follows the server's shrine and node messages.
+func listen(net: Net) -> void:
+	shrines.listen(net)
+	gathering.listen(net)
 
 
 ## Builds what is generated from the seed: the terrain collision of every realm, streamed
@@ -66,6 +77,9 @@ func build(new_seed: int, new_name: String) -> void:
 	# One world per process (a server, or a client of one): gates and arrivals read this seed.
 	Layout.set_world_seed(new_seed)
 	chunks = TerrainChunks.new(new_seed, visual)
+	if gathering != null:
+		chunks.felled = gathering.felled
+		gathering.chunks = chunks
 	add_child(chunks)
 	for realm in Layout.realms():
 		chunks.pin_around(Terrain.surface(realm, new_seed, realm.arrival))

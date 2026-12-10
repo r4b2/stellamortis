@@ -36,7 +36,12 @@ enum Kind {
 	SHRINE,
 }
 enum Species { PINE, SPRUCE, BIRCH, OAK, DEAD_TREE }
+
 enum Age { YOUNG, GROWN, OLD }
+
+## M58: the points are gameplay now (felled nodes are saved by their index). Raise this with any
+## change to what `points` returns: a world saved under another version forgets its felled nodes.
+const VERSION := 1
 
 ## Candidate spacing in meters (one jittered candidate per square of this size).
 const SPACING := 5.0

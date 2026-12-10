@@ -46,6 +46,10 @@ var scatter_solids := true
 var own_only := false
 ## Vector4i(realm index, face, x, y) -> StaticBody3D.
 var bodies := {}
+## M58: the same key -> the chunk's Scatter.points (the server's tool hit test reads them), and
+## the felled nodes (Gathering.felled, shared: key -> {index: world second}), whose shapes are off.
+var points := {}
+var felled := {}
 var _jobs := {}
 var _queue: Array[Vector4i] = []
 var _pinned := {}
@@ -65,13 +69,15 @@ class Job:
 	var task := -1
 	var faces: PackedVector3Array
 	var with_solids := true
+	var points: Array[Scatter.Point] = []
 	var solids: Array[ScatterShape.Solid]
 
 	func run() -> void:
 		faces = Terrain.chunk_arrays(realm, world_seed, key.y, key.z, key.w)
 		if with_solids:
 			var chunk := Vector3i(key.y, key.z, key.w)
-			solids = ScatterShape.solids(Scatter.points(realm, world_seed, chunk))
+			points = Scatter.points(realm, world_seed, chunk)
+			solids = ScatterShape.solids(points)
 
 
 func _init(seed_value := 0, for_client := false) -> void:
@@ -225,6 +231,7 @@ func _unload() -> void:
 		if not _keep(key):
 			(bodies[key] as StaticBody3D).queue_free()
 			bodies.erase(key)
+			points.erase(key)
 			chunk_removed.emit(key)
 
 
@@ -262,14 +269,30 @@ func _add_body(key: Vector4i, job: Job) -> void:
 	collider.shape = shape
 	body.add_child(collider)
 	# One body per chunk: the scatter's shapes beside the ground (a body is a compound).
+	var gone: Dictionary = felled.get(key, {})
 	for solid in job.solids:
 		var part := CollisionShape3D.new()
 		part.shape = solid.shape.make(solid.extents())
 		part.transform = solid.transform
+		part.set_meta(&"node", solid.index)
+		part.disabled = gone.has(solid.index)
 		body.add_child(part)
 	add_child(body)
 	bodies[key] = body
+	points[key] = job.points
 	chunk_added.emit(key)
+
+
+## M58: the felled nodes of a chunk changed: their shapes go off, regrown ones come back on. Done
+## on the tick the change is applied, outside rollback (one small correction at most).
+func refell(key: Vector4i) -> void:
+	var body: StaticBody3D = bodies.get(key)
+	if body == null:
+		return
+	var gone: Dictionary = felled.get(key, {})
+	for part in body.get_children():
+		if part.has_meta(&"node"):
+			(part as CollisionShape3D).disabled = gone.has(int(part.get_meta(&"node")))
 
 
 ## Debug builds: a body over a missing chunk falls through the ground (a concave shape has no

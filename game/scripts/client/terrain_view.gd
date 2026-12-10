@@ -84,6 +84,8 @@ var _kit_work: Array = []
 var _kit_arrays: Array = []
 var _kit_next := 0
 var _kit_ready := false
+## M58: felled nodes are left out of the scatter (Gathering, on every peer).
+var _gathering: Gathering
 
 
 class Entry:
@@ -116,6 +118,8 @@ class Job:
 	var density := 1.0
 	## Cover: the scatter points of the chunk and its neighbours.
 	var given: Array[Scatter.Point] = []
+	## Scatter: the felled nodes of the chunk (a copy, Gathering.felled).
+	var skip := {}
 	var task := -1
 	var arrays := []
 	var water := []
@@ -132,7 +136,7 @@ class Job:
 			water = WaterView.arrays(grid, Terrain.CHUNK_CELLS, 1, water_line, realm.radius)
 		if points:
 			found = Scatter.points(realm, world_seed, Vector3i(key.y, key.z, key.w))
-			groups = TerrainView.pack(found, density, TerrainView.VARIANTS)
+			groups = TerrainView.pack(found, density, TerrainView.VARIANTS, skip)
 		if cover:
 			var list := GroundCover.points(
 				realm, world_seed, Vector3i(key.y, key.z, key.w), density, given
@@ -161,6 +165,9 @@ func _ready() -> void:
 	for name_of: String in GroundCover.Kind.keys():
 		_cover_ids.append(name_of.to_lower())
 	_start_kit()
+	_gathering = get_tree().get_first_node_in_group(Gathering.GROUP) as Gathering
+	if _gathering != null:
+		_gathering.changed.connect(_refell)
 	for face in 6:
 		var job := _job(Vector4i(-1, face, 0, 0))
 		job.shell = true
@@ -284,14 +291,17 @@ static func _grid_arrays(
 ## variant, value [buffer, count, center]; the buffer is a Transform3D per instance (12 floats:
 ## three rows of the basis, each followed by the origin's component). The model stands on the
 ## ground along the point's up, turned by its yaw, scaled like its ScatterShape (0.8 + 0.5 size).
-static func pack(things: Array, density: float, max_variants: int) -> Dictionary:
+## M58: indices in `skip` (felled nodes) are left out; variants are counted from every thing, so
+## a felled tree never changes the look of the others.
+static func pack(things: Array, density: float, max_variants: int, skip := {}) -> Dictionary:
 	var counts := {}
 	for thing in things:
 		if thing.rank < density:
 			counts[thing.kind] = int(counts.get(thing.kind, 0)) + 1
 	var lists := {}
-	for thing in things:
-		if thing.rank >= density:
+	for n in things.size():
+		var thing = things[n]
+		if thing.rank >= density or skip.has(n):
 			continue
 		var variants := clampi(int(counts[thing.kind]) / MIN_PER_VARIANT, 1, max_variants)
 		var variant := mini(int(thing.rank / density * variants), variants - 1)
@@ -496,6 +506,8 @@ func _pump() -> void:
 		job.mesh = entry == null
 		job.points = _scatter_wanted.has(key) and (entry == null or not entry.has_points)
 		job.density = _settings[2]
+		if job.points and _gathering != null:
+			job.skip = (_gathering.felled.get(key, {}) as Dictionary).duplicate()
 		if (
 			not job.points
 			and entry != null
@@ -544,9 +556,25 @@ func _finish(job: Job) -> void:
 		entry.points = job.found
 		entry.has_points = true
 		entry.scatter = _make_nodes(job.groups, false, entry.scatter_recs)
+		# A node fell or stood again while the job ran.
+		if _gathering != null and job.skip != _gathering.felled.get(job.key, {}):
+			_refell(job.key, -1, false)
 	if job.cover and _cover_wanted.has(job.key) and job.density == _settings[4]:
 		entry.has_cover = true
 		entry.cover = _make_nodes(job.groups, true, entry.cover_recs)
+
+
+## M58: a node of a chunk fell or stood again: its scatter is packed again from the kept points.
+func _refell(key: Vector4i, _index: int, _fell: bool) -> void:
+	var entry: Entry = _chunks.get(key)
+	if entry == null or not entry.has_points:
+		return
+	if entry.scatter != null:
+		entry.scatter.queue_free()
+	entry.scatter_recs.clear()
+	var skip: Dictionary = _gathering.felled.get(key, {})
+	var groups := pack(entry.points, _settings[2], VARIANTS, skip)
+	entry.scatter = _make_nodes(groups, false, entry.scatter_recs)
 
 
 func _array_mesh(arrays: Array) -> ArrayMesh:

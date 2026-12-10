@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"rock"
+tool = &"pickaxe"
+tier = 1
+health = 3.0
+drops = Dictionary[StringName, int]({&"stone": 2})
+regrow = 1800.0

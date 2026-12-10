@@ -56,6 +56,10 @@ signal resting_received(peer_id: int, on: bool)
 signal travelling_received(key: String)
 signal progress_received(level: int, xp: int, perks: Array)
 signal leveled_received(peer_id: int, level: int)
+signal nodes_received(list: Array)
+signal node_felled_received(key: Vector4i, index: int)
+signal node_regrown_received(key: Vector4i, index: int)
+signal node_hit_received(key: Vector4i, index: int, bounced: bool)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
@@ -64,7 +68,7 @@ enum PerkOp { SPEND, RESPEC }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 51
+const PROTOCOL_VERSION := 52
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads
@@ -346,3 +350,27 @@ static func keep_throttle_open(peer: MultiplayerPeer, id: int) -> void:
 		var link := (peer as ENetMultiplayerPeer).get_peer(id)
 		if link != null:
 			link.throttle_configure(5000, 2, 0)
+
+
+## M58: at join, the felled nodes of the world (ResourceNodes.to_list).
+@rpc("authority", "reliable")
+func nodes(list: Array) -> void:
+	nodes_received.emit(list)
+
+
+## A node fell (chunk key, index in its Scatter.points), to everyone.
+@rpc("authority", "reliable")
+func node_felled(key: Vector4i, index: int) -> void:
+	node_felled_received.emit(key, index)
+
+
+## A felled node stands again, to everyone.
+@rpc("authority", "reliable")
+func node_regrown(key: Vector4i, index: int) -> void:
+	node_regrown_received.emit(key, index)
+
+
+## A tool struck a node (chips and a sound; `bounced`: too weak or the wrong tool).
+@rpc("authority", "unreliable")
+func node_hit(key: Vector4i, index: int, bounced: bool) -> void:
+	node_hit_received.emit(key, index, bounced)

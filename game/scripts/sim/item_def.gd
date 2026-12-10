@@ -61,6 +61,9 @@ const RARITY_COLORS: Array[Color] = [
 ## M57: perks it grants while worn (Perks ids), and the gear set it belongs to (SetDef id).
 @export var perks: Array[StringName] = []
 @export var set_id: StringName = &""
+## M58: a tool's kind (NodeDef.tool: `axe`, `pickaxe`; empty for no tool) and its tier.
+@export var tool: StringName = &""
+@export var tool_tier := 0
 
 
 ## Whether instances of this item roll a rarity and attributes (M51): gear that does not stack,

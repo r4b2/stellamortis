@@ -37,10 +37,12 @@ static func of_kind(kind: int) -> ScatterShape:
 ## along the point's up, turned by its yaw), so shape and model line up.
 static func solids(points: Array[Scatter.Point]) -> Array[Solid]:
 	var found: Array[Solid] = []
-	for point in points:
+	for index in points.size():
+		var point := points[index]
 		if not of_kind(point.kind).solid:
 			continue
 		var solid := Solid.new()
+		solid.index = index
 		solid.shape = of_kind(point.kind)
 		solid.scale_by = 0.8 + 0.5 * point.size
 		var forward := SimPlayer._tangent(Vector3.FORWARD, point.up)
@@ -90,6 +92,8 @@ class Solid:
 	var transform: Transform3D
 	## The size factor of the point (0.8 to 1.3).
 	var scale_by: float
+	## The point's index in its chunk's Scatter.points (M58: a felled node's shape is off).
+	var index := -1
 
 	## The shape's extents for this point (see size).
 	func extents() -> Vector3:

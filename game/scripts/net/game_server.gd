@@ -207,6 +207,11 @@ func start(port: int) -> void:
 	_world.shrines.server = true
 	if not saved.is_empty():
 		_world.shrines.lit = Shrines.lit_from(saved.get("shrines"))
+	_world.gathering.net = net
+	_world.gathering.looting = _looting
+	_world.gathering.server = true
+	WorldSave.restore_nodes(saved, _world.gathering)
+	NetworkRollback.after_process_tick.connect(_world.gathering.after_tick)
 	if debug_marks:
 		_debug_marks()
 	if debug_status >= 0:
@@ -366,7 +371,8 @@ func save_world() -> void:
 		_looting.objects,
 		_looting.world_seconds,
 		_party.pins_to_list(),
-		_world.shrines.lit_to_list()
+		_world.shrines.lit_to_list(),
+		_world.gathering.felled
 	)
 	if not WorldSave.write(world_name, data):
 		push_error("Could not save world %s" % world_name)
@@ -524,6 +530,7 @@ func _on_hello(
 			_world.shrines.lit[debug_site.key()] = true
 	var shrine: Variant = CharacterSave.shrines_of(character.get("shrines")).get(str(world_seed))
 	_world.shrines.join(id, shrine if shrine is String else "")
+	_world.gathering.join(id)
 	var at := Shrines.spawn_of(_world.shrines, id)
 	if not spawn_list.is_empty():
 		at = spawn_list[_spawned % spawn_list.size()]
@@ -690,6 +697,7 @@ func _on_peer_disconnected(id: int) -> void:
 func _remove_player(id: int) -> void:
 	_built.erase(id)
 	_world.shrines.leave(id)
+	_world.gathering.leave(id)
 	_inventories.remove_peer(id)
 	_leveling.remove_peer(id)
 	_character_dirty.erase(id)
