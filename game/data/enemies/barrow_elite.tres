@@ -23,3 +23,4 @@ poise_max = 220
 broken_time = 3.0
 sight = 18.0
 call_radius = 20.0
+xp = 70

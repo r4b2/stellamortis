@@ -12,6 +12,8 @@ signal relayed(peer_id: int, method: StringName, args: Array)
 signal rested_here(key: String)
 ## Client: a player started (true) or broke (false) a rest (ShrinesView poses it).
 signal rest_changed(peer_id: int, on: bool)
+## Server: a player lit a shrine (M57: a discovery pays XP).
+signal lighted(peer_id: int, key: String)
 
 const GROUP := &"shrines"
 ## Seconds a rest takes; moving, acting, dying or a hit breaks it.
@@ -122,6 +124,7 @@ func use(peer_id: int, key: String) -> bool:
 		return false
 	if not is_lit(key):
 		lit[key] = true
+		lighted.emit(peer_id, key)
 		for id: int in _peers:
 			_send(id, &"shrine_lit", [key])
 		_send(peer_id, &"notice", ["Shrine lit"])

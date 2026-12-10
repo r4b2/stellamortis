@@ -44,6 +44,8 @@ static var known := {}
 static var pins := {}
 ## The shrine each world's respawn is at (CharacterSave.shrines_of form), kept like `pins`.
 static var shrines := {}
+## The level, progress XP and tree perks (CharacterSave.progress_of form) the server last said.
+static var progress := {}
 ## 16 random hex characters made on the first run ([player] id): the ID the server and graves
 ## know this installation by, until a character file brings its own.
 static var player_id := ""

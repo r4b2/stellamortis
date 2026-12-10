@@ -14,3 +14,4 @@ stagger_time = 1.4
 attacks = Array[StringName]([&"mob_chop"])
 loot = &"swordsman"
 poise_max = 110
+xp = 20

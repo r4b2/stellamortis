@@ -13,6 +13,8 @@ extends Node
 ## A kill's (or the Warden's) pile: where it fell, the up there, the stacks rolled and the seed
 ## the roll came from (Looting scatters them with it). Server only.
 signal dropped(position: Vector3, up: Vector3, stacks: Array, loot_seed: int)
+## An enemy fell, once (with its loot; M57 pays XP from it). `boss`: a realm's Warden.
+signal killed(enemy: Enemy, boss: bool)
 
 ## Camps of CAMP_MIN to CAMP_MAX around a center, one per CAMP_AREA m2 of ground; lone roamers
 ## one per ROAMER_AREA. A player walking 6 m/s sweeps about 180 m of wake range, so one camp
@@ -623,6 +625,7 @@ func _loot(unit: int, member: int, enemy: Enemy) -> void:
 		return
 	paid[member] = true
 	_looted[unit] = paid
+	killed.emit(enemy, false)
 	var key := "%d:%s:%d:%d" % [world.world_seed, _ids[unit][0], _ids[unit][1], member]
 	_pay(enemy, enemy.def.loot, key)
 
@@ -632,6 +635,7 @@ func _loot_bosses() -> void:
 	for fight in world.encounters:
 		if fight.phase == Encounter.Phase.CLEARED and not boss_looted.has(fight.realm.id):
 			boss_looted[fight.realm.id] = true
+			killed.emit(fight.boss, true)
 			var key := "%d:%s:boss" % [world.world_seed, fight.realm.id]
 			_pay(fight.boss, fight.boss.def.loot, key)
 

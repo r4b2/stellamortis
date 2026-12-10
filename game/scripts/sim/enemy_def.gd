@@ -72,6 +72,8 @@ enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN }
 @export var bolt_slots := 0
 ## The loot table (res://data/loot/<id>.tres) it drops when it dies, empty for nothing.
 @export var loot: StringName = &""
+## XP a kill pays to every nearby player and damager (M57; Levels). 0: none (dummies).
+@export var xp := 0
 ## Seconds it takes to rise when woken.
 @export var rise_time := 3.0
 ## Extra health per player beyond the first, as a share of `health` (bosses).

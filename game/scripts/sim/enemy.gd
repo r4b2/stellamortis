@@ -88,6 +88,9 @@ var parried := false
 var quiet_time := 0
 ## Ticks the current FLINCH lasts.
 var flinch_time := 0
+## Peer ids of the players who damaged it since it woke (M57 XP sharing). Server memory, never
+## read inside rollback; a replayed tick writes the same ids.
+var damagers := {}
 ## Boss: ticks the gravity well still pulls, and attacks started since it rose (picks the next).
 var well_time := 0
 var combo := 0
@@ -482,6 +485,7 @@ func become(new_kind: int, post: Transform3D, start: Action) -> void:
 
 ## Back to where and how it started (encounter reset).
 func reset(start: Action) -> void:
+	damagers.clear()
 	global_transform = home
 	up = home.basis.y
 	facing = -home.basis.z
@@ -517,6 +521,7 @@ func wake(players := 1) -> void:
 	combo = 0
 	well_time = 0
 	poise_left = def.poise_max
+	damagers.clear()
 	_start_unaware()
 	Status.clear(status_meter, status_left)
 	_set_action(Action.RISE)

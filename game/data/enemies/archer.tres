@@ -19,3 +19,4 @@ loot = &"archer"
 poise_max = 80
 sight = 22.0
 sight_arc = 140.0
+xp = 20

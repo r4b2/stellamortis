@@ -11,6 +11,8 @@ extends RefCounted
 ## (Party.pin_of form): a character travels between worlds, a pin means nothing in another one.
 ## `shrines` (M52, no version change): world seed (a string) -> the key of the shrine it last
 ## rested at there (ShrineSite.key), where it respawns; the server checks the shrine is lit.
+## `progress` (M57, no version change: a missing one is level 1): level, progress XP and the
+## tree perks taken (progress_of cleans it, so a hand edit cannot buy perks).
 
 const VERSION := 3
 const FOLDER := "user://characters/"
@@ -34,6 +36,7 @@ static func read(character_name: String) -> Dictionary:
 	data["known"] = known_of(data.get("known"))
 	data["pins"] = pins_of(data.get("pins"))
 	data["shrines"] = shrines_of(data.get("shrines"))
+	data["progress"] = progress_of(data.get("progress"))
 	return data
 
 
@@ -45,7 +48,8 @@ static func make(
 	junk: Array[StringName],
 	known := {},
 	pins := {},
-	shrines := {}
+	shrines := {},
+	progress := {}
 ) -> Dictionary:
 	var saved_pins := {}
 	for world_seed: String in pins:
@@ -59,6 +63,7 @@ static func make(
 		"known": known,
 		"pins": saved_pins,
 		"shrines": shrines,
+		"progress": progress_of(progress),
 	}
 
 
@@ -69,9 +74,10 @@ static func write(
 	junk: Array[StringName],
 	known := {},
 	pins := {},
-	shrines := {}
+	shrines := {},
+	progress := {}
 ) -> bool:
-	var data := make(player_id, character_name, inventory, junk, known, pins, shrines)
+	var data := make(player_id, character_name, inventory, junk, known, pins, shrines, progress)
 	return SaveFile.write(path(character_name), data)
 
 
@@ -104,6 +110,29 @@ static func shrines_of(saved: Variant) -> Dictionary:
 			if world_seed is String and key is String and (key as String).length() <= 64:
 				out[world_seed] = key
 	return out
+
+
+## Level, progress XP and tree perks out of a saved `progress`, whatever it holds: the level in 1
+## to Levels.MAX_LEVEL, the XP in 0 to its need, known tree perks once each, at most one per level
+## after the first (the server derives the points from these, so nothing can be bought).
+static func progress_of(saved: Variant) -> Dictionary:
+	var raw: Dictionary = saved if saved is Dictionary else {}
+	var level := _int(raw.get("level"), 1, Levels.MAX_LEVEL)
+	var xp := _int(raw.get("xp"), 0, Levels.data().need(level))
+	var perks: Array[String] = []
+	var listed: Variant = raw.get("perks")
+	if listed is Array:
+		for id: Variant in listed:
+			var perk := Perks.by_id(StringName(id)) if id is String else null
+			if perk != null and perk.tree != &"" and not perks.has(id) and perks.size() < level - 1:
+				perks.append(id)
+	return {"level": level, "xp": xp, "perks": perks}
+
+
+static func _int(value: Variant, low: int, high: int) -> int:
+	if not (value is int or value is float) or not is_finite(float(value)):
+		return low
+	return clampi(int(clampf(float(value), low, high)), low, high)
 
 
 ## The known items out of a saved junk list, whatever the list holds.

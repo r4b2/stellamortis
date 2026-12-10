@@ -53,6 +53,8 @@ signal shrines_received(lit: Array, rested: String)
 signal rested_received(key: String)
 signal resting_received(peer_id: int, on: bool)
 signal travelling_received(key: String)
+signal progress_received(level: int, xp: int, perks: Array)
+signal leveled_received(peer_id: int, level: int)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
@@ -100,6 +102,18 @@ func server_stats(tps: float, tick_ms: float, tick_avg_ms: float, out_kbps: floa
 @rpc("authority", "reliable")
 func character(data: Dictionary) -> void:
 	character_received.emit(data)
+
+
+## The own level, progress XP and tree perks (M57), at join and after every change (Leveling).
+@rpc("authority", "reliable")
+func progress(level: int, xp: int, perks: Array) -> void:
+	progress_received.emit(level, xp, perks)
+
+
+## A player reached a level (everyone: its view glows).
+@rpc("authority", "reliable")
+func leveled(peer_id: int, level: int) -> void:
+	leveled_received.emit(peer_id, level)
 
 
 ## The world to build, sent on joining before anything else is spawned. The client builds it

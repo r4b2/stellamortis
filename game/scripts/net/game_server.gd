@@ -77,6 +77,7 @@ var _rtc: WebRTCMultiplayerPeer
 
 var _world: World
 var _inventories: Inventories
+var _leveling: Leveling
 var _looting: Looting
 var _graves: Graves
 var _party: Party
@@ -134,9 +135,26 @@ func start(port: int) -> void:
 			_character_dirty[id] = true
 	)
 	add_child(_inventories)
+	_leveling = Leveling.new()
+	_leveling.world = _world
+	_leveling.inventories = _inventories
+	_leveling.changed.connect(
+		func(id: int) -> void:
+			var now := _leveling.progress(id)
+			net.progress.rpc_id(id, now["level"], now["xp"], now["perks"])
+			_character_dirty[id] = true
+	)
+	_leveling.leveled.connect(
+		func(id: int, level: int) -> void:
+			for peer: int in _heard:
+				net.leveled.rpc_id(peer, id, level)
+	)
+	_world.spawner.killed.connect(_leveling.on_kill)
+	add_child(_leveling)
 	_looting = Looting.new()
 	_looting.world = _world
 	_looting.inventories = _inventories
+	_looting.leveling = _leveling
 	if not saved.is_empty():
 		_looting.objects = WorldObjects.from_dict(saved.get("objects"))
 		_looting.world_seconds = WorldSave.seconds_of(saved)
@@ -165,6 +183,7 @@ func start(port: int) -> void:
 	_graves.world = _world
 	_graves.inventories = _inventories
 	_graves.looting = _looting
+	_graves.leveling = _leveling
 	add_child(_graves)
 	_party = Party.new()
 	_party.net = net
@@ -176,6 +195,7 @@ func start(port: int) -> void:
 	add_child(_party)
 	_world.shrines.net = net
 	_world.shrines.inventories = _inventories
+	_world.shrines.lighted.connect(_leveling.on_lit)
 	_world.shrines.server = true
 	if not saved.is_empty():
 		_world.shrines.lit = Shrines.lit_from(saved.get("shrines"))
@@ -363,7 +383,10 @@ func _send_character(id: int) -> void:
 	_character_dirty.erase(id)
 	_character_sent[id] = Time.get_ticks_msec()
 	var data := {
-		"id": _inventories.player_id(id), "name": _names.get(id, ""), "inventory": inv.to_dict()
+		"id": _inventories.player_id(id),
+		"name": _names.get(id, ""),
+		"inventory": inv.to_dict(),
+		"progress": _leveling.progress(id),
 	}
 	net.character.rpc_id(id, data)
 
@@ -516,8 +539,11 @@ func _on_hello(
 		if Combat.weapon_type(Items.index(debug_wield)).two_handed and not ranged:
 			inventory.cells[Inventory.Cell.OFF] = null
 	_inventories.add_peer(id, inventory, CharacterSave.clean_id(player_id))
+	_leveling.add_peer(id, CharacterSave.progress_of(character.get("progress")))
 	_world.spawn_player(id, _names[id], at, clampi(pick, -1, Gear.PLAYER_BODIES.size() - 1))
 	net.inventory_snapshot.rpc_id(id, _inventories.snapshot(id))
+	var progress := _leveling.progress(id)
+	net.progress.rpc_id(id, progress["level"], progress["xp"], progress["perks"])
 	net.objects_snapshot.rpc_id(id, _looting.snapshot())
 	_heard[id] = Time.get_ticks_msec()
 	_party.join(id)
@@ -653,6 +679,7 @@ func _remove_player(id: int) -> void:
 	_built.erase(id)
 	_world.shrines.leave(id)
 	_inventories.remove_peer(id)
+	_leveling.remove_peer(id)
 	_character_dirty.erase(id)
 	_character_sent.erase(id)
 	var player := _world.player(id)

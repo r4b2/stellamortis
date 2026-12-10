@@ -24,3 +24,4 @@ loot = &"shield_bearer"
 poise_max = 160
 sight = 14.0
 hearing = 5.0
+xp = 30

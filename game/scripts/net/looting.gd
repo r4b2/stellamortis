@@ -35,6 +35,8 @@ const GRAVE_LOCK := 600.0
 
 var world: World
 var inventories: Inventories
+## Grave XP goes back through it (M57); tests without it leave graves' XP alone.
+var leveling: Leveling
 var objects := WorldObjects.new()
 ## World seconds the server ran (task 4 saves it); the clock of born and expiry.
 var world_seconds := 0.0
@@ -141,11 +143,30 @@ func open(peer_id: int, id: int) -> bool:
 	return true
 
 
-## A dead player's bag becomes a grave where the body fell; returns its object id.
-func bury(owner: String, contents: Inventory, at: Vector3, up: Vector3) -> int:
-	var id := objects.add(WorldObjects.Kind.GRAVE, contents, ground(at), up, world_seconds, owner)
+## A dead player's bag (and progress XP, M57: flags "xp") becomes a grave where the body fell;
+## returns its object id.
+func bury(owner: String, contents: Inventory, at: Vector3, up: Vector3, xp := 0) -> int:
+	var flags := {"xp": xp} if xp > 0 else {}
+	var id := objects.add(
+		WorldObjects.Kind.GRAVE, contents, ground(at), up, world_seconds, owner, flags
+	)
 	added.emit(id, objects.at(id).to_net())
 	return id
+
+
+## A second death: the XP in the owner's older graves is lost (PLAN §4.8).
+func forget_xp(owner: String) -> void:
+	for id: int in objects.entries:
+		var entry: WorldObjects.Entry = objects.entries[id]
+		if entry.kind == WorldObjects.Kind.GRAVE and entry.owner == owner and _xp(entry) > 0:
+			objects.update(id, {"xp": 0})
+			updated.emit(id, entry.to_net())
+
+
+## The XP in a grave (a hostile world file is clamped).
+static func _xp(entry: WorldObjects.Entry) -> int:
+	var xp: Variant = entry.flags.get("xp", 0)
+	return clampi(int(xp), 0, 100000000) if xp is int or xp is float else 0
 
 
 ## A grave gives its things back to its owner, or to anyone once GRAVE_LOCK has passed; what the
@@ -154,9 +175,16 @@ func _open_grave(peer_id: int, id: int, entry: WorldObjects.Entry, player: SimPl
 	if player.global_position.distance_to(entry.position) > CHEST_REACH:
 		return false
 	var left_locked := entry.born + GRAVE_LOCK - world_seconds
-	if entry.owner != inventories.player_id(peer_id) and left_locked > 0.0:
+	var mine := entry.owner == inventories.player_id(peer_id)
+	if not mine and left_locked > 0.0:
 		notice.emit(peer_id, "Not your grave (%d min)" % ceili(left_locked / 60.0))
 		return false
+	# The XP goes back to its owner only (M57).
+	var xp := _xp(entry)
+	if mine and xp > 0 and leveling != null:
+		leveling.give(peer_id, xp)
+		objects.update(id, {"xp": 0})
+		xp = 0
 	var full := false
 	for cell in Inventory.CELLS:
 		var stack := entry.contents.cells[cell]
@@ -170,11 +198,13 @@ func _open_grave(peer_id: int, id: int, entry: WorldObjects.Entry, player: SimPl
 		else:
 			stack.count = left
 			full = true
-	if not full:
+	if not full and xp == 0:
 		_remove(id, peer_id)
 		return true
-	notice.emit(peer_id, "Bag full")
-	return false
+	updated.emit(id, entry.to_net())
+	if full:
+		notice.emit(peer_id, "Bag full")
+	return not full
 
 
 ## The snapshot a joining client gets.

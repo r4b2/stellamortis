@@ -247,6 +247,12 @@ func _ready() -> void:
 		func(data: Dictionary) -> void: _write_character(Inventory.from_dict(data.get("inventory")))
 	)
 	net.notice_received.connect(func(text: String) -> void: _hud.notice(text))
+	net.progress_received.connect(
+		func(level: int, xp: int, list: Array) -> void:
+			Settings.progress = CharacterSave.progress_of({"level": level, "xp": xp, "perks": list})
+			perks.assign(Settings.progress["perks"])
+			_show_inventory()
+	)
 	net.emoted_received.connect(_on_emoted)
 	net.marked_received.connect(_on_marked)
 	net.pin_added_received.connect(
@@ -343,11 +349,13 @@ func _say_hello() -> void:
 		Settings.known = {}
 		Settings.pins = {}
 		Settings.shrines = {}
+		Settings.progress = {}
 	else:
 		Settings.junk = character["junk"]
 		Settings.known = character["known"]
 		Settings.pins = character["pins"]
 		Settings.shrines = character["shrines"]
+		Settings.progress = character["progress"]
 		if character["id"] != "":
 			Settings.player_id = character["id"]
 	var body := -1 if bot else Settings.body
@@ -363,7 +371,14 @@ func save_character() -> void:
 func _write_character(inv: Inventory) -> void:
 	var shrines := Settings.shrines
 	CharacterSave.write(
-		Settings.player_id, player_name, inv, Settings.junk, Settings.known, Settings.pins, shrines
+		Settings.player_id,
+		player_name,
+		inv,
+		Settings.junk,
+		Settings.known,
+		Settings.pins,
+		shrines,
+		Settings.progress
 	)
 
 
