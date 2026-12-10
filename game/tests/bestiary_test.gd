@@ -212,6 +212,7 @@ func test_berserker_leaps_from_a_distance_and_hacks_up_close() -> void:
 	_enemy.home = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	_player.place(Vector3(0, 0, 7))
 	_enemy.action_time = 100
+	_enemy.awareness = Enemy.Awareness.ALERTED
 	await _run(1)
 	assert_int(_enemy.action).is_equal(Enemy.Action.WINDUP)
 	assert_int(_enemy.attack).is_equal(1)
@@ -219,6 +220,7 @@ func test_berserker_leaps_from_a_distance_and_hacks_up_close() -> void:
 	_enemy.reset(Enemy.Action.IDLE)
 	_player.place(Vector3(0, 0, 1.5))
 	_enemy.action_time = 100
+	_enemy.awareness = Enemy.Awareness.ALERTED
 	await _run(1)
 	assert_int(_enemy.attack).is_equal(0)
 
@@ -235,6 +237,7 @@ func test_elite_combos_and_slams_from_range() -> void:
 	_kind(&"barrow_elite")
 	_player.place(Vector3(0, 0, 2.0))
 	_enemy.action_time = 100
+	_enemy.awareness = Enemy.Awareness.ALERTED
 	await _run(1)
 	assert_int(_enemy.attack).is_equal(0)
 	var cleave := Combat.attack(&"elite_cleave")
@@ -244,6 +247,7 @@ func test_elite_combos_and_slams_from_range() -> void:
 	_enemy.reset(Enemy.Action.IDLE)
 	_player.place(Vector3(0, 0, 4.5))
 	_enemy.action_time = 100
+	_enemy.awareness = Enemy.Awareness.ALERTED
 	await _run(1)
 	assert_int(_enemy.attack).is_equal(2)
 	assert_float(Combat.attack(&"elite_slam").offset).is_greater(0.0)

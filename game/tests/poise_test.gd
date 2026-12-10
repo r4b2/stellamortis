@@ -36,8 +36,9 @@ func _run(ticks: int) -> void:
 		_enemy._rollback_tick(DELTA, 0, true)
 
 
-## Health the player's swing `id` takes off the enemy.
+## Health the player's swing `id` takes off the enemy (health raised: a critical would kill it).
 func _swing(id: StringName) -> float:
+	_enemy.health = 10000.0
 	_player.attack = Combat.player_attack_index(id)
 	var before := _enemy.health
 	PlayerHits.melee(_player, _enemy, Combat.attack(id))
@@ -105,6 +106,9 @@ func test_the_dummies_never_break() -> void:
 	_enemy.take_hit(1.0, Vector3(0, 0, 2), 0.0, 0.0, 100000.0)
 	_enemy._break(100000.0)
 	assert_int(_enemy.action).is_not_equal(Enemy.Action.BROKEN)
+	# Nor are they backstabbed (from behind, unaware).
+	_player.place(Vector3(0, 0, -2))
+	assert_bool(PlayerHits.backstab(_player, _enemy)).is_false()
 
 
 func test_armor_poise_shrugs_off_light_hits() -> void:

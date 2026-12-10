@@ -104,11 +104,13 @@ func test_a_backstab_on_an_unaware_enemy_multiplies_and_breaks_poise() -> void:
 	var heavy := Combat.attack(&"heavy")
 	_player.attack = Combat.player_attack_index(&"heavy")
 	_enemy.awareness = Enemy.Awareness.ALERTED
+	_enemy.health = 10000.0
 	var before := _enemy.health
 	PlayerHits.melee(_player, _enemy, heavy)
 	var plain := before - _enemy.health
 	assert_int(_enemy.action).is_not_equal(Enemy.Action.BROKEN)
 	_enemy.reset(Enemy.Action.IDLE)
+	_enemy.health = 10000.0
 	before = _enemy.health
 	PlayerHits.melee(_player, _enemy, heavy)
 	assert_float(before - _enemy.health).is_equal_approx(plain * Tuning.data().backstab, 0.01)

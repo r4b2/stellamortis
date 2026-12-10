@@ -19,7 +19,7 @@ static func melee(p: SimPlayer, enemy: Enemy, def: AttackDef) -> void:
 	if backstab(p, enemy):
 		var t := Tuning.data()
 		dealt *= type.backstab if type.backstab > 0.0 else t.backstab
-		# Empties the meter: the backstab breaks it (an enemy that never breaks stays standing).
+		# Empties the meter: the backstab breaks it.
 		poise = enemy.poise_left + 1.0
 	var damage := enemy.take_hit(
 		dealt, p.global_position, def.knockback, def.flinch * stagger, poise, def.criticals
@@ -30,10 +30,10 @@ static func melee(p: SimPlayer, enemy: Enemy, def: AttackDef) -> void:
 		EventLog.player_hit(p.peer_id, enemy, Combat.player_attacks()[p.attack], damage)
 
 
-## A backstab (M49): the enemy has not noticed anyone (unaware or only suspicious) and the player
-## stands within Tuning.backstab_arc of its back.
+## A backstab (M49): the enemy can break (not a dummy), has not noticed anyone (unaware or only
+## suspicious) and the player stands within Tuning.backstab_arc of its back.
 static func backstab(p: SimPlayer, enemy: Enemy) -> bool:
-	if enemy.awareness == Enemy.Awareness.ALERTED:
+	if enemy.awareness == Enemy.Awareness.ALERTED or enemy.def.poise_max <= 0:
 		return false
 	var to := SimPlayer._tangent(p.global_position - enemy.global_position, enemy.up)
 	if to == Vector3.ZERO:

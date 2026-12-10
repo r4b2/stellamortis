@@ -224,6 +224,8 @@ func test_a_mob_chasing_a_player_goes_around_a_trunk() -> void:
 	var start := _on_ground(target - way * 4.0)
 	var post := Transform3D(SimPlayer.frame(up, way), start)
 	enemy.become(Combat.enemy_kind(&"swordsman"), post, Enemy.Action.IDLE)
+	# The trunk hides the player from it (M49 senses): this is about the way around.
+	enemy.awareness = Enemy.Awareness.ALERTED
 	var reach := enemy.attack_def().reach + 0.2
 	var near := false
 	for i in 300:
