@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"ranger_light"
+title = "Light Foot"
+text = "Rolls cost 10% less and you move 3% faster."
+tree = &"ranger"
+needs = Array[StringName]([&"ranger_tumble"])
+attributes = Dictionary[StringName, int]({&"roll_cost": 10, &"move_speed": 3})

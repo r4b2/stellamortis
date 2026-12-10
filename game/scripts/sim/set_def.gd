@@ -3,7 +3,7 @@ extends Resource
 ## A gear set (M57): items name it by ItemDef.set_id; wearing `pieces` of them grants its perks.
 ## Files live in res://data/sets/, the id is the file name.
 
-const IDS: Array[StringName] = [&"barrow_king"]
+const IDS: Array[StringName] = [&"barrow_king", &"barrow_guard"]
 
 static var _defs := {}
 

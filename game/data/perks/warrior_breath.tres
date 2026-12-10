@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"warrior_breath"
+title = "Steady Breath"
+text = "Every stamina cost is 5% lower."
+tree = &"warrior"
+attributes = Dictionary[StringName, int]({&"stamina_cost": 5})

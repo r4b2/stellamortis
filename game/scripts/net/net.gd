@@ -23,6 +23,7 @@ signal pin_remove_requested(peer_id: int, id: int)
 signal say_requested(peer_id: int, text: String)
 signal shrine_use_requested(peer_id: int, key: String)
 signal travel_requested(peer_id: int, key: String)
+signal perk_intent_received(peer_id: int, op: int, id: String)
 # Client side.
 signal rejected(reason: String)
 signal ponged(sent_ms: int)
@@ -58,6 +59,8 @@ signal leveled_received(peer_id: int, level: int)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
+## What a client asks of its perks (perk_intent, M57). Append only.
+enum PerkOp { SPEND, RESPEC }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
@@ -108,6 +111,13 @@ func character(data: Dictionary) -> void:
 @rpc("authority", "reliable")
 func progress(level: int, xp: int, perks: Array) -> void:
 	progress_received.emit(level, xp, perks)
+
+
+## A client takes a tree perk (SPEND, id) or gives every point back (RESPEC); the server checks
+## it (Leveling.want) and answers with progress, or a notice.
+@rpc("any_peer", "reliable")
+func perk_intent(op: int, id: String) -> void:
+	perk_intent_received.emit(multiplayer.get_remote_sender_id(), op, id.left(64))
 
 
 ## A player reached a level (everyone: its view glows).

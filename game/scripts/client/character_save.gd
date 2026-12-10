@@ -124,7 +124,10 @@ static func progress_of(saved: Variant) -> Dictionary:
 	if listed is Array:
 		for id: Variant in listed:
 			var perk := Perks.by_id(StringName(id)) if id is String else null
-			if perk != null and perk.tree != &"" and not perks.has(id) and perks.size() < level - 1:
+			if perk == null or perk.tree == &"" or perks.has(id) or perks.size() >= level - 1:
+				continue
+			# Taken in order: a prerequisite comes before the perk that needs it.
+			if perk.needs.all(func(need: StringName) -> bool: return perks.has(String(need))):
 				perks.append(id)
 	return {"level": level, "xp": xp, "perks": perks}
 

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"warrior_edge"
+title = "Keen Edge"
+text = "Melee hits deal 5% more."
+tree = &"warrior"
+attributes = Dictionary[StringName, int]({&"melee_damage": 5})

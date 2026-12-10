@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"warrior_answer"
+title = "Iron Answer"
+text = "A parried foe staggers a second longer, and melee hits deal 5% more."
+tree = &"warrior"
+needs = Array[StringName]([&"warrior_parry", &"warrior_honed"])
+attributes = Dictionary[StringName, int]({&"melee_damage": 5})
+flags = Array[StringName]([&"parry_stagger_long"])

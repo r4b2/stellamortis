@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"warrior_bulwark"
+title = "Bulwark"
+text = "15 more health."
+tree = &"warrior"
+needs = Array[StringName]([&"warrior_hide"])
+attributes = Dictionary[StringName, int]({&"health": 15})

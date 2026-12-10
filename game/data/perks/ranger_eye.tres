@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"ranger_eye"
+title = "Keen Eye"
+text = "Bolts and set two hit 5% harder."
+tree = &"ranger"
+attributes = Dictionary[StringName, int]({&"ranged_damage": 5})

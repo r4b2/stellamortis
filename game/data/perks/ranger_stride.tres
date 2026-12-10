@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"ranger_stride"
+title = "Long Stride"
+text = "Walk and run 4% faster."
+tree = &"ranger"
+attributes = Dictionary[StringName, int]({&"move_speed": 4})

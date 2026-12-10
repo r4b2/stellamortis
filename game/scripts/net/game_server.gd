@@ -150,6 +150,12 @@ func start(port: int) -> void:
 				net.leveled.rpc_id(peer, id, level)
 	)
 	_world.spawner.killed.connect(_leveling.on_kill)
+	_leveling.notice.connect(func(id: int, text: String) -> void: net.notice.rpc_id(id, text))
+	net.perk_intent_received.connect(
+		func(id: int, op: int, perk: String) -> void:
+			if _heard.has(id):
+				_leveling.want(id, op, perk)
+	)
 	add_child(_leveling)
 	_looting = Looting.new()
 	_looting.world = _world

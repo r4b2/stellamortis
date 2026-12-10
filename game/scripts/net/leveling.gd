@@ -10,6 +10,8 @@ extends Node
 signal changed(peer_id: int)
 ## A player reached a new level (GameServer tells everyone: the view glows).
 signal leveled(peer_id: int, level: int)
+## Why a perk intent was refused (GameServer sends it as Net.notice).
+signal notice(peer_id: int, text: String)
 
 var world: World
 var inventories: Inventories
@@ -109,6 +111,63 @@ func on_kill(enemy: Enemy, boss: bool) -> void:
 		var near := player.global_position.distance_to(enemy.global_position) <= radius
 		if player.action != SimPlayer.Action.DEAD and (near or enemy.damagers.has(peer_id)):
 			give(peer_id, amount)
+
+
+## A client's perk intent (Net.perk_intent): SPEND takes a tree perk, RESPEC gives every point
+## back. Everything is checked here.
+func want(peer_id: int, op: int, id: String) -> bool:
+	match op:
+		Net.PerkOp.SPEND:
+			return spend(peer_id, StringName(id))
+		Net.PerkOp.RESPEC:
+			return respec(peer_id)
+	return false
+
+
+## Takes a tree perk: a free point, not taken yet, its prerequisites taken.
+func spend(peer_id: int, id: StringName) -> bool:
+	var perk := Perks.by_id(id)
+	var taken := perks(peer_id)
+	if perk == null or perk.tree == &"" or taken.has(id) or points(peer_id) <= 0:
+		return false
+	for need in perk.needs:
+		if not taken.has(need):
+			notice.emit(peer_id, "Needs %s" % Perks.by_id(need).title)
+			return false
+	taken.append(id)
+	_set_perks(peer_id, taken)
+	return true
+
+
+## Gives every point back, standing by the arrival shrine (ShrineSite index 0 of the first realm),
+## for Levels.respec_share of the level's need from the progress XP.
+func respec(peer_id: int) -> bool:
+	var player := world.player(peer_id)
+	if player == null or player.action == SimPlayer.Action.DEAD or perks(peer_id).is_empty():
+		return false
+	var levels := Levels.data()
+	var shrine := ShrineSite.all(Layout.start_realm(), world.world_seed)[0]
+	if player.global_position.distance_to(shrine.position) > levels.respec_reach:
+		notice.emit(peer_id, "Forget at the arrival's shrine")
+		return false
+	var cost := respec_cost(peer_id)
+	if xp(peer_id) < cost:
+		notice.emit(peer_id, "Forgetting costs %d XP" % cost)
+		return false
+	_xp[peer_id] = xp(peer_id) - cost
+	_set_perks(peer_id, [])
+	return true
+
+
+## The XP a respec costs now.
+func respec_cost(peer_id: int) -> int:
+	return roundi(Levels.data().need(level(peer_id)) * Levels.data().respec_share)
+
+
+func _set_perks(peer_id: int, list: Array[StringName]) -> void:
+	_perks[peer_id] = list
+	inventories.set_perks(peer_id, list)
+	changed.emit(peer_id)
 
 
 ## A shrine was lit for the first time (a discovery): everyone in its realm.

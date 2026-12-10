@@ -235,3 +235,47 @@ func test_grave_xp_survives_the_world_file() -> void:
 		if copy.at(id).kind == WorldObjects.Kind.GRAVE:
 			found = Looting._xp(copy.at(id))
 	assert_int(found).is_equal(25)
+
+
+func test_spend_needs_a_point_and_the_prerequisites() -> void:
+	assert_bool(_leveling.spend(1, &"warrior_edge")).is_false()
+	_leveling.give(1, _levels.need(1) + _levels.need(2))
+	assert_int(_leveling.points(1)).is_equal(2)
+	assert_bool(_leveling.spend(1, &"warrior_honed")).is_false()
+	assert_bool(_leveling.spend(1, &"barrow_king")).is_false()
+	assert_bool(_leveling.spend(1, &"warrior_edge")).is_true()
+	assert_bool(_leveling.spend(1, &"warrior_edge")).is_false()
+	assert_bool(_leveling.spend(1, &"warrior_honed")).is_true()
+	assert_int(_leveling.points(1)).is_equal(0)
+	assert_bool(_leveling.spend(1, &"ranger_eye")).is_false()
+	# The server's stats follow at once.
+	assert_float((_inventories._stats[1] as Stats).melee_scale).is_equal_approx(1.1, 0.0001)
+
+
+func test_respec_at_the_arrival_shrine_for_xp() -> void:
+	_leveling.give(1, _levels.need(1))
+	_leveling.spend(1, &"ranger_eye")
+	var cost := _leveling.respec_cost(1)
+	assert_int(cost).is_greater(0)
+	var shrine := ShrineSite.all(_realm, SEED)[0]
+	# Far from the shrine: refused.
+	_player(1).place(ShrineSite.all(_realm, SEED)[1].position)
+	_leveling.give(1, cost)
+	assert_bool(_leveling.respec(1)).is_false()
+	_world.chunks.ensure_around(shrine.position)
+	_player(1).place(shrine.position)
+	_leveling._xp[1] = cost - 1
+	assert_bool(_leveling.respec(1)).is_false()
+	_leveling._xp[1] = cost + 3
+	assert_bool(_leveling.respec(1)).is_true()
+	assert_int(_leveling.xp(1)).is_equal(3)
+	assert_array(_leveling.perks(1)).is_empty()
+	assert_int(_leveling.points(1)).is_equal(1)
+	assert_int(_leveling.level(1)).is_equal(2)
+
+
+func test_a_saved_perk_needs_its_prerequisite_first() -> void:
+	var out := CharacterSave.progress_of(
+		{"level": 5, "xp": 0, "perks": ["warrior_honed", "warrior_edge", "ranger_eye"]}
+	)
+	assert_array(out["perks"]).is_equal(["warrior_edge", "ranger_eye"])

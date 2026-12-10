@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"barrow_guard"
+title = "Barrow-Guard"
+text = "Mail and greaves of the barrow guards: blows and slashes hurt 3 less."
+attributes = Dictionary[StringName, int]({&"resist_slash": 3, &"resist_blunt": 3})

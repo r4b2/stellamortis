@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"ranger_deadeye"
+title = "Deadeye"
+text = "Every bolt passes one more foe, and hits 5% harder."
+tree = &"ranger"
+needs = Array[StringName]([&"ranger_draw", &"ranger_light"])
+attributes = Dictionary[StringName, int]({&"ranged_damage": 5})
+flags = Array[StringName]([&"bolt_pierce"])
