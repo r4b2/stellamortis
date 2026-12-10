@@ -48,8 +48,9 @@ extends Resource
 ## M50: backs off while burning or bleeding (BotBrain._recovering).
 @export var minds_status := false
 ## M56: walks to a downed ally and holds USE over it while no awake foe is within this many
-## meters (BotBrain._lift).
-@export var lift_safe := 8.0
+## meters (BotBrain._lift): just out of a swordsman's reach, so it lifts between blows in a fight
+## (8 m never held in a camp fight: the suite of 2026-12-10 saw no revive).
+@export var lift_safe := 4.0
 ## Cap on new button presses per second.
 @export var presses_per_second := 4.0
 

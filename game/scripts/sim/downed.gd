@@ -17,6 +17,10 @@ extends RefCounted
 
 ## Debug (--debug-downed): a player always has an ally, so one alone goes down and stays.
 static var debug_alone := false
+## Debug (--debug-fell=SECONDS, play-tests; server only): every that many ticks one player in
+## turn by peer id goes down if it stands with an ally near, inside its own tick, so the revive
+## path runs in a real fight. 0 off.
+static var debug_fell := 0
 
 
 ## DEAD or DOWNED: out of the fight (no target, no statuses, no heals).
@@ -85,6 +89,8 @@ static func struck(p: SimPlayer, enemy: Enemy) -> bool:
 
 ## The reviver's part, after its action machine ran this tick.
 static func revive(p: SimPlayer, buttons: int, wish: Vector3, t: Tuning) -> void:
+	if debug_fell > 0 and _debug_fell(p, t):
+		return
 	var target: SimPlayer = null
 	if (
 		buttons & PlayerControls.Buttons.USE
@@ -126,6 +132,25 @@ static func lift(p: SimPlayer, t: Tuning) -> void:
 	p.revives = mini(p.revives + 1, 255)
 	p.queued = SimPlayer.Queued.NOTHING
 	p._set_action(SimPlayer.Action.NONE)
+
+
+## --debug-fell: true when p went down this tick.
+static func _debug_fell(p: SimPlayer, t: Tuning) -> bool:
+	if not NetworkRollback.is_rollback() or NetworkRollback.tick % debug_fell != 0:
+		return false
+	if fallen(p) or not has_ally(p, t):
+		return false
+	var ids: Array[int] = []
+	for node in p.get_tree().get_nodes_in_group(SimPlayer.GROUP):
+		ids.append((node as SimPlayer).peer_id)
+	ids.sort()
+	if ids[(NetworkRollback.tick / debug_fell) % ids.size()] != p.peer_id:
+		return false
+	p.revive_progress = 0
+	fall(p)
+	if EventLog.server:
+		EventLog.note("downed", {"who": p.peer_id, "attack": "debug", "enemy": -1})
+	return true
 
 
 static func _die(p: SimPlayer, cause: String) -> void:

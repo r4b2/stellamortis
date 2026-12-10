@@ -25,6 +25,8 @@ extends Node
 ##                                  it; =lit lights it (solo passes it on)
 ##     [--debug-downed]             debug: every standing player goes down at once and never
 ##                                  wipes alone (Downed.debug_alone; solo passes it on)
+##     [--debug-fell=SECONDS]       debug (server): every SECONDS one player in turn goes down if
+##                                  an ally stands near (Downed.debug_fell; play-tests)
 ##     [--encounter=boss]           debug: spawn inside the boss site's ring, the Warden rises
 ##                                  (a solo client passes it on)
 ##     [--seed=N] [--world=NAME]    the world's seed (random without) and name (solo and host
@@ -154,6 +156,7 @@ func _ready() -> void:
 			server.debug_shrine = "lit" if _args["debug-shrine"] == "lit" else "dark"
 		server.debug_chat = _args.has("debug-chat")
 		server.debug_status = Status.NAMES.find(StringName(_args.get("debug-status", "")))
+		Downed.debug_fell = Combat.ticks(float(_args.get("debug-fell", "0")))
 		server.lobby_url = _args.get("lobby", "")
 		server.room_file = _args.get("room-file", "")
 		add_child(server)
