@@ -205,6 +205,21 @@ def crack(seed: int) -> list[float]:
     return out
 
 
+def anvil(seed: int) -> list[float]:
+    """A hammer on the anvil: a hard strike and a long inharmonic ring (M59 upgrade)."""
+    rng = random.Random(seed)
+    band = Filter()
+    out = []
+    length = 1.1
+    partials = [(620.0, 1.0, 5.0), (1712.0, 0.5, 8.0), (3150.0, 0.25, 14.0)]
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        _, _, h = band.step(rng.uniform(-1, 1), 3000, 1.0)
+        ring = sum(g * math.sin(2 * math.pi * f * t) * math.exp(-t * d) for f, g, d in partials)
+        out.append((0.9 * h * math.exp(-t * 70) + 0.45 * ring) * envelope(t, length, 0.001, 0.3))
+    return out
+
+
 def wind(seed: int, length: float, cutoff: float, gusts: float) -> list[float]:
     """Loopable wind: low passed noise with slow gusts (whole cycles over the loop)."""
     rng = random.Random(seed)
@@ -473,6 +488,9 @@ def main() -> None:
     write("crack", crack(230))
     write("shatter", shatter(220))
     write("flame", flame(230))
+    write("upgrade", anvil(240))
+    write("socket", chime(241, [523.3, 784.0], 0.9))
+    write("salvage", crack(242))
 
 
 if __name__ == "__main__":

@@ -24,6 +24,8 @@ const IDS: Array[StringName] = [
 	&"helm_scrap",
 	&"chest_scrap",
 	&"legs_scrap",
+	&"rune_stone",
+	&"rune_fire",
 ]
 
 static var _defs := {}

@@ -65,7 +65,7 @@ func show_item(
 ) -> void:
 	var def := Items.by_id(stack.id)
 	var color := ItemDef.RARITY_COLORS[stack.rarity].to_html(false)
-	var text := "[b][color=#%s]%s[/color][/b]\n" % [color, def.title]
+	var text := "[b][color=#%s]%s[/color][/b]\n" % [color, StationPanel.item_name(stack)]
 	text += "[color=#9a927f]%s %s" % [RARITIES[stack.rarity], KINDS[def.kind]]
 	if def.slot != ItemDef.Slot.NONE:
 		text += " · %s" % SLOTS[def.slot]
@@ -75,6 +75,7 @@ func show_item(
 	# Attributes go between the stats and the weight, which stays last.
 	var weight: Dictionary = all.pop_back()
 	all.append_array(attribute_rows(stack, worn if compare else null))
+	all.append_array(socket_rows(stack))
 	all.append(weight)
 	for row in all:
 		var line := ("%s  %s" % [row["name"], row["value"]]).strip_edges()
@@ -187,6 +188,32 @@ static func attribute_rows(stack: Inventory.Stack, worn: Inventory.Stack) -> Arr
 				}
 			)
 		)
+	return result
+
+
+## M59: the sockets of an instance ("Sockets  Kaun Rune, empty"), what a rune does in each kind
+## of item, and an upgradable item's level out of the most. The runes' attributes are already
+## in attribute_rows (Stack.attributes).
+static func socket_rows(stack: Inventory.Stack) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var def := Items.by_id(stack.id)
+	if Upgrades.upgradable(def):
+		var level := "%d/%d" % [stack.level, Tuning.data().upgrade_max]
+		result.append({"name": "Level", "value": level, "diff": "", "better": false})
+	if Upgrades.is_rune(def):
+		var sides := [["In weapons", def.rune_weapon], ["In armor", def.rune_armor]]
+		for side: Array in sides:
+			var parts: Array[String] = []
+			for id: StringName in side[1]:
+				parts.append(Attributes.by_id(id).title % side[1][id])
+			result.append({"name": side[0], "value": ", ".join(parts), "diff": "", "better": false})
+	if stack.sockets == 0:
+		return result
+	var names: Array[String] = []
+	for socket in stack.sockets:
+		var set_rune := socket < stack.runes.size()
+		names.append(Items.by_id(stack.runes[socket]).title if set_rune else "empty")
+	result.append({"name": "Sockets", "value": ", ".join(names), "diff": "", "better": false})
 	return result
 
 

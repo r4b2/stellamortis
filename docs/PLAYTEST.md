@@ -507,3 +507,13 @@ Start with `--debug-belt` (a frost flask, a fire pot and a poison jar on hotbar 
 - [ ] Task 2 (trinkets): Wind Charm (+25 stamina), Quick-Draught Charm (drinks 40% faster: does the drink pose keep up?), Riposte Ring (+50% on a parried foe), Ring of the Second Wind (at zero health you stand up once with 30% instead of going down; a rest or a respawn gives it back). Which is worth a slot?
 - [ ] Task 3 (look and sound): the overhand throw pose, the pot spinning in flight, the shatter, the flames on the ground for a burn's length after a fire pot. Is anything too bright or too quiet?
 - [ ] Task 3 (bots): bot friends with pots throw one at two or more enemies close together and cure a running status when they carry the cure.
+
+## M59 Upgrades and runes
+
+Start with `--debug-smith` (20 iron scrap, 10 wood, a Kaun and a Thurs rune in the bag, two sockets on the sword) to try it at once; `--debug-loot` for rolled gear.
+
+- [ ] Task 1 (upgrade): E at the smithy lists the gear that can be raised with its level and the next level's cost. Upgrade takes the materials and the name shows "+1". The sword's hits grow 6% a level (watch the numbers on a dummy), a chest piece adds a fifth of its defense in armor per level, a shield blocks 2% more. Is a level worth its cost, and does +2 before the Warden (+4 after) feel like the right cap?
+- [ ] Task 1 (runes): E at the workbench lists the gear with sockets: Set puts a rune in a free socket for free, Remove destroys it ("crumbles") unless a Rune Chisel is in the bag ("comes out whole"). A Kaun rune in a sword adds fire damage (fire numbers on hits), in armor fire resistance. Is a rune worth a socket, and is losing it on removal too harsh?
+- [ ] Task 1 (sockets): loot and crafted gear roll 0 to 2 sockets by rarity (commons at most one, epics one or two, legendaries two). Do sockets come often enough to matter?
+- [ ] Task 2 (salvage and reforge): Salvage at the smithy breaks a bag item into half its materials and the upgrades spent on it, plus rune dust per rune. After the Warden falls Reforge rerolls one attribute for 3 rune dust and 2 iron scrap. Is dust easy enough to come by (the dead drop it, barrow elites more), and are the two dust recipes (Thurs rune from dust and stone, Kaun rune from dust and ember) worth it?
+- [ ] Task 2 (look and sound): the panels' rows (item name in its rarity color, cost against the bag, buttons greyed when it cannot be done), the anvil ring on an upgrade, the click and chime on a rune, the crack on a salvage; the tooltip shows the level, the sockets and what a rune does in weapons and in armor. Is anything hard to read or too loud?
