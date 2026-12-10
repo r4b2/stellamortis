@@ -97,6 +97,7 @@ static func _fill() -> void:
 		"phase": u8,
 		"awareness": u8,
 		"crouched": NetworkSchemas.bool8(),
+		"second_wind": NetworkSchemas.bool8(),
 		"combo": counter,
 		"action_time": counter,
 		"action_length": counter,

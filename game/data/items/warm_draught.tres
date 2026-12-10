@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"warm_draught"
+title = "Warm Draught"
+kind = 7
+slot = 0
+stack = 10
+rarity = 0
+weight = 0.2
+heal = 10.0
+cures = Array[int]([2])

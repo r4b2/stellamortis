@@ -171,7 +171,7 @@ static func _hurt_player(p: SimPlayer, damage: float) -> bool:
 	if p.health > 0.0 or Downed.fallen(p):
 		return false
 	Downed.fall(p)
-	return true
+	return Downed.fallen(p)
 
 
 static func _hurt_enemy(e: Enemy, damage: float) -> bool:

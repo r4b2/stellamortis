@@ -22,6 +22,8 @@ static func shoot(p: SimPlayer, yaw: float, pitch: float, t: Tuning) -> void:
 	var muzzle := muzzle(p)
 	launch(p, slot, muzzle, (Combat.aim_target(p, yaw, pitch) - muzzle).normalized() * speed, t)
 	p.bolt_damage[slot] = damage
+	# M53: the worn ammunition rides with the bolt (fly reads its types, buildup and flinch).
+	p.bolt_item[slot] = p.stats.ammo
 	p._spend(lerpf(t.bolt_stamina_min, t.bolt_stamina_max, p.charge) * type.shot_stamina, t)
 
 
@@ -79,6 +81,36 @@ static func launch(p: SimPlayer, slot: int, at: Vector3, velocity: Vector3, t: T
 	p.bolt_pierce[slot] = 1 if p.stats.has(&"bolt_pierce") else 0
 
 
+## Bolt slot i reaching an enemy: the crossbow's types (synced in GEAR), or the ammunition's
+## (M53, bolt_item) with its damage scale, buildup and flinch on top. Returns the damage dealt.
+static func _hit(p: SimPlayer, i: int, enemy: Enemy, from: Vector3, t: Tuning) -> float:
+	var ammo := Items.def(p.bolt_item[i])
+	var shares := Loadout.shares(SimPlayer.BOLT_SHARES, p.ranged)
+	var buildup := Status.buildup(null, p.ranged)
+	var amount := p.bolt_damage[i]
+	var flinch := t.bolt_flinch
+	if ammo != null:
+		shares = Loadout.shares(shares, p.bolt_item[i])
+		amount *= ammo.damage
+		flinch += ammo.flinch
+		for kind: int in ammo.buildup:
+			buildup[kind] = buildup.get(kind, 0.0) + ammo.buildup[kind]
+	var parts := Loadout.split(amount, shares)
+	var damage := enemy.take_hit(
+		Loadout.damage_dealt(p.stats.boost(parts, true, p._low()), enemy.kind),
+		from,
+		t.bolt_knockback,
+		flinch,
+		amount * t.bolt_poise
+	)
+	Status.hit_enemy(enemy, buildup, damage)
+	enemy.damagers[p.peer_id] = true
+	SimPlayer._mutate(enemy)
+	if EventLog.server:
+		EventLog.player_hit(p.peer_id, enemy, ammo.id if ammo else &"bolt", damage)
+	return damage
+
+
 ## Moves the bolts one tick under the gravity where they are, and ends them on the first wall or
 ## enemy they reach (a piercing bolt passes bolt_pierce enemies first, each once: bolt_hits).
 static func fly(p: SimPlayer, delta: float, t: Tuning) -> void:
@@ -97,23 +129,8 @@ static func fly(p: SimPlayer, delta: float, t: Tuning) -> void:
 		var enemy := Combat.enemy_on_segment(p, from, to, p.bolt_hits[i])
 		if enemy:
 			p.bolt_hits[i] |= 1 << enemy.index
-			# The type comes from the crossbow (synced in GEAR), so bolts keep one number.
-			var parts := Loadout.split(
-				p.bolt_damage[i], Loadout.shares(SimPlayer.BOLT_SHARES, p.ranged)
-			)
-			var damage := enemy.take_hit(
-				Loadout.damage_dealt(p.stats.boost(parts, true, p._low()), enemy.kind),
-				from,
-				t.bolt_knockback,
-				t.bolt_flinch,
-				p.bolt_damage[i] * t.bolt_poise
-			)
-			Status.hit_enemy(enemy, Status.buildup(null, p.ranged), damage)
-			enemy.damagers[p.peer_id] = true
-			SimPlayer._mutate(enemy)
+			var damage := _hit(p, i, enemy, from, t)
 			p._leech(damage)
-			if EventLog.server:
-				EventLog.player_hit(p.peer_id, enemy, &"bolt", damage)
 			if p.bolt_pierce[i] <= 0:
 				p.bolt_pos[i] = Combat.closest_on_segment(from, to, enemy.center())
 				p.bolt_life[i] = 0

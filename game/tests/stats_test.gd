@@ -251,3 +251,60 @@ func test_the_clients_copy_gives_the_servers_stats() -> void:
 	client.apply_cells(server.changes_since(before))
 	assert_bool(_same(Stats.of(client), Stats.of(server))).is_true()
 	assert_float(Stats.of(client).melee_scale).is_equal(1.0)
+
+
+## M53 trinkets: a fixed passive adds to what the trinket rolled; each new stat has its number.
+func test_trinket_passives() -> void:
+	var inv := Inventory.starting_kit()
+	inv.cells[C.TRINKET_A] = Inventory.Stack.new(&"charm_wind", 1, 2, {&"health": 7})
+	inv.cells[C.TRINKET_B] = Inventory.Stack.new(&"charm_quick_draught", 1)
+	var stats := Stats.of(inv)
+	assert_float(stats.stamina).is_equal(25.0)
+	assert_float(stats.health).is_equal(7.0)
+	assert_float(stats.flask_speed).is_equal_approx(1.4, 0.0001)
+	inv.cells[C.TRINKET_A] = Inventory.Stack.new(&"ring_riposte", 1)
+	inv.cells[C.TRINKET_B] = Inventory.Stack.new(&"ring_second_wind", 1)
+	stats = Stats.of(inv)
+	assert_float(stats.parry_damage).is_equal_approx(0.5, 0.0001)
+	assert_float(stats.second_wind).is_equal_approx(0.3, 0.0001)
+	assert_float(Stats.of(Inventory.starting_kit()).flask_speed).is_equal(1.0)
+
+
+func test_a_faster_flask_heals_sooner() -> void:
+	var inv := Inventory.starting_kit()
+	inv.cells[C.TRINKET_A] = Inventory.Stack.new(&"charm_quick_draught", 1)
+	_player.stats = Stats.of(inv)
+	assert_int(Flask.windup_ticks(_player, Tuning.data())).is_less(
+		Combat.ticks(Tuning.data().drink_windup)
+	)
+
+
+func test_the_second_wind_stands_once_per_rest() -> void:
+	var inv := Inventory.starting_kit()
+	inv.cells[C.TRINKET_A] = Inventory.Stack.new(&"ring_second_wind", 1)
+	_player.stats = Stats.of(inv)
+	Downed.fall(_player)
+	assert_int(_player.action).is_equal(SimPlayer.Action.NONE)
+	assert_float(_player.health).is_equal_approx(_player.max_health() * 0.3, 0.001)
+	assert_bool(_player.second_wind).is_true()
+	Downed.fall(_player)
+	assert_int(_player.action).is_equal(SimPlayer.Action.DEAD)
+	_player._respawn(Tuning.data())
+	assert_bool(_player.second_wind).is_false()
+
+
+func test_parry_damage_adds_to_a_riposte() -> void:
+	var def := Combat.attack(&"light_1")
+	_dummy.parried = true
+	_dummy._set_action(Enemy.Action.STAGGER)
+	var before := _dummy.health
+	PlayerHits.melee(_player, _dummy, def)
+	var plain := before - _dummy.health
+	var inv := Inventory.starting_kit()
+	inv.cells[C.TRINKET_A] = Inventory.Stack.new(&"ring_riposte", 1)
+	_player.stats = Stats.of(inv)
+	_dummy.health = before
+	_dummy.parried = true
+	_dummy._set_action(Enemy.Action.STAGGER)
+	PlayerHits.melee(_player, _dummy, def)
+	assert_float(before - _dummy.health).is_equal_approx(plain * 1.5, 0.01)

@@ -47,6 +47,13 @@ var flags: Dictionary[StringName, bool] = {}
 ## M53: the Items indices of the throwables on the hotbar (Inventory.BELT), what Throws.start
 ## lets go.
 var throwables := PackedInt32Array()
+## M53: the Items index of the worn ammunition (Cell.BOLTS, PlayerBolts.shoot), the extra damage
+## share on a parried enemy, the drink speed multiplier and the second wind's health share (0:
+## none).
+var ammo := 0
+var parry_damage := 0.0
+var flask_speed := 1.0
+var second_wind := 0.0
 
 
 ## Whether a perk flag is on.
@@ -97,6 +104,11 @@ static func of(inventory: Inventory, perks: Array[StringName] = []) -> Stats:
 	stats.roll_cost = maxf(STAMINA_FLOOR, 1.0 - _pct(sums, AttributeDef.Stat.ROLL_COST))
 	stats.parry_window = 1.0 + _pct(sums, AttributeDef.Stat.PARRY_WINDOW)
 	stats.gather = 1.0 + _pct(sums, AttributeDef.Stat.GATHER)
+	stats.parry_damage = _pct(sums, AttributeDef.Stat.PARRY_DAMAGE)
+	stats.flask_speed = 1.0 + _pct(sums, AttributeDef.Stat.FLASK_SPEED)
+	stats.second_wind = minf(1.0, _pct(sums, AttributeDef.Stat.SECOND_WIND))
+	var ammo := inventory.at(Inventory.Cell.BOLTS)
+	stats.ammo = Items.index(ammo.id) if ammo else 0
 	for cell in Inventory.BELT:
 		var stack := inventory.at(cell)
 		var def := Items.by_id(stack.id) if stack else null

@@ -23,17 +23,19 @@ static func start(p: SimPlayer) -> void:
 
 ## One tick of a drink: true while it goes on.
 static func keep(p: SimPlayer, t: Tuning) -> bool:
-	if p.action_time == Combat.ticks(t.drink_windup) and p.flask_charges > 0:
+	if p.action_time == windup_ticks(p, t) and p.flask_charges > 0:
 		p.flask_charges -= 1
 		p.health = minf(p.max_health(), p.health + t.flask_heal)
 		if EventLog.server:
 			EventLog.note("drink", {"peer": p.peer_id, "left": p.flask_charges})
-	return p.action_time < Combat.ticks(t.drink_time)
+	return p.action_time < Combat.ticks(t.drink_time / p.stats.flask_speed)
 
 
 ## In the part of a drink a hit wastes nothing of (views show the raise).
 static func in_windup(p: SimPlayer) -> bool:
-	return (
-		p.action == SimPlayer.Action.DRINK
-		and p.action_time < Combat.ticks(Tuning.data().drink_windup)
-	)
+	return p.action == SimPlayer.Action.DRINK and p.action_time < windup_ticks(p, Tuning.data())
+
+
+## Ticks of the wind-up, shorter with Stats.flask_speed (M53 trinkets).
+static func windup_ticks(p: SimPlayer, t: Tuning) -> int:
+	return Combat.ticks(t.drink_windup / p.stats.flask_speed)

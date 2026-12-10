@@ -108,6 +108,7 @@ const STATE := [
 	"revive_progress",
 	"throwing",
 	"bolt_item",
+	"second_wind",
 ]
 const MOTION := ["up", "ref_forward", "facing", "grounded", "crouched", "action_dir"]
 const COMBAT := [
@@ -141,6 +142,7 @@ const COMBAT := [
 	"revives",
 	"revive_progress",
 	"throwing",
+	"second_wind",
 ]
 ## A player bolt's types when the crossbow has none of its own.
 const BOLT_SHARES: Dictionary[int, float] = {Combat.DamageType.PIERCE: 1.0}
@@ -209,6 +211,8 @@ var bolt_pierce := PackedInt32Array()
 var bolt_item := PackedInt32Array()
 ## M53: the Items index of the throwable the input picks, held from the press to the release.
 var throwing := 0
+## M53: the second wind (Stats.second_wind) was spent since the last respawn or rest (Downed.fall).
+var second_wind := false
 ## Ticks left in which a heavy press is the guard counter (after a blocked hit).
 var guard_left := 0
 ## Ticks until the weapon skill can be used again.
@@ -923,6 +927,7 @@ func _respawn(_t: Tuning) -> void:
 	Status.clear(status_meter, status_left)
 	flask_charges = flask_max
 	revives = 0
+	second_wind = false
 	velocity = Vector3.ZERO
 	# The shrine it last rested at (M52), else the arrival ring.
 	var spawn := Shrines.respawn_point(self)

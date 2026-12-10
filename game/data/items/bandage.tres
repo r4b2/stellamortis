@@ -12,3 +12,4 @@ stack = 10
 rarity = 0
 weight = 0.1
 heal = 35.0
+cures = Array[int]([0])

@@ -42,8 +42,11 @@ const RARITY_COLORS: Array[Color] = [
 @export var buildup: Dictionary[int, float] = {}
 @export var status_resist: Dictionary[int, float] = {}
 @export var stamina := 0.0
-## Consumables: health restored.
+## Consumables: health restored, and the statuses (Status.Kind) it ends (M53 cures).
 @export var heal := 0.0
+@export var cures: Array[int] = []
+## Bolts (M53 ammunition): seconds added to the bolt's flinch (Tuning.bolt_flinch).
+@export var flinch := 0.0
 ## Flasks (M52): the charges a rest fills (SimPlayer.flask_max while worn).
 @export var charges := 0
 ## Throwables (M53): the AttackDef id of its burst (damage, types, buildup, AttackDef.burst).

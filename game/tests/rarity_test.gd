@@ -270,6 +270,11 @@ func test_legendaries_are_fixed_and_their_files_cannot_add() -> void:
 	var legendaries := 0
 	for i in range(1, Items.IDS.size()):
 		var def := Items.def(i)
+		if def.rarity < 4 and def.kind == ItemDef.Kind.TRINKET:
+			# M53: a trinket's fixed passive, of attributes nothing rolls.
+			for id: StringName in def.attributes:
+				assert_bool(Attributes.by_id(id).legendary).override_failure_message(id).is_true()
+			continue
 		if def.rarity < 4:
 			assert_dict(def.attributes).override_failure_message(def.id).is_empty()
 			continue

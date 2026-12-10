@@ -31,13 +31,14 @@ var _perks := {}
 var _ids := {}
 ## Peer id -> [second, intents counted in it].
 var _rate := {}
-## Peer id -> [[tick, health, rest], ...]: heals still to be written at their tick (see
-## _apply_gear); a rest (M52) also fills the flask and clears statuses.
+## Peer id -> [[tick, health, rest, cures], ...]: heals still to be written at their tick (see
+## _apply_gear); a rest (M52) also fills the flask and clears statuses, cures (M53, Status.Kind)
+## end theirs.
 var _heals := {}
 ## Peer id -> [tick, feet]: a travel between shrines (M52) puts the body there at that tick.
 var _moves := {}
-## Peer id -> the last tick a throw took its item from the bag (M53), so a resimulated release
-## takes nothing more.
+## Peer id -> [last tick a throw took its item, last tick a shot took special ammunition] (M53),
+## so a resimulated tick takes nothing more.
 var _spent := {}
 
 
@@ -151,7 +152,8 @@ func apply(peer_id: int, op: int, a: int, b: int) -> bool:
 	return done
 
 
-## A consumable heals (and is used up); anything wearable is worn (like EQUIP).
+## A consumable heals or cures (and is used up) when there is something to heal or cure;
+## anything wearable is worn (like EQUIP).
 func _use(peer_id: int, inv: Inventory, cell: int) -> bool:
 	var stack := inv.at(cell)
 	var player := world.player(peer_id)
@@ -160,17 +162,22 @@ func _use(peer_id: int, inv: Inventory, cell: int) -> bool:
 	var def := Items.by_id(stack.id)
 	if def.kind != ItemDef.Kind.CONSUMABLE:
 		return inv.equip(cell)
-	if def.heal <= 0.0 or player.health >= player.max_health():
+	var heals := def.heal > 0.0 and player.health < player.max_health()
+	var cures := def.cures.any(
+		func(kind: int) -> bool: return player.status_meter[kind] + player.status_left[kind] > 0
+	)
+	if not heals and not cures:
 		return false
 	inv.drop(cell, 1)
-	heal(peer_id, def.heal)
+	heal(peer_id, def.heal, false, def.cures)
 	return true
 
 
-## Heals a player by amount from the next tick on (capped at its maximum; rollback replays it).
-func heal(peer_id: int, amount: float, rest := false) -> void:
+## Heals a player by amount from the next tick on (capped at its maximum; rollback replays it),
+## and ends the statuses in `cures`.
+func heal(peer_id: int, amount: float, rest := false, cures: Array[int] = []) -> void:
 	var list: Array = _heals.get(peer_id, [])
-	list.append([NetworkTime.tick + 1, amount, rest])
+	list.append([NetworkTime.tick + 1, amount, rest, cures])
 	_heals[peer_id] = list
 
 
@@ -275,7 +282,11 @@ func _apply_heals(tick: int) -> void:
 				if list[i][2]:
 					player.flask_charges = player.flask_max
 					player.revives = 0
+					player.second_wind = false
 					Status.clear(player.status_meter, player.status_left)
+				for kind: int in list[i][3]:
+					player.status_meter[kind] = 0
+					player.status_left[kind] = 0
 
 
 ## A throw at its release tick takes its item from the first hotbar cell holding it, once per
@@ -284,24 +295,38 @@ func _spend_throws(tick: int) -> void:
 	var release := Throws.release_tick(Tuning.data())
 	for peer_id: int in _inventories:
 		var player := world.player(peer_id)
-		if (
-			player == null
-			or player.action != SimPlayer.Action.THROW
-			or player.action_time != release
-			or _spent.get(peer_id, -1) >= tick
-		):
+		if player == null:
 			continue
-		_spent[peer_id] = tick
+		var spent: Array = _spent.get(peer_id, [-1, -1])
+		_spent[peer_id] = spent
 		var inv: Inventory = _inventories[peer_id]
-		var item := Items.def(player.throwing)
-		for cell in Inventory.BELT:
-			var stack := inv.at(cell)
-			if item != null and stack != null and stack.id == item.id:
-				var before := inv.cell_dict()
-				inv.drop(cell, 1)
-				_restat(peer_id)
-				changed.emit(peer_id, inv.changes_since(before))
-				break
+		if player.action == SimPlayer.Action.THROW and player.action_time == release:
+			if spent[0] < tick:
+				spent[0] = tick
+				var item := Items.def(player.throwing)
+				for cell in Inventory.BELT:
+					var stack := inv.at(cell)
+					if item != null and stack != null and stack.id == item.id:
+						_take(peer_id, inv, cell)
+						break
+		# A drawn shot with special ammunition (plain bolts are free) takes one.
+		var ammo := inv.at(Inventory.Cell.BOLTS)
+		if (
+			player.action == SimPlayer.Action.SHOOT
+			and player.action_time == 0
+			and spent[1] < tick
+			and ammo != null
+			and ammo.id != &"bolt"
+		):
+			spent[1] = tick
+			_take(peer_id, inv, Inventory.Cell.BOLTS)
+
+
+func _take(peer_id: int, inv: Inventory, cell: int) -> void:
+	var before := inv.cell_dict()
+	inv.drop(cell, 1)
+	_restat(peer_id)
+	changed.emit(peer_id, inv.changes_since(before))
 
 
 func _apply_moves(tick: int) -> void:

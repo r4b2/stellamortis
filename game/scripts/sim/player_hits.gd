@@ -43,6 +43,9 @@ static func melee(p: SimPlayer, enemy: Enemy, def: AttackDef) -> void:
 	var stagger := lerpf(1.0, type.charge_flinch, p.charge)
 	var poise := def.poise_hit() * stagger
 	var dealt := Loadout.damage_dealt(parts, enemy.kind)
+	# M53 trinkets: more on a parried enemy (its riposte multiplier applies in take_hit).
+	if enemy.action == Enemy.Action.STAGGER and enemy.parried:
+		dealt *= 1.0 + p.stats.parry_damage
 	if backstab(p, enemy):
 		var t := Tuning.data()
 		dealt *= type.backstab if type.backstab > 0.0 else t.backstab

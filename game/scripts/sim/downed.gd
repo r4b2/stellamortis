@@ -49,6 +49,13 @@ static func fall(p: SimPlayer) -> void:
 	p.health = 0.0
 	if fallen(p):
 		return
+	# M53: the second wind (a trinket) stands it up once per rest instead.
+	if p.stats.second_wind > 0.0 and not p.second_wind:
+		p.second_wind = true
+		p.health = p.max_health() * p.stats.second_wind
+		if EventLog.server:
+			EventLog.note("second_wind", {"peer": p.peer_id})
+		return
 	p.queued = SimPlayer.Queued.NOTHING
 	if not has_ally(p, t):
 		p._set_action(SimPlayer.Action.DEAD)

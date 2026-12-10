@@ -451,10 +451,19 @@ class Stack:
 		rarity = item_rarity if item_rarity >= 0 else (def.rarity if def else 0)
 		attrs = rolled.duplicate()
 
-	## What the item carries: a legendary's fixed attributes, else the rolled ones.
+	## What the item carries: a legendary's fixed attributes, else the rolled ones plus a
+	## trinket's fixed passive (M53).
 	func attributes() -> Dictionary[StringName, int]:
 		var def := Items.by_id(id)
-		return def.attributes if def and def.rarity >= 4 else attrs
+		if def == null or def.attributes.is_empty():
+			return attrs
+		if def.rarity >= 4 or attrs.is_empty():
+			return def.attributes
+		# M53: a trinket's fixed passive on top of what it rolled.
+		var both: Dictionary[StringName, int] = attrs.duplicate()
+		for key: StringName in def.attributes:
+			both[key] = both.get(key, 0) + def.attributes[key]
+		return both
 
 	## Whether two stacks are the same item instance (only those merge).
 	func same(other: Stack) -> bool:

@@ -11,7 +11,9 @@ extends Resource
 ## effects (task 2): percent of damage dealt healed, percent faster stamina regen, percent more
 ## damage at low health. M57 (perks and sets, never rolled): MAX_STAMINA flat, ROLL_COST percent
 ## less, CARRY flat equip load max, MELEE_DAMAGE and RANGED_DAMAGE percent on one weapon set,
-## PARRY_WINDOW percent longer, GATHER percent faster (read from M58 on).
+## PARRY_WINDOW percent longer, GATHER percent faster (read from M58 on). M53 (trinkets, never
+## rolled): PARRY_DAMAGE percent more on a parried enemy, FLASK_SPEED percent faster drinks,
+## SECOND_WIND percent of max health back once per rest instead of falling.
 enum Stat {
 	DAMAGE,
 	TYPE_DAMAGE,
@@ -30,6 +32,9 @@ enum Stat {
 	RANGED_DAMAGE,
 	PARRY_WINDOW,
 	GATHER,
+	PARRY_DAMAGE,
+	FLASK_SPEED,
+	SECOND_WIND,
 }
 
 @export var id: StringName = &""

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"bolt_barbed"
+title = "Barbed Bolt"
+kind = 6
+slot = 9
+stack = 30
+rarity = 1
+weight = 0.06
+damage = 0.9
+buildup = Dictionary[int, float]({0: 350.0})

@@ -48,6 +48,17 @@ const IDS: Array[StringName] = [
 	&"flask_frost",
 	&"jar_poison",
 	&"stone_noise",
+	&"bolt_fire",
+	&"bolt_frost",
+	&"bolt_barbed",
+	&"bolt_heavy",
+	&"salve",
+	&"warm_draught",
+	&"antidote",
+	&"charm_wind",
+	&"ring_second_wind",
+	&"charm_quick_draught",
+	&"ring_riposte",
 ]
 
 static var _defs := {}

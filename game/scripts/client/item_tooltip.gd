@@ -9,10 +9,29 @@ const GOOD := Color(0.45, 0.85, 0.4)
 const BAD := Color(0.9, 0.35, 0.3)
 const RARITIES: Array[String] = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 const KINDS: Array[String] = [
-	"Weapon", "Shield", "Crossbow", "Armor", "Trinket", "Material", "Bolts", "Consumable"
+	"Weapon",
+	"Shield",
+	"Crossbow",
+	"Armor",
+	"Trinket",
+	"Material",
+	"Bolts",
+	"Consumable",
+	"Flask",
+	"Throwable",
 ]
 const SLOTS: Array[String] = [
-	"", "Main hand", "Off hand", "Ranged", "Helm", "Chest", "Legs", "Cape", "Trinket", "Bolts"
+	"",
+	"Main hand",
+	"Off hand",
+	"Ranged",
+	"Helm",
+	"Chest",
+	"Legs",
+	"Cape",
+	"Trinket",
+	"Bolts",
+	"Flask"
 ]
 
 var _text: RichTextLabel
@@ -133,6 +152,7 @@ static func rows(def: ItemDef, worn: ItemDef) -> Array[Dictionary]:
 	result.append_array(weapon_rows(def))
 	result.append_array(type_rows(def))
 	result.append_array(status_rows(def))
+	result.append_array(use_rows(def))
 	result.append({"name": "Weight", "value": "%.1f" % def.weight, "diff": "", "better": false})
 	return result
 
@@ -224,6 +244,39 @@ static func type_rows(def: ItemDef) -> Array[Dictionary]:
 		result.append(
 			{"name": row_name, "value": "%.0f" % def.resist[type], "diff": "", "better": false}
 		)
+	return result
+
+
+## M53: what a cure ends, a bolt's extra flinch, and a throwable's burst (radius, damage, types
+## and buildup of its attack).
+static func use_rows(def: ItemDef) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var rows_of := []
+	if not def.cures.is_empty():
+		var names: Array[String] = []
+		for kind in def.cures:
+			names.append(String(Status.NAMES[kind]).capitalize())
+		rows_of.append(["Cures", ", ".join(names)])
+	if def.flinch > 0.0:
+		rows_of.append(["Flinch", "+%.2f s" % def.flinch])
+	var burst := Combat.attack(def.throw_attack) if def.throw_attack != &"" else null
+	if burst != null:
+		rows_of.append(["Burst", "%.1f m" % burst.burst])
+		if burst.lure:
+			rows_of.append(["Draws", "the unaware"])
+		else:
+			rows_of.append(["Damage", "%.0f" % burst.damage])
+		var parts: Array[String] = []
+		for type: int in burst.types:
+			parts.append("%s %d%%" % [Combat.TYPE_NAMES[type], roundi(burst.types[type] * 100.0)])
+		if not parts.is_empty():
+			rows_of.append(["Types", " · ".join(parts)])
+		for kind: int in burst.buildup:
+			rows_of.append(
+				["%s" % String(Status.NAMES[kind]).capitalize(), "%.0f" % burst.buildup[kind]]
+			)
+	for row: Array in rows_of:
+		result.append({"name": row[0], "value": row[1], "diff": "", "better": false})
 	return result
 
 
