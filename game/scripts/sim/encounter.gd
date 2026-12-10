@@ -88,7 +88,7 @@ func _rollback_tick(_delta: float, tick: int, _is_fresh: bool) -> void:
 ## post. Called before any player is spawned, so no replayed tick can see the old state.
 func restore_cleared() -> void:
 	_set_phase(Phase.CLEARED)
-	boss.become(Combat.enemy_kind(&"warden"), post(), Enemy.Action.DOWN)
+	boss.become(Combat.enemy_kind(realm.boss_kind), post(), Enemy.Action.DOWN)
 	boss.health = 0.0
 	SimPlayer._mutate(boss)
 

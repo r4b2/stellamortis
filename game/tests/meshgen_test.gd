@@ -143,17 +143,21 @@ func test_paint_stays_in_the_variation() -> void:
 
 
 func test_palette_follows_the_style_sheet() -> void:
-	var palette := Palette.of("barrowlands")
-	assert_bool(Palette.of("barrowlands") == palette).is_true()
-	for role in Palette.ROLES:
-		var c := palette.color(StringName(role))
-		assert_float(c.a).is_between(0.05, 1.0)
-		if role in Palette.MEANING:
-			continue
-		assert_float(c.s).is_less(0.45)
-		assert_float(c.v).is_less(0.6)
-	assert_int(palette.colors.size()).is_equal(Palette.ROLES.size())
-	assert_int(palette.roughness.size()).is_equal(Palette.ROLES.size())
+	var cached := Palette.of("barrowlands")
+	assert_bool(Palette.of("barrowlands") == cached).is_true()
+	# Every realm's palette (M60: Myrkfen), and the meaning colors are the same in all of them.
+	for realm in Layout.realms():
+		var palette := Palette.of(realm.id)
+		for role in Palette.ROLES:
+			var c := palette.color(StringName(role))
+			assert_float(c.a).is_between(0.05, 1.0)
+			if role in Palette.MEANING:
+				assert_that(c).is_equal(Palette.of("barrowlands").color(StringName(role)))
+				continue
+			assert_float(c.s).is_less(0.45)
+			assert_float(c.v).is_less(0.6)
+		assert_int(palette.colors.size()).is_equal(Palette.ROLES.size())
+		assert_int(palette.roughness.size()).is_equal(Palette.ROLES.size())
 
 
 func test_budgets_table() -> void:
@@ -307,7 +311,7 @@ func test_sway_weights() -> void:
 		var full: Array = Generators.arrays(id, 3, palette)[Budgets.FULL]
 		var uvs: Variant = full[Mesh.ARRAY_TEX_UV]
 		var tree := Generators.budget_kind(id).begins_with("tree_")
-		var cover := id in ["grass_tuft", "grass_tall", "fern", "heather", "bush"]
+		var cover := id in ["grass_tuft", "grass_tall", "reed", "fern", "heather", "bush"]
 		if not tree and not cover:
 			if uvs != null:
 				for uv in uvs as PackedVector2Array:

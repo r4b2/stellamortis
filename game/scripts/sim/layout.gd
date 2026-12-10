@@ -15,6 +15,9 @@ const SPAWN_RADIUS := 3.0
 ## M58: the crafting stations (Recipe.STATIONS order: workbench, smithy) beside the arrival,
 ## [meters ahead, meters right], outside the ring of stones.
 const STATIONS := [[1.0, -10.0], [1.0, 10.0]]
+## M60: the gate to the next realm stands this far behind a realm's arrival (in the gap of the
+## ring stones), the way back as far behind the next one's.
+const GATE_BEHIND := 10.0
 ## Arrivals on a realm's ground start this far above it (the capsule settles).
 const ARRIVAL_LIFT := 0.1
 ## The name of the place a point is in when no realm reaches it (place_at).
@@ -53,12 +56,28 @@ static func current_seed() -> int:
 static func set_world_seed(world_seed: int) -> void:
 	_world_seed = world_seed
 	_portals.clear()
+	for i in range(1, realms().size()):
+		_gate_pair(realms()[i - 1], realms()[i])
 
 
-## The gates between realms (none yet: M60 adds the one to Myrkfen at the arrival, shut until
-## the Warden's flag is set; tests add their own).
+## The gates between realms (M60): each realm's gate to the next behind its arrival, shut until
+## the realm's boss flag is set, and the open way back at the next one's arrival; tests add their
+## own.
 static func portals() -> Array[Portal]:
 	return _portals
+
+
+## A gate GATE_BEHIND meters behind `from`'s arrival into `to` (needs `from`'s boss flag) and one
+## behind `to`'s arrival back, always open. Arrivals face +Z, away from the gate they came by.
+static func _gate_pair(from: RealmDef, to: RealmDef) -> void:
+	for pair: Array in [[from, to, from.boss_flag], [to, from, &""]]:
+		var here: RealmDef = pair[0]
+		var there: RealmDef = pair[1]
+		var spot := arrival_spot(here, -GATE_BEHIND, 0.0)
+		var gate := Portal.at(spot[0], Vector3.ZERO, Vector3.BACK, "To %s" % there.title, pair[2])
+		gate.up = spot[1]
+		gate.realm = there.id
+		_portals.append(gate)
 
 
 ## Training dummy i's post on the first realm's ground, beside its arrival: [feet, up].
@@ -124,7 +143,9 @@ static func realm_by_id(id: String) -> RealmDef:
 ## The generated realms (M20), loaded from res://data/realms.
 static func realms() -> Array[RealmDef]:
 	if _realms.is_empty():
-		_realms = [load("res://data/realms/barrowlands.tres") as RealmDef]
+		# Order is saved state: node keys, encounters and shrines go by the index.
+		for id in ["barrowlands", "myrkfen"]:
+			_realms.append(load("res://data/realms/%s.tres" % id) as RealmDef)
 	return _realms
 
 

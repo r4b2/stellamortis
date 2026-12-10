@@ -111,7 +111,7 @@ static func _builtins() -> void:
 		register(id, id, RockKind.build.bind(id))
 	register("standing_stone", "standing_stone", StandingStoneKind.build)
 	register("mound", "standing_stone", MoundKind.build)
-	for id in ["grass_tuft", "grass_tall"]:
+	for id in ["grass_tuft", "grass_tall", "reed"]:
 		register(id, "grass_tuft", GrassKind.build.bind(id))
 	register("fern", "fern_heather_bush", FernKind.build)
 	register("heather", "fern_heather_bush", HeatherKind.build)

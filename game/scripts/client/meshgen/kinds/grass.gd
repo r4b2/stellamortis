@@ -1,16 +1,17 @@
 class_name GrassKind
 extends RefCounted
 ## Grass tufts (low, green) and tall grass (dry, higher): a few bent blades, wider at the base,
-## one sided and facing outward, lighter toward the tip.
+## one sided and facing outward, lighter toward the tip. M60: reeds, tall stiff blades in the fen.
 
 ## Per id: width, height, depth in meters.
 const NOMINAL := {
 	"grass_tuft": Vector3(0.35, 0.35, 0.35),
 	"grass_tall": Vector3(0.4, 0.9, 0.4),
+	"reed": Vector3(0.45, 1.5, 0.45),
 }
-const ROLE := {"grass_tuft": &"grass", "grass_tall": &"leaf_dry"}
+const ROLE := {"grass_tuft": &"grass", "grass_tall": &"leaf_dry", "reed": &"thatch"}
 ## Blade width at the base.
-const WIDTH := {"grass_tuft": 0.1, "grass_tall": 0.07}
+const WIDTH := {"grass_tuft": 0.1, "grass_tall": 0.07, "reed": 0.06}
 const DRAWN := 6
 ## Per level (full, half, far): blades, and points per blade (3 points make 3 triangles, 2 make 1).
 const BLADES: Array[int] = [4, 6, 6]

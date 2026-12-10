@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="RealmDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/realm_def.gd" id="1_realm"]
+
+[resource]
+script = ExtResource("1_realm")
+id = "myrkfen"
+title = "Myrkfen"
+center = Vector3(-2500, 0, 1800)
+radius = 800.0
+gravity = 3.5
+seed_salt = 104729
+biome = "myrkfen"
+arrival = Vector3(0, 1, 0)
+north_pole = Vector3(0, 0, 1)
+weather = Dictionary[StringName, float]({
+&"clear": 1.5,
+&"mist": 5.0,
+&"drizzle": 3.0,
+&"rain": 1.0
+})
+boss_flag = &"jotun_fallen"
+water_level = -0.5
+water_floor = 1.0
+dry_rise = 2.0
+boss_island = 2.5
+moor_height = 1.5
+moor_wavelength = 60.0
+hill_height = 5.0
+hill_wavelength = 250.0
+ridge_height = 8.0
+ridge_wavelength = 200.0
+ridge_mask_wavelength = 700.0

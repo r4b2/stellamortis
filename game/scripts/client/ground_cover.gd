@@ -8,7 +8,7 @@ extends RefCounted
 ## the boss disc. Kinds are named like their generator ids (`Kind.keys()` in lower case).
 ## The view sets the knobs per graphics preset: `density` here, the radius by which chunks it asks.
 
-enum Kind { GRASS_TUFT, GRASS_TALL, FERN, HEATHER, BUSH, PEBBLE, LOG, STUMP }
+enum Kind { GRASS_TUFT, GRASS_TALL, FERN, HEATHER, BUSH, PEBBLE, LOG, STUMP, REED }
 enum Habitat { WOOD, FRINGE, MOOR }
 
 ## One jittered candidate per square of this size (m).
@@ -19,6 +19,13 @@ const MARGIN := 0.3
 const FLAT_FROM := 0.8
 ## Above this height (m) only heather and pebbles.
 const BARE_HEIGHT := 14.0
+## M60, the fen (Scatter.FEN): reeds stand in water up to REED_DEPTH m deep (a share
+## REED_WATER of the candidates there) and take a share REED_SHORE_SHARE of the cover on the
+## shore, up to REED_SHORE m over the water line.
+const REED_DEPTH := 0.6
+const REED_WATER := 0.35
+const REED_SHORE := 0.8
+const REED_SHORE_SHARE := 0.6
 ## Chance of a candidate bearing anything at density 1.0, per habitat.
 const CHANCE := {Habitat.WOOD: 0.45, Habitat.FRINGE: 0.55, Habitat.MOOR: 0.65}
 ## Per habitat: the kinds and their weights (picked by a roll over the sum).
@@ -100,6 +107,7 @@ static func points(
 	var clear := cos(Scatter.CLEARING / realm.radius)
 	var solids: Dictionary = {}
 	var cover_by_kind := _weights()
+	var fen := realm.biome == Scatter.FEN
 	for iy in count_y:
 		for ix in count_x:
 			var jitter_x := rng.randf()
@@ -121,7 +129,8 @@ static func points(
 			if direction.dot(arrival) > clear or field.site.covers(direction):
 				continue
 			var height := field.height(direction)
-			if height < field.water_line():
+			var dry := height - field.water_line()
+			if dry < 0.0 and (not fen or dry < -REED_DEPTH or pick >= REED_WATER):
 				continue
 			var flat := Terrain._normal(field, direction).dot(direction)
 			var at := direction * realm.radius
@@ -130,6 +139,8 @@ static func points(
 			if present >= density * (CHANCE[habitat] as float):
 				continue
 			var kind := _kind(pick, habitat, height, flat, cover_by_kind)
+			if fen and (dry < 0.0 or (dry < REED_SHORE and pick < REED_SHORE_SHARE)):
+				kind = Kind.REED
 			if kind < 0:
 				continue
 			point.kind = kind as Kind

@@ -95,6 +95,18 @@ const MOUND_CHANCE := 0.002
 ## A roll from IDLE_FROM up to IDLE_TO makes nothing anywhere, so the ground is not even read.
 const IDLE_FROM := 0.6
 const IDLE_TO := 1.0 - MOOR_ROCK_CHANCE
+## M60, Myrkfen (RealmDef.biome FEN): dead trees and young birches on the drier ground where the
+## wood noise is high (FEN_WOOD_FROM), a few dead trees in the open fen, rocks only on slopes and
+## now and then on the flats. Heights there are meters above the water line.
+const FEN := "myrkfen"
+const FEN_WOOD_FROM := 0.15
+const FEN_DEAD_CHANCE := 0.16
+const FEN_BIRCH_CHANCE := 0.26
+const FEN_OPEN_FROM := -0.25
+const FEN_OPEN_CHANCE := 0.035
+const FEN_ROCK_CHANCE := 0.01
+## Trees keep this far (m) over the water line (their roots rot in it).
+const FEN_TREE_DRY := 0.3
 ## Candidates this close (m) to a chunk's edge, from the chunks around it, take part in its
 ## spacing: more than the biggest room plus the biggest body.
 const BAND := 16.0
@@ -242,7 +254,11 @@ static func _candidates(
 			var at := direction * realm.radius
 			var wood := forest.get_noise_3d(at.x, at.y, at.z)
 			var old_wood := age_noise.get_noise_3d(at.x, at.y, at.z) + (variant - 0.5) * AGE_BLUR
-			var kind := _kind(roll, variant, height, flat, wood, old_wood)
+			var kind := (
+				_fen_kind(roll, variant, height - field.water_line(), flat, wood, old_wood)
+				if realm.biome == FEN
+				else _kind(roll, variant, height, flat, wood, old_wood)
+			)
 			if kind < 0:
 				continue
 			point.kind = kind as Kind
@@ -374,6 +390,30 @@ static func _kind(
 			if roll >= DEAD_ROLL and roll < DEAD_ROLL + DEAD_CHANCE:
 				return tree(Species.DEAD_TREE, age)
 	if roll > 1.0 - MOOR_ROCK_CHANCE:
+		return _rock(variant, MOOR_SHARES)
+	return -1
+
+
+## The Myrkfen kind at a spot (see FEN), -1 for none; `dry` is meters above the water line.
+static func _fen_kind(
+	roll: float, variant: float, dry: float, flat: float, wood: float, old_wood: float
+) -> int:
+	if flat < STEEP:
+		return _rock(variant, STEEP_SHARES) if roll < STEEP_ROCK_CHANCE else -1
+	if dry > FEN_TREE_DRY and flat > TREE_SLOPE:
+		var age := Age.GROWN
+		if old_wood > OLD_FROM:
+			age = Age.OLD
+		elif old_wood < YOUNG_BELOW:
+			age = Age.YOUNG
+		if wood > FEN_WOOD_FROM:
+			if roll < FEN_DEAD_CHANCE:
+				return tree(Species.DEAD_TREE, age)
+			if roll < FEN_BIRCH_CHANCE:
+				return tree(Species.BIRCH, Age.YOUNG if age == Age.YOUNG else Age.GROWN)
+		elif wood > FEN_OPEN_FROM and roll < FEN_OPEN_CHANCE:
+			return tree(Species.DEAD_TREE, age)
+	if roll > 1.0 - FEN_ROCK_CHANCE:
 		return _rock(variant, MOOR_SHARES)
 	return -1
 

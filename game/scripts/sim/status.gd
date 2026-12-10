@@ -98,7 +98,7 @@ static func move_scale(left: PackedInt32Array, t: Tuning) -> float:
 
 ## A player's walking multiplier: the worn gear's (Stats.move) and frostbite's.
 static func walk_scale(p: SimPlayer, t: Tuning) -> float:
-	return p.stats.move * move_scale(p.status_left, t)
+	return p.stats.move * move_scale(p.status_left, t) * Mire.scale(p, t)
 
 
 static func regen_scale(left: PackedInt32Array, t: Tuning) -> float:

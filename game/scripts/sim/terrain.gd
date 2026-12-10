@@ -84,7 +84,22 @@ class Field:
 		var ridge := 1.0 - absf(ridges.get_noise_3d(p.x, p.y, p.z))
 		var where := smoothstep(0.05, 0.4, mask.get_noise_3d(p.x, p.y, p.z))
 		h += ridge * ridge * where * realm.ridge_height
+		if realm.water_floor > 0.0:
+			h = _wet(direction, h)
 		return h
+
+	## M60: a wet realm's ground, shallow under its water and dry at its arrival.
+	func _wet(direction: Vector3, h: float) -> float:
+		var floor_at := realm.water_level - realm.water_floor
+		# A soft floor: deeper ground is squeezed into the last quarter of the depth.
+		var soft := floor_at + realm.water_floor * 0.25
+		if h < soft:
+			h = soft - realm.water_floor * 0.25 * (1.0 - exp((h - soft) / realm.water_floor))
+		var meters := direction.angle_to(realm.arrival.normalized()) * realm.radius
+		var rise := (
+			1.0 - smoothstep(RealmDef.DRY_RADIUS, RealmDef.DRY_RADIUS + RealmDef.DRY_BLEND, meters)
+		)
+		return maxf(h, lerpf(h, realm.water_level + realm.dry_rise, rise))
 
 	## Realm-relative surface point.
 	func surface(direction: Vector3) -> Vector3:

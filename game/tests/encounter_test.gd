@@ -204,36 +204,36 @@ func test_a_late_joiner_gets_the_flag_with_the_state() -> void:
 	assert_int(late.encounter.boss.action).is_equal(Enemy.Action.DOWN)
 
 
-func test_a_gate_opens_with_the_flag() -> void:
-	var gate := Portal.at(_ground(60.0), Vector3.ZERO, Vector3.BACK, "To nowhere", &"warden_fallen")
-	gate.realm = _site.realm.id
-	gate.up = _site.direction
+func test_the_gate_to_myrkfen_opens_with_the_flag() -> void:
+	# M60: the real gate behind the arrival, built with the seed, shut until the Warden falls.
+	var gate := Layout.portals()[0]
+	assert_str(gate.realm).is_equal("myrkfen")
+	assert_str(gate.needs_flag).is_equal("warden_fallen")
 	assert_bool(gate.is_open(_world)).is_false()
-	(
-		assert_bool(Portal.at(Vector3.ZERO, Vector3.ZERO, Vector3.BACK, "Open").is_open(_world))
-		. is_true()
-	)
-	await _raise()
-	_boss().take_hit(100000.0, Vector3.ZERO)
-	await _run(1)
-	assert_bool(gate.is_open(_world)).is_true()
-	# Stepping into it moves a player to the realm's arrival ring, once the flag is set.
-	Layout.portals().append(gate)
-	var player := _players[0]
-	player.place(gate.position)
-	await _run(1)
-	assert_float(player.global_position.distance_to(Layout.spawn_point(1))).is_less(0.01)
-
-
-func test_a_shut_gate_stays_shut() -> void:
-	var gate := Portal.at(_ground(30.0), Vector3.ZERO, Vector3.BACK, "To nowhere", &"warden_fallen")
-	gate.realm = _site.realm.id
-	gate.up = _site.direction
-	Layout.portals().append(gate)
 	var player := _players[0]
 	player.place(gate.position)
 	await _run(2)
 	assert_float(player.global_position.distance_to(gate.position)).is_less(1.0)
+	await _raise()
+	_boss().take_hit(100000.0, Vector3.ZERO)
+	await _run(1)
+	assert_bool(gate.is_open(_world)).is_true()
+	# A downed player (M56) does not pass, a standing one does: to Myrkfen's arrival ring.
+	player.place(gate.position)
+	player.action = SimPlayer.Action.DOWNED
+	player.action_length = 1000
+	await _run(1)
+	assert_float(player.global_position.distance_to(gate.position)).is_less(1.0)
+	player.action = SimPlayer.Action.NONE
+	await _run(1)
+	var myrkfen := Layout.realm_by_id("myrkfen")
+	assert_str(Layout.place_at(player.global_position)).is_equal("myrkfen")
+	assert_float(player.global_position.distance_to(Layout.arrival_point(gate, 1))).is_less(0.01)
+	# The way back is open and leads home.
+	var back := Layout.portals()[1]
+	assert_str(back.realm).is_equal("barrowlands")
+	assert_str(Layout.place_at(back.position)).is_equal(myrkfen.id)
+	assert_bool(back.is_open(_world)).is_true()
 
 
 func test_slam_hits_in_front_only_on_the_curved_ground() -> void:

@@ -130,7 +130,9 @@ func _post_bosses() -> void:
 	for encounter_node in encounters:
 		encounter_node.site = BossSite.at(encounter_node.realm, world_seed)
 		encounter_node.boss.become(
-			Combat.enemy_kind(&"warden"), encounter_node.post(), Enemy.Action.HIDDEN
+			Combat.enemy_kind(encounter_node.realm.boss_kind),
+			encounter_node.post(),
+			Enemy.Action.HIDDEN
 		)
 
 
@@ -170,7 +172,7 @@ func _add_pool() -> void:
 		fight.name = "Encounter_%s" % Layout.realms()[i].id
 		fight.realm = Layout.realms()[i]
 		fight.boss = pool_slot(i)
-		fight.boss.kind = Combat.enemy_kind(&"warden")
+		fight.boss.kind = Combat.enemy_kind(fight.realm.boss_kind)
 		fight.networked()
 		add_child(fight)
 		encounters.append(fight)

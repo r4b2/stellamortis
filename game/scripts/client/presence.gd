@@ -75,7 +75,9 @@ static func place(client: GameClient) -> String:
 	var where := Layout.place_at(client.me.global_position)
 	var fight := Encounter.of(client, String(where))
 	if fight != null and fight.phase == Encounter.Phase.BOSS:
-		return "Facing the Warden"
+		return "Facing " + fight.realm.boss_title
 	if fight != null and fight.phase == Encounter.Phase.CLEARED:
-		return "The Warden has fallen"
-	return "In the " + String(where).capitalize()
+		var boss := fight.realm.boss_title
+		return boss.left(1).to_upper() + boss.substr(1) + " has fallen"
+	var realm := Layout.realm_by_id(String(where))
+	return "In " + realm.title if realm != null else "Between the realms"

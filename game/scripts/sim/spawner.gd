@@ -62,7 +62,7 @@ const ATTEMPTS := 8
 const LIFT := 0.1
 ## Pool slots from here on are the spawner's; the first ones are the realms' bosses (World.
 ## _add_pool, one per realm: raise this with the realm count).
-const FIRST_SLOT := 1
+const FIRST_SLOT := 2
 ## A camp wakes when a player is this close (m), and sleeps when all are farther than SLEEP.
 const WAKE := 90.0
 const SLEEP := 140.0

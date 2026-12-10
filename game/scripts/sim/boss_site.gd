@@ -92,6 +92,8 @@ static func _find(for_realm: RealmDef, world_seed: int) -> BossSite:
 	var site := BossSite.new()
 	site.realm = for_realm
 	site.direction = best
+	if for_realm.boss_island > 0.0:
+		best_level = maxf(best_level, for_realm.water_level + for_realm.boss_island)
 	site.level = roundi(best_level / Terrain.QUANTUM) * Terrain.QUANTUM
 	return site
 

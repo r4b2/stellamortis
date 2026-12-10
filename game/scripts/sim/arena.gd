@@ -45,6 +45,8 @@ var _site_encounter: Encounter
 var _site_embers: GPUParticles3D
 var _site_realm := &""
 var _site_was := Encounter.Phase.IDLE
+## M60: gates that need a flag, [portal, veil, light, label]: dark and sealed until it is set.
+var _sealed: Array = []
 
 
 func _init(with_visuals: bool) -> void:
@@ -68,6 +70,8 @@ func add_seeded_portals() -> void:
 	for portal in Layout.portals():
 		_portal(portal)
 	_arrival_look(Layout.start_realm())
+	for i in range(1, Layout.realms().size()):
+		_arrival_torches(Layout.realms()[i])
 
 
 ## Clients: the boss site's look (M22), from BossSite positions, the same on every client.
@@ -132,6 +136,10 @@ func _process(_delta: float) -> void:
 	if not visual:
 		return
 	_site_embers_update()
+	for gate: Array in _sealed:
+		var open := (gate[0] as Portal).is_open(self)
+		if open != (gate[1] as Node3D).visible:
+			_seal(gate, open)
 	var seconds := Time.get_ticks_msec() / 1000.0
 	for i in _torches.size():
 		var light := _torches[i]
@@ -191,6 +199,13 @@ func _arrival_look(realm: RealmDef) -> void:
 		root.transform = stones[k]
 		parent.add_child(root)
 		_gen(root, "ring_stone", k)
+	_arrival_torches(realm)
+	_station_looks(parent)
+
+
+## Two torches on posts behind a realm's arrival (every realm: M60 lights Myrkfen's).
+func _arrival_torches(realm: RealmDef) -> void:
+	var parent := places[StringName(realm.id)] as Node3D
 	for side: float in [-1.0, 1.0]:
 		var spot := Layout.arrival_spot(realm, -3.0, side * 5.5)
 		var root := Node3D.new()
@@ -199,7 +214,6 @@ func _arrival_look(realm: RealmDef) -> void:
 		parent.add_child(root)
 		_part(root, &"wood", Vector3(0.14, 1.7, 0.14), Vector3(0, 0.85, 0))
 		_torch(root, Vector3(0, 1.45, 0.07), Vector3.BACK, false)
-	_station_looks(parent)
 
 
 ## Where a station stands (Layout.station_post), its front toward the arrival.
@@ -430,7 +444,6 @@ func _portal(portal: Portal) -> Node3D:
 	light.omni_range = 8.0
 	light.position.y = 2.0
 	root.add_child(light)
-	Sounds.loop(root, &"portal", -8.0, 14.0)
 	var label := Label3D.new()
 	label.text = portal.label
 	label.font = load(Menus.TITLE_FONT)
@@ -440,7 +453,19 @@ func _portal(portal: Portal) -> Node3D:
 	label.font_size = 44
 	label.outline_size = 10
 	root.add_child(label)
+	if portal.needs_flag != &"":
+		_sealed.append([portal, veil, light, label])
+		_seal(_sealed.back(), false)
+	Sounds.loop(root, &"portal", -8.0, 14.0)
 	return root
+
+
+## A flagged gate's look: the veil and its light only once open.
+func _seal(gate: Array, open: bool) -> void:
+	var portal: Portal = gate[0]
+	(gate[1] as Node3D).visible = open
+	(gate[2] as Node3D).visible = open
+	(gate[3] as Label3D).text = portal.label if open else "%s (sealed)" % portal.label
 
 
 func _block(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:

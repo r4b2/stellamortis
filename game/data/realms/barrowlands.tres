@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_realm")
 id = "barrowlands"
+title = "the Barrowlands"
 center = Vector3(2500, 0, 1800)
 radius = 1000.0
 gravity = 9.8

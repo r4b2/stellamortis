@@ -89,6 +89,10 @@ static var _data: Tuning
 @export var crouch_noise := 0.5
 @export var sprint_noise := 2.0
 @export var quiet_speed := 0.5
+## M60 wading (Mire): the walk scale in water `wade_depth` m deep or deeper (shallower slows
+## less, linearly).
+@export var wade_slow := 0.6
+@export var wade_depth := 0.8
 ## M49 backstab: a melee hit within this arc (degrees) of an unaware enemy's back deals this
 ## many times (WeaponType.backstab for the daggers) and empties its poise.
 @export var backstab := 2.0

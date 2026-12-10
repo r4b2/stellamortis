@@ -5,8 +5,13 @@ extends Resource
 
 ## Gravity reaches this far above the surface.
 const GRAVITY_REACH := 300.0
+## M60: dry_rise holds out to DRY_RADIUS meters from the arrival and fades over DRY_BLEND more.
+const DRY_RADIUS := 45.0
+const DRY_BLEND := 40.0
 
 @export var id := ""
+## The name players read (gates, the map).
+@export var title := ""
 @export var center := Vector3.ZERO
 ## Radius of the sea-level sphere, meters.
 @export var radius := 1000.0
@@ -30,6 +35,16 @@ const GRAVITY_REACH := 300.0
 ## (Terrain.Field.water_line keeps the arrival and the boss disc dry). The default is below any
 ## ground: no water.
 @export var water_level := -1000.0
+## M60 (off at 0): the ground never lies deeper than this under water_level (no pools to drown
+## in; swimming is not built), the arrival's ground stands at least dry_rise over it out to
+## DRY_RADIUS, and the boss disc at least boss_island over it (an island).
+@export var water_floor := 0.0
+@export var dry_rise := 0.0
+@export var boss_island := 0.0
+## How its boss is named ("Facing the Warden").
+@export var boss_title := "the Warden"
+## The enemy kind of its boss (Combat.ENEMY_KINDS), raised by its Encounter.
+@export var boss_kind: StringName = &"warden"
 ## Ground shape, meters: low rolling moor, broad hills, a few ridges where the mask is high.
 @export var moor_height := 3.0
 @export var moor_wavelength := 120.0
