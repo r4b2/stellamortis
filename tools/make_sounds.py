@@ -175,6 +175,36 @@ def swoosh(seed: int) -> list[float]:
     return out
 
 
+def chop(seed: int) -> list[float]:
+    """A woody thunk: an axe biting into a trunk (M58)."""
+    rng = random.Random(seed)
+    band = Filter()
+    out = []
+    length = 0.32
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        _, b, _ = band.step(rng.uniform(-1, 1), 520, 3.0)
+        body = math.sin(2 * math.pi * 165 * t) * math.exp(-t * 26)
+        knock = math.sin(2 * math.pi * 410 * t) * math.exp(-t * 60)
+        out.append((0.9 * b * math.exp(-t * 30) + 0.7 * body + 0.35 * knock) * envelope(t, length, 0.002, 0.15))
+    return out
+
+
+def crack(seed: int) -> list[float]:
+    """A dry stone crack with a short ring: a pickaxe on rock (M58)."""
+    rng = random.Random(seed)
+    band = Filter()
+    out = []
+    length = 0.28
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        _, b, h = band.step(rng.uniform(-1, 1), 2400, 1.2)
+        ring = math.sin(2 * math.pi * 1310 * t) * math.exp(-t * 35)
+        thump = math.sin(2 * math.pi * 95 * t) * math.exp(-t * 40)
+        out.append((0.8 * h * math.exp(-t * 55) + 0.3 * ring + 0.5 * thump) * envelope(t, length, 0.001, 0.12))
+    return out
+
+
 def wind(seed: int, length: float, cutoff: float, gusts: float) -> list[float]:
     """Loopable wind: low passed noise with slow gusts (whole cycles over the loop)."""
     rng = random.Random(seed)
@@ -410,6 +440,8 @@ def main() -> None:
     write("skill", swoosh(200))
     write("level_up", chime(210, [392.0, 587.3, 784.0, 1174.7], 2.6, 98.0))
     write("downed", horn(210))
+    write("chop", chop(220))
+    write("crack", crack(230))
 
 
 if __name__ == "__main__":

@@ -71,6 +71,9 @@ static var library := {
 	&"wind_barrows": [SYNTH + "wind_barrows.wav"],
 	&"rain": [SYNTH + "rain.wav"],
 	&"gale": [SYNTH + "gale.wav"],
+	# M58: a tool on a tree and on rock.
+	&"chop": [SYNTH + "chop.wav"],
+	&"crack": [SYNTH + "crack.wav"],
 }
 static var _streams := {}
 

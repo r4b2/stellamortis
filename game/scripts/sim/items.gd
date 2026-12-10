@@ -36,6 +36,8 @@ const IDS: Array[StringName] = [
 	&"wood",
 	&"stone",
 	&"iron_ore",
+	&"axe_iron",
+	&"pickaxe_iron",
 ]
 
 static var _defs := {}

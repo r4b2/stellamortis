@@ -139,6 +139,7 @@ static func _builtins() -> void:
 	register("sword", "weapon_tool", SwordKind.build)
 	register("greatsword", "weapon_tool", GreatswordKind.build)
 	register("axe", "weapon_tool", AxeKind.build)
+	register("pickaxe", "weapon_tool", PickaxeKind.build)
 	register("crossbow", "weapon_tool", CrossbowKind.build)
 	register("mace", "weapon_tool", MaceKind.build)
 	register("spear", "weapon_tool", SpearKind.build)

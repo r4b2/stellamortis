@@ -64,6 +64,8 @@ static func length(look: StringName, params: Dictionary) -> float:
 			return DaggersKind.total(params)
 		&"axe":
 			return AxeKind.total(params)
+		&"pickaxe":
+			return PickaxeKind.total(params)
 		&"mace":
 			return MaceKind.total(params)
 		&"spear":

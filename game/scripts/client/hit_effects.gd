@@ -5,7 +5,7 @@ extends RefCounted
 ## a hit in the state, never the sim. Headless processes draw nothing.
 
 ## FROST and POISON drift off a body with a status (M50, StatusView).
-enum Kind { BLOOD, SPARKS, WOOD, EMBERS, GLINT, CRITICAL, FROST, POISON }
+enum Kind { BLOOD, SPARKS, WOOD, EMBERS, GLINT, CRITICAL, FROST, POISON, STONE }
 
 ## Damage that counts as a full-strength hit (a heavy swing).
 const HEAVY := 50.0
@@ -28,6 +28,7 @@ const COUNT := {
 	Kind.CRITICAL: 30,
 	Kind.FROST: 8,
 	Kind.POISON: 8,
+	Kind.STONE: 12,
 }
 const COUNT_SCALE := [0.4, 0.7, 1.0, 1.5]
 ## Per kind: lifetime (s), speed min and max (m/s), gravity (m/s^2), size (m), color.
@@ -44,6 +45,8 @@ const LOOK := {
 	# Frost breath rises slowly, poison drips.
 	Kind.FROST: [1.2, 0.2, 0.6, -0.4, 0.07, Color(0.72, 0.88, 1.0)],
 	Kind.POISON: [0.8, 0.3, 1.0, 6.0, 0.05, Color(0.42, 0.62, 0.1)],
+	# M58: grey chips off a pickaxed rock.
+	Kind.STONE: [0.5, 1.5, 4.5, 9.0, 0.06, Color(0.42, 0.41, 0.39)],
 }
 const POOL := 8
 

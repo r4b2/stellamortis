@@ -167,7 +167,8 @@ func _ready() -> void:
 	_start_kit()
 	_gathering = get_tree().get_first_node_in_group(Gathering.GROUP) as Gathering
 	if _gathering != null:
-		_gathering.changed.connect(_refell)
+		_gathering.changed.connect(_on_node)
+		_gathering.struck.connect(_on_struck)
 	for face in 6:
 		var job := _job(Vector4i(-1, face, 0, 0))
 		job.shell = true
@@ -562,6 +563,31 @@ func _finish(job: Job) -> void:
 	if job.cover and _cover_wanted.has(job.key) and job.density == _settings[4]:
 		entry.has_cover = true
 		entry.cover = _make_nodes(job.groups, true, entry.cover_recs)
+
+
+## M58: a node fell (it falls in view) or stood again.
+func _on_node(key: Vector4i, index: int, fell: bool) -> void:
+	_refell(key, index, fell)
+	var point := _point(key, index)
+	if fell and point != null:
+		var me := _own_player()
+		var mesh: Mesh = (_meshes[_solid_ids[point.kind]][0] as Array)[0]
+		var at := realm.center + point.position
+		NodesView.fell(self, point, at, mesh, me.global_position if me != null else at)
+
+
+func _on_struck(key: Vector4i, index: int, bounced: bool) -> void:
+	var point := _point(key, index)
+	if point != null:
+		NodesView.struck(self, point, realm.center + point.position, bounced)
+
+
+## A kept scatter point of a chunk in view, null for none.
+func _point(key: Vector4i, index: int) -> Scatter.Point:
+	var entry: Entry = _chunks.get(key)
+	if entry == null or not entry.has_points or index < 0 or index >= entry.points.size():
+		return null
+	return entry.points[index]
 
 
 ## M58: a node of a chunk fell or stood again: its scatter is packed again from the kept points.
