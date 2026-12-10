@@ -16,6 +16,8 @@ const FLAGS: Array[StringName] = [&"bolt_pierce", &"parry_stagger_long"]
 @export var tree: StringName = &""
 ## Tree perks that must be taken first (same tree).
 @export var needs: Array[StringName] = []
+## The character level a tree perk opens at (M60 tier 2: past the first cap, after a boss).
+@export var level := 0
 ## Attribute id to value, summed like an item's.
 @export var attributes: Dictionary[StringName, int] = {}
 @export var flags: Array[StringName] = []

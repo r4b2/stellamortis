@@ -131,6 +131,9 @@ func spend(peer_id: int, id: StringName) -> bool:
 	var taken := perks(peer_id)
 	if perk == null or perk.tree == &"" or taken.has(id) or points(peer_id) <= 0:
 		return false
+	if level(peer_id) < perk.level:
+		notice.emit(peer_id, "Opens at level %d" % perk.level)
+		return false
 	for need in perk.needs:
 		if not taken.has(need):
 			notice.emit(peer_id, "Needs %s" % Perks.by_id(need).title)

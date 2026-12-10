@@ -196,6 +196,7 @@ func test_stone_kinds_fit_their_scatter_shape() -> void:
 		"boulder": Scatter.Kind.BOULDER,
 		"outcrop": Scatter.Kind.OUTCROP,
 		"standing_stone": Scatter.Kind.STANDING_STONE,
+		"bog_iron": Scatter.Kind.BOG_IRON,
 	}
 	for id: String in kinds:
 		var shape := ScatterShape.of_kind(kinds[id])

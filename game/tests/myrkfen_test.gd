@@ -106,3 +106,38 @@ func test_the_fen_has_its_own_scatter() -> void:
 	for species: Scatter.Species in [Scatter.Species.PINE, Scatter.Species.SPRUCE]:
 		for age: Scatter.Age in [Scatter.Age.YOUNG, Scatter.Age.GROWN, Scatter.Age.OLD]:
 			assert_bool(seen.has(Scatter.tree(species, age))).is_false()
+
+
+## M60 task 3: resin trees on the fen's dry ground and bog iron in its shallow water, both
+## resource nodes; the Barrowlands have neither.
+func test_resin_trees_and_bog_iron_are_fen_nodes() -> void:
+	var fen := _fen()
+	var field := Terrain.Field.new(fen, SEEDS[0])
+	var found := {}
+	var arrival := Terrain.chunk_at(fen, fen.arrival)
+	for dx in range(-6, 7):
+		for dy in range(-6, 7):
+			var chunk := Vector3i(arrival.x, arrival.y + dx, arrival.z + dy)
+			for point in Scatter.points(fen, SEEDS[0], chunk):
+				if point.kind == Scatter.Kind.BOG_IRON:
+					var depth := field.water_line() - (point.position.length() - fen.radius)
+					assert_float(depth).is_between(0.0, Scatter.FEN_IRON_DEPTH + 0.01)
+				found[point.kind] = true
+	assert_bool(found.has(Scatter.Kind.RESIN_TREE)).is_true()
+	assert_bool(found.has(Scatter.Kind.BOG_IRON)).is_true()
+	assert_bool(Scatter.is_tree(Scatter.Kind.RESIN_TREE)).is_true()
+	assert_bool(Scatter.is_tree(Scatter.Kind.BOG_IRON)).is_false()
+	var resin := ResourceNodes.def_of(Scatter.Kind.RESIN_TREE)
+	assert_str(String(resin.tool)).is_equal("axe")
+	assert_bool(resin.drops.has(&"resin")).is_true()
+	var iron := ResourceNodes.def_of(Scatter.Kind.BOG_IRON)
+	assert_str(String(iron.tool)).is_equal("pickaxe")
+	assert_bool(iron.drops.has(&"bog_iron")).is_true()
+	var barrows := Layout.realms()[0]
+	var home := Terrain.chunk_at(barrows, barrows.arrival)
+	for dx in range(-3, 4):
+		for point in Scatter.points(barrows, SEEDS[0], home + Vector3i(0, dx, 0)):
+			assert_bool(point.kind < Scatter.Kind.RESIN_TREE).is_true()
+	# Tier 2 gear waits for the Warden.
+	for id in [&"helm_fen", &"chest_fen", &"jerkin_resin"]:
+		assert_str(String(Recipe.by_id(id).needs_flag)).is_equal("warden_fallen")

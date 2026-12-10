@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Recipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"jerkin_resin"
+station = &"workbench"
+inputs = Dictionary[StringName, int]({&"hide": 8, &"resin": 5, &"bog_iron": 2})
+output = &"jerkin_resin"
+count = 1
+needs_flag = &"warden_fallen"

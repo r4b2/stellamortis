@@ -27,6 +27,11 @@ func test_a_perk_shows_taken_open_or_locked() -> void:
 	assert_int(CharacterPanel.look_of(honed, taken, 1)).is_equal(P.OPEN)
 	assert_int(CharacterPanel.look_of(edge, taken, 0)).is_equal(P.TAKEN)
 	assert_str(CharacterPanel.tooltip(honed)).contains("Needs: %s" % edge.title)
+	# M60: tier 2 stays locked below its level.
+	var sinew := Perks.by_id(&"warrior_sinew")
+	assert_int(CharacterPanel.look_of(sinew, none, 5, sinew.level - 1)).is_equal(P.LOCKED)
+	assert_int(CharacterPanel.look_of(sinew, none, 5, sinew.level)).is_equal(P.OPEN)
+	assert_str(CharacterPanel.tooltip(sinew)).contains("Opens at level")
 
 
 func test_set_lines_and_tooltip_rows_count_the_worn_pieces() -> void:

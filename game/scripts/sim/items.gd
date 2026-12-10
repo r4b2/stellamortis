@@ -66,6 +66,14 @@ const IDS: Array[StringName] = [
 	&"rune_spirit",
 	&"rune_stone",
 	&"rune_wind",
+	&"resin",
+	&"bog_iron",
+	&"helm_fen",
+	&"chest_fen",
+	&"legs_fen",
+	&"hood_resin",
+	&"jerkin_resin",
+	&"leggings_resin",
 ]
 
 static var _defs := {}

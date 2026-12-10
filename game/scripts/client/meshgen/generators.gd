@@ -109,6 +109,8 @@ static func _ensure() -> void:
 static func _builtins() -> void:
 	for id in ["rock", "boulder", "outcrop"]:
 		register(id, id, RockKind.build.bind(id))
+	register("bog_iron", "boulder", RockKind.build.bind("bog_iron"))
+	register("resin_tree", "tree_grown", ResinTreeKind.build)
 	register("standing_stone", "standing_stone", StandingStoneKind.build)
 	register("mound", "standing_stone", MoundKind.build)
 	for id in ["grass_tuft", "grass_tall", "reed"]:

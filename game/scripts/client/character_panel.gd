@@ -116,19 +116,19 @@ func refresh() -> void:
 	for child in _trees.get_children():
 		child.queue_free()
 	for tree in Perks.TREES:
-		_trees.add_child(_tree(tree, taken, points))
+		_trees.add_child(_tree(tree, taken, points, level))
 	_sets.text = "\n".join(set_lines(_inventory))
 	var cost := roundi(need * Levels.data().respec_share)
 	_respec.text = "Forget all perks  (%d XP, at the arrival's shrine)" % cost
 	_respec.disabled = taken.is_empty()
 
 
-func _tree(tree: StringName, taken: Array[StringName], points: int) -> VBoxContainer:
+func _tree(tree: StringName, taken: Array[StringName], points: int, level: int) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.custom_minimum_size.x = 240
 	box.add_child(Menus.title(TREE_NAMES.get(tree, String(tree)), 18))
 	for perk in Perks.of_tree(tree):
-		var look := look_of(perk, taken, points)
+		var look := look_of(perk, taken, points, level)
 		var button := Menus.button(perk.title, _send.bind(Net.PerkOp.SPEND, String(perk.id)))
 		button.focus_mode = Control.FOCUS_NONE
 		button.tooltip_text = tooltip(perk)
@@ -146,10 +146,14 @@ func _send(op: Net.PerkOp, id: String) -> void:
 
 
 ## How a tree perk shows: taken, open to take now (a point and its prerequisites), or locked.
-static func look_of(perk: Perk, taken: Array[StringName], points: int) -> Look:
+static func look_of(
+	perk: Perk, taken: Array[StringName], points: int, level := Levels.MAX_LEVEL
+) -> Look:
 	if taken.has(perk.id):
 		return Look.TAKEN
-	if points <= 0 or not perk.needs.all(func(id: StringName) -> bool: return taken.has(id)):
+	if points <= 0 or level < perk.level:
+		return Look.LOCKED
+	if not perk.needs.all(func(id: StringName) -> bool: return taken.has(id)):
 		return Look.LOCKED
 	return Look.OPEN
 
@@ -162,6 +166,8 @@ static func tooltip(perk: Perk) -> String:
 		for id in perk.needs:
 			names.append(Perks.by_id(id).title)
 		lines.append("Needs: %s" % ", ".join(names))
+	if perk.level > 0:
+		lines.append("Opens at level %d" % perk.level)
 	return "\n".join(lines)
 
 

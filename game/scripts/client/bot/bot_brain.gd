@@ -558,7 +558,7 @@ func _nearest_tree() -> Array:
 			var point: Scatter.Point = list[index]
 			if gone.has(index) or ResourceNodes.hit_of(point, tool, 1.0) <= 0.0:
 				continue
-			if point.kind >= Scatter.Kind.ROCK:
+			if not Scatter.is_tree(point.kind):
 				continue
 			var at := realm.center + point.position
 			var distance := at.distance_to(me.global_position)

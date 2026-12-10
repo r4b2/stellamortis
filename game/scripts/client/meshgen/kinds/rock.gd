@@ -1,9 +1,9 @@
 class_name RockKind
 extends RefCounted
-## Rock (0.5 to 2 m), boulder (2 to 5 m) and outcrop (5 to 12 m): a displaced icosphere stretched
-## to the kind's `ScatterShape` box, sunk into the ground, with corners chipped off and a few
-## smaller chunks beside it. Also the shared lump and warp helpers of the other stone and cover
-## kinds (M37 task 3).
+## Rock (0.5 to 2 m), boulder (2 to 5 m), outcrop (5 to 12 m) and bog iron (M60, rusty, low): a
+## displaced icosphere stretched to the kind's `ScatterShape` box, sunk into the ground, with
+## corners chipped off and a few smaller chunks beside it. Also the shared lump and warp helpers
+## of the other stone and cover kinds (M37 task 3).
 
 ## Per id: width, height above the ground, depth in meters. The same as the kind's
 ## `ScatterShape` box (data/scatter/), which `meshgen_test` holds it to.
@@ -11,6 +11,7 @@ const NOMINAL := {
 	"rock": Vector3(1.2, 0.8, 1.2),
 	"boulder": Vector3(3.2, 1.8, 3.2),
 	"outcrop": Vector3(8.0, 3.2, 6.0),
+	"bog_iron": Vector3(1.6, 0.7, 1.6),
 }
 ## Share of the whole height that is under the ground (STYLE: 10 to 25 %).
 const SINK := 0.15
@@ -23,16 +24,28 @@ const CUTS := Vector2i(2, 5)
 const CUT_DRAWS := 5
 ## Per id, per level of detail (full, half, far).
 const MAIN_DETAIL := {
-	"rock": Vector3i(1, 1, 0), "boulder": Vector3i(2, 1, 0), "outcrop": Vector3i(2, 1, 0)
+	"rock": Vector3i(1, 1, 0),
+	"boulder": Vector3i(2, 1, 0),
+	"outcrop": Vector3i(2, 1, 0),
+	"bog_iron": Vector3i(1, 1, 0),
 }
 const CHUNKS := {
-	"rock": Vector3i(1, 0, 0), "boulder": Vector3i(0, 2, 1), "outcrop": Vector3i(4, 4, 3)
+	"rock": Vector3i(1, 0, 0),
+	"boulder": Vector3i(0, 2, 1),
+	"outcrop": Vector3i(4, 4, 3),
+	"bog_iron": Vector3i(3, 2, 1),
 }
 const CHUNK_DETAIL := {
-	"rock": Vector3i(1, 0, 0), "boulder": Vector3i(0, 0, 0), "outcrop": Vector3i(1, 0, 0)
+	"rock": Vector3i(1, 0, 0),
+	"boulder": Vector3i(0, 0, 0),
+	"outcrop": Vector3i(1, 0, 0),
+	"bog_iron": Vector3i(0, 0, 0),
 }
 ## Chunk size as a fraction of the lump, and how far out (fraction of half the lump) it sits.
-const CHUNK_SIZE := {"rock": 0.45, "boulder": 0.4, "outcrop": 0.4}
+const CHUNK_SIZE := {"rock": 0.45, "boulder": 0.4, "outcrop": 0.4, "bog_iron": 0.5}
+## Palette roles of the main lump and of every other chunk (M60: bog iron is rusty lumps).
+const ROLES := {"bog_iron": [&"rust", &"stone_dark"]}
+const STONE_ROLES: Array[StringName] = [&"stone", &"stone_dark"]
 const CHUNK_REACH := Vector2(0.45, 0.7)
 
 
@@ -58,11 +71,12 @@ static func build(rng: RandomNumberGenerator, palette: Palette, lod: int, id: St
 			+ Vector3(0.0, chunk_size.y * 0.25, 0.0)
 		)
 		chunks.append([chunk_size, middle, rng.randi()])
+	var roles: Array = ROLES.get(id, STONE_ROLES)
 	var main_detail: Vector3i = MAIN_DETAIL[id]
 	var parts: Array = [
 		MeshKit.paint(
 			lump(rng, size, at, main_detail[lod], planes),
-			palette.color(&"stone"),
+			palette.color(roles[0]),
 			rng,
 			Vector3.DOWN,
 			look
@@ -73,7 +87,7 @@ static func build(rng: RandomNumberGenerator, palette: Palette, lod: int, id: St
 		var chunk_rng := RandomNumberGenerator.new()
 		chunk_rng.seed = chunks[i][2]
 		var chunk := lump(chunk_rng, chunks[i][0], chunks[i][1], chunk_detail[lod], [])
-		var role := &"stone_dark" if i % 2 == 0 else &"stone"
+		var role: StringName = roles[1] if i % 2 == 0 else roles[0]
 		parts.append(MeshKit.paint(chunk, palette.color(role), rng, Vector3.DOWN, look))
 	return MeshKit.merge(parts)
 

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/node_def.gd" id="1_node"]
+
+[resource]
+script = ExtResource("1_node")
+id = &"resin_tree"
+tool = &"axe"
+tier = 1
+health = 5.0
+drops = Dictionary[StringName, int]({&"wood": 3, &"resin": 2})
+regrow = 2400.0

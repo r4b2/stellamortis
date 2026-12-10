@@ -14,7 +14,7 @@ const SINK := 1.5
 
 ## A tool struck a node standing at `at` (world) along `up`.
 static func struck(holder: Node3D, point: Scatter.Point, at: Vector3, bounced: bool) -> void:
-	var tree := point.kind < Scatter.Kind.ROCK
+	var tree := Scatter.is_tree(point.kind)
 	var chip := at + point.up * 1.1
 	var kind := HitEffects.Kind.WOOD if tree else HitEffects.Kind.STONE
 	HitEffects.burst(holder, chip, point.up, HitEffects.Kind.SPARKS if bounced else kind)
@@ -26,7 +26,7 @@ static func struck(holder: Node3D, point: Scatter.Point, at: Vector3, bounced: b
 static func fell(
 	holder: Node3D, point: Scatter.Point, at: Vector3, mesh: Mesh, away_from: Vector3
 ) -> void:
-	if point.kind >= Scatter.Kind.ROCK or mesh == null:
+	if not Scatter.is_tree(point.kind) or mesh == null:
 		for i in 3:
 			HitEffects.burst(
 				holder, at + point.up * (0.4 + 0.5 * i), point.up, HitEffects.Kind.STONE

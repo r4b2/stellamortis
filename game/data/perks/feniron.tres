@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"feniron"
+title = "Fen-Iron"
+text = "Iron drawn from the bog: poison hurts 3 less and health grows by 15."
+attributes = Dictionary[StringName, int]({&"resist_poison": 3, &"health": 15})

@@ -252,6 +252,18 @@ func test_spend_needs_a_point_and_the_prerequisites() -> void:
 	assert_float((_inventories._stats[1] as Stats).melee_scale).is_equal_approx(1.1, 0.0001)
 
 
+## M60: tier 2 perks open only past the first cap, once a boss has raised it.
+func test_tier_two_waits_for_its_level() -> void:
+	var tier_two := Perks.by_id(&"warrior_sinew")
+	assert_int(tier_two.level).is_greater(_levels.cap(0))
+	_leveling.give(1, 100000000)
+	assert_int(_leveling.points(1)).is_greater(0)
+	assert_bool(_leveling.spend(1, tier_two.id)).is_false()
+	_world.encounter.phase = Encounter.Phase.CLEARED
+	_leveling.give(1, 100000000)
+	assert_bool(_leveling.spend(1, tier_two.id)).is_true()
+
+
 func test_respec_at_the_arrival_shrine_for_xp() -> void:
 	_leveling.give(1, _levels.need(1))
 	_leveling.spend(1, &"ranger_eye")

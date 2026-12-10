@@ -34,6 +34,9 @@ enum Kind {
 	MOUND,
 	## M52: an old shrine at each ShrineSite (after the random points, like the boss ring).
 	SHRINE,
+	## M60: Myrkfen's dead trees that weep resin, and bog iron lumps in its shallow water.
+	RESIN_TREE,
+	BOG_IRON,
 }
 enum Species { PINE, SPRUCE, BIRCH, OAK, DEAD_TREE }
 
@@ -107,6 +110,11 @@ const FEN_OPEN_CHANCE := 0.035
 const FEN_ROCK_CHANCE := 0.01
 ## Trees keep this far (m) over the water line (their roots rot in it).
 const FEN_TREE_DRY := 0.3
+## Share of the fen's grown and old dead trees that are resin trees.
+const FEN_RESIN_SHARE := 0.5
+## Bog iron: the chance of a candidate in water no deeper than FEN_IRON_DEPTH meters.
+const FEN_IRON_CHANCE := 0.03
+const FEN_IRON_DEPTH := 0.7
 ## Candidates this close (m) to a chunk's edge, from the chunks around it, take part in its
 ## spacing: more than the biggest room plus the biggest body.
 const BAND := 16.0
@@ -128,6 +136,11 @@ class Point:
 	## Meters: how much ground the thing keeps for itself (its spacing) and its solid footprint.
 	var room := 0.0
 	var body := 0.0
+
+
+## Whether a kind is a tree (felled with an axe, falls when felled).
+static func is_tree(kind: int) -> bool:
+	return kind < Kind.ROCK or kind == Kind.RESIN_TREE
 
 
 static func _is_old(kind: int) -> bool:
@@ -247,18 +260,19 @@ static func _candidates(
 			if site.covers(direction):
 				continue
 			var height := field.height(direction)
-			# Nothing stands in water (M45).
-			if height < field.water_line():
+			var dry := height - field.water_line()
+			# Nothing stands in water (M45) but the fen's bog iron (M60).
+			if dry < 0.0 and not (realm.biome == FEN and _bog_iron(roll, -dry)):
 				continue
 			var flat := Terrain._normal(field, direction).dot(direction)
 			var at := direction * realm.radius
 			var wood := forest.get_noise_3d(at.x, at.y, at.z)
 			var old_wood := age_noise.get_noise_3d(at.x, at.y, at.z) + (variant - 0.5) * AGE_BLUR
-			var kind := (
-				_fen_kind(roll, variant, height - field.water_line(), flat, wood, old_wood)
-				if realm.biome == FEN
-				else _kind(roll, variant, height, flat, wood, old_wood)
-			)
+			var kind: int = Kind.BOG_IRON
+			if realm.biome != FEN:
+				kind = _kind(roll, variant, height, flat, wood, old_wood)
+			elif dry >= 0.0:
+				kind = _fen_kind(roll, variant, dry, flat, wood, old_wood)
 			if kind < 0:
 				continue
 			point.kind = kind as Kind
@@ -408,14 +422,26 @@ static func _fen_kind(
 			age = Age.YOUNG
 		if wood > FEN_WOOD_FROM:
 			if roll < FEN_DEAD_CHANCE:
-				return tree(Species.DEAD_TREE, age)
+				return _fen_dead(age, variant)
 			if roll < FEN_BIRCH_CHANCE:
 				return tree(Species.BIRCH, Age.YOUNG if age == Age.YOUNG else Age.GROWN)
 		elif wood > FEN_OPEN_FROM and roll < FEN_OPEN_CHANCE:
-			return tree(Species.DEAD_TREE, age)
+			return _fen_dead(age, variant)
 	if roll > 1.0 - FEN_ROCK_CHANCE:
 		return _rock(variant, MOOR_SHARES)
 	return -1
+
+
+## A dead tree of the fen: grown and old ones weep resin by the variant roll.
+static func _fen_dead(age: Age, variant: float) -> int:
+	if age != Age.YOUNG and fposmod(variant * 13.0, 1.0) < FEN_RESIN_SHARE:
+		return Kind.RESIN_TREE
+	return tree(Species.DEAD_TREE, age)
+
+
+## Whether a fen candidate `depth` meters under the water line is bog iron.
+static func _bog_iron(roll: float, depth: float) -> bool:
+	return depth < FEN_IRON_DEPTH and roll < FEN_IRON_CHANCE
 
 
 ## A rock, boulder or outcrop by the variant roll: under shares.x a rock, under shares.y a
