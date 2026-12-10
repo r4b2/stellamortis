@@ -2,7 +2,7 @@
 telegraph cue, embers, the portal hum and travel shimmer, the gravity well rumble, a jump pad
 whoom, and ambience loops (wind for the keep and the Barrows, torch crackle; M44: rain and a
 gale; M45: splashes underfoot; M46: hit layers for fire, frost, poison and spirit; M54: the
-ping, a small bell; M56: the downed horn). Standard library
+ping, a small bell; M56: the downed horn; M53: a pot shattering, a flame whoosh). Standard library
 only; the output is checked in, so run this only to change a sound:
 
     python tools/make_sounds.py
@@ -413,6 +413,35 @@ def crossfade_loop(samples: list[float], seconds: float) -> list[float]:
     return body
 
 
+def shatter(seed: int) -> list[float]:
+    """A clay pot breaking (M53): a hard knock, then a shower of short bright ticks that thin out."""
+    rng = random.Random(seed)
+    band = Filter()
+    length = 0.5
+    out = []
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        knock = math.sin(2 * math.pi * 180 * t) * math.exp(-t * 60) * 1.2
+        _, b, high = band.step(rng.uniform(-1, 1), 4200, 1.4)
+        tick = rng.uniform(0.6, 1.0) * (1 if rng.random() < 0.5 else -1) if rng.random() < 0.02 * math.exp(-t * 6) else 0.0
+        out.append(knock + (high * 0.25 + b * 0.2) * math.exp(-t * 14) + tick)
+    return out
+
+
+def flame(seed: int) -> list[float]:
+    """Fire catching (M53): a low rushing whoosh that swells and settles into a soft roar."""
+    rng = random.Random(seed)
+    band = Filter()
+    length = 1.2
+    out = []
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        low, b, _ = band.step(rng.uniform(-1, 1), 300 + 900 * math.exp(-t * 4), 0.8)
+        crack = rng.uniform(-1, 1) * 0.8 if rng.random() < 0.003 else 0.0
+        out.append((low * 1.2 + b * 0.6 + crack) * envelope(t, length, 0.08, 0.7))
+    return out
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     write("twang", twang(30))
@@ -442,6 +471,8 @@ def main() -> None:
     write("downed", horn(210))
     write("chop", chop(220))
     write("crack", crack(230))
+    write("shatter", shatter(220))
+    write("flame", flame(230))
 
 
 if __name__ == "__main__":

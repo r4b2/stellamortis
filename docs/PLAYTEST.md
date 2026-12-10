@@ -495,3 +495,15 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 3 (craft): E at a station opens its panel: every recipe with its inputs, what is missing, and Make. Making takes the materials from the bag and puts the item in it ("Made X"); a full bag says "Bag full" and takes nothing. The wooden shield needs 8 wood, the iron pickaxe 4 wood and 4 iron scrap, iron scrap 2 ore at the smithy. Are the costs right for a first evening?
 - [ ] Task 3 (sets): the Scrap-iron set (helm, chest, legs from the smithy) widens the parry window and resists slashes; the Bonehide set (hood, jerkin, leggings from hide and bone at the workbench) makes rolls cheaper and adds stamina. Wear three pieces: the tooltip says "Set: ... 3/3". Are the two sets worth making over the loot?
 
+## M53 Throwables, bolt types and trinkets
+
+Start with `--debug-belt` (a frost flask, a fire pot and a poison jar on hotbar keys 6, 7 and 8, fire bolts worn, a salve and an antidote in the bag) to try it at once.
+
+- [ ] Task 1 (throw): a hotbar key on a pot throws it where the crosshair is, in an arc; it bursts on the first enemy or wall or on the ground. Is the arc readable, is 16 m/s with a small lift right, and is the 0.35 s wind-up too slow in a fight?
+- [ ] Task 1 (burst): a fire pot (3 m) sets every enemy in it burning, a frost flask (3.5 m) freezes, a poison jar (3 m) poisons; you and your friends are never hurt. Is one pot per group worth a hotbar slot? Do the radii read from the flames and bursts?
+- [ ] Task 1 (noise stone): thrown past a camp, the enemies who had not noticed you turn toward the noise ("?"), the alerted ones do not: does it open a backstab?
+- [ ] Task 2 (bolts): fire, frost, barbed (bleed) and heavy bolts in the bolt slot: the hit numbers show the new types, burn, frost and bleed start after a few hits, heavy bolts make enemies flinch longer. Plain bolts are free, special ones run out one per shot (skill shots stay plain).
+- [ ] Task 2 (cures): bandage ends bleeding (and heals), salve burning, warm draught frostbite, antidote poison; with nothing to cure the key does nothing and keeps the item.
+- [ ] Task 2 (trinkets): Wind Charm (+25 stamina), Quick-Draught Charm (drinks 40% faster: does the drink pose keep up?), Riposte Ring (+50% on a parried foe), Ring of the Second Wind (at zero health you stand up once with 30% instead of going down; a rest or a respawn gives it back). Which is worth a slot?
+- [ ] Task 3 (look and sound): the overhand throw pose, the pot spinning in flight, the shatter, the flames on the ground for a burn's length after a fire pot. Is anything too bright or too quiet?
+- [ ] Task 3 (bots): bot friends with pots throw one at two or more enemies close together and cure a running status when they carry the cure.

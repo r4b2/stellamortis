@@ -23,3 +23,5 @@ uses_heavy = false
 uses_riposte = false
 uses_skill = true
 presses_per_second = 4.0
+throws = true
+cures = true

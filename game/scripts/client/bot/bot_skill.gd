@@ -51,6 +51,13 @@ extends Resource
 ## meters (BotBrain._lift): just out of a swordsman's reach, so it lifts between blows in a fight
 ## (8 m never held in a camp fight: the suite of 2026-12-10 saw no revive).
 @export var lift_safe := 4.0
+## M53: throws a hotbar pot (BotBrain._throws) at a foe with throw_group foes (itself counted)
+## within the pot's burst, at most every throw_rest seconds, and uses a cure on a running status
+## when it carries one.
+@export var throws := false
+@export var throw_group := 2
+@export var throw_rest := 6.0
+@export var cures := false
 ## Cap on new button presses per second.
 @export var presses_per_second := 4.0
 

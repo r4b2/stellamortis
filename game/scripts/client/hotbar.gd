@@ -36,6 +36,8 @@ func show_inventory(inventory: Inventory) -> void:
 	for cell in CELLS:
 		var stack := inventory.at(cell)
 		_slots[cell].show_stack(stack, stack != null and Settings.junk.has(stack.id))
+		# M53: the throwable the next THROW throws is framed.
+		_slots[cell].mark(stack != null and picked != 0 and Items.index(stack.id) == picked, false)
 
 
 ## A key on a throwable picks it to throw at the next input read; false for anything else (the
@@ -47,6 +49,8 @@ func pick(inventory: Inventory, cell: int) -> bool:
 		return false
 	picked = Items.index(stack.id)
 	_tap = true
+	for slot in _slots:
+		slot.mark(slot.stack != null and Items.index(slot.stack.id) == picked, false)
 	return true
 
 

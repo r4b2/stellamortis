@@ -12,6 +12,7 @@ server's own tick loop time next to tps, so a starved server shows as such.
 Scenario fields: seed, spawn ("X,Y,Z" or "X,Y,Z;X,Y,Z", handed to the bots in turn), encounter
 ("boss"), wield (an item id every player wields, the server's --debug-wield; M50's daggers camp),
 fell (seconds: one player in turn goes down that often, the server's --debug-fell; M56),
+belt (true: every player joins with pots on the hotbar, fire bolts and cures, --debug-belt; M53),
 duration (seconds after everyone joined), end_on ("boss": stop when the Warden falls or
 every bot died once), fps (bot frame rate cap, big parties), repeats, party (per bot: skill, goal,
 seed, role, lag = round trip ms, jitter ms, loss percent), expect (see `check_expectations`).
@@ -91,6 +92,8 @@ def execute(scenario, out, godot_bin):
             server_args.append(f"--debug-wield={scenario['wield']}")
         if scenario.get("fell"):
             server_args.append(f"--debug-fell={scenario['fell']}")
+        if scenario.get("belt"):
+            server_args.append("--debug-belt")
         server = start(server_args, "server.log")
         procs.append(server)
         # The server builds the world (seconds) before it listens; a bot behind a lag proxy that
@@ -191,6 +194,7 @@ def mean(values):
 
 # M48 moves by attack id: weapon skills (and the greatsword's sweep), guard counters, jump attacks.
 MOVE_ENDS = ("_skill", "_sweep", "_counter", "_jump")
+THROW_ATTACKS = ("pot_fire", "flask_frost", "jar_poison")  # M53: ItemDef.throw_attack of the pots
 
 
 def analyse(scenario, out, info):
@@ -205,6 +209,8 @@ def analyse(scenario, out, info):
     stat = lambda: {"hits": 0, "dealt": 0.0, "taken": 0.0, "deaths": 0, "parries": 0, "blocks": 0, "rolls": 0}  # noqa: E731
     move_hits = 0  # M48: hits by skills, guard counters and jump attacks (ids end in MOVE_ENDS)
     broken_hits = 0  # M49: hits that broke an enemy's poise or landed on a broken one
+    ammo_hits = 0  # M53: bolt hits with special ammunition (attack ids bolt_*)
+    burst_hits = 0  # M53: enemies hit by a thrown pot's burst (attack ids of ItemDef.throw_attack)
     per_skill = {}
     taken_by_attack = {}
     kills = {}
@@ -217,6 +223,8 @@ def analyse(scenario, out, info):
                 s["dealt"] += e["damage"]
                 move_hits += 1 if str(e.get("attack", "")).endswith(MOVE_ENDS) else 0
                 broken_hits += 1 if e.get("broken") else 0
+                ammo_hits += 1 if str(e.get("attack", "")).startswith("bolt_") else 0
+                burst_hits += 1 if e.get("attack") in THROW_ATTACKS else 0
             elif e["target"] in skill:
                 s = per_skill.setdefault(skill[e["target"]], stat())
                 s["taken"] += e["damage"]
@@ -239,7 +247,10 @@ def analyse(scenario, out, info):
     flask = {"drink": 0, "rest": 0, "travel": 0}  # M52: flask drinks, finished rests, travels
     lifts = {"downed": 0, "revive": 0}  # M56: players gone down, revives
     crafts = {"fell": 0, "craft": 0}  # M58: nodes felled, recipes made
+    belt = {"throw": 0, "cure": 0, "second_wind": 0}  # M53: throws released, cures used, second winds
     for e in ev:
+        if e.get("e") in belt:
+            belt[e["e"]] += 1
         if e.get("e") in flask:
             flask[e["e"]] += 1
         if e.get("e") in lifts:
@@ -303,6 +314,7 @@ def analyse(scenario, out, info):
         "seconds": info["seconds"], "hits": player_hits, "move_hits": move_hits, "broken_hits": broken_hits, "deaths": sum(deaths.values()),
         "downs": lifts["downed"], "revives": lifts["revive"],
         "felled": crafts["fell"], "crafted": crafts["craft"],
+        "throws": belt["throw"], "burst_hits": burst_hits, "ammo_hits": ammo_hits, "cures": belt["cure"],
         "statuses": sum(statuses.values()),
         "levels": sum(1 for e in ev if e.get("e") == "level"),  # M57: level-ups of the players
         "statuses_player": sum(v for k, v in statuses.items() if k.startswith("player ")),
@@ -362,6 +374,12 @@ def check_expectations(expect, runs):
         "revives_min": lambda v: (min(sc("revives")) >= v, f"revives (worst run) {min(sc('revives')):.0f} >= {v}"),
         "felled_min": lambda v: (min(sc("felled")) >= v, f"nodes felled (worst run) {min(sc('felled')):.0f} >= {v}"),
         "crafted_min": lambda v: (min(sc("crafted")) >= v, f"recipes made (worst run) {min(sc('crafted')):.0f} >= {v}"),
+        "throws_min": lambda v: (min(sc("throws")) >= v, f"throws (worst run) {min(sc('throws')):.0f} >= {v}"),
+        "burst_hits_min": lambda v: (min(sc("burst_hits")) >= v,
+                                     f"enemies hit by bursts (worst run) {min(sc('burst_hits')):.0f} >= {v}"),
+        "ammo_hits_min": lambda v: (min(sc("ammo_hits")) >= v,
+                                    f"special ammunition hits (worst run) {min(sc('ammo_hits')):.0f} >= {v}"),
+        "cures_min": lambda v: (min(sc("cures")) >= v, f"cures (worst run) {min(sc('cures')):.0f} >= {v}"),
         "kills_min": lambda v: (min(sc("kills")) >= v, f"kills (worst run) {min(sc('kills')):.0f} >= {v}"),
         "snap_max_m": lambda v: (max(sc("snap_max_m")) <= v, f"largest correction {max(sc('snap_max_m')):.2f} m <= {v}"),
         "win_rate_min": lambda v: (mean(sc("win")) >= v, f"win rate {mean(sc('win')):.2f} >= {v}"),

@@ -216,6 +216,12 @@ static func draw_glyph(canvas: CanvasItem, def: ItemDef, rect: Rect2, color: Col
 			canvas.draw_rect(Rect2(p.call(-0.85, -0.45), Vector2(1.7, 0.9) * u), color, false, w)
 			canvas.draw_line(p.call(0.0, -0.3), p.call(0.0, 0.3), color, w)
 			canvas.draw_line(p.call(-0.3, 0.0), p.call(0.3, 0.0), color, w)
+		ItemDef.Kind.THROWABLE:
+			# A round pot with a stopper (M53).
+			canvas.draw_circle(p.call(0.0, 0.2), u * 0.65, Color(color, 0.3))
+			canvas.draw_arc(p.call(0.0, 0.2), u * 0.65, 0.0, TAU, 20, color, w)
+			canvas.draw_line(p.call(-0.2, -0.5), p.call(0.2, -0.5), color, w)
+			canvas.draw_line(p.call(0.0, -0.5), p.call(0.15, -0.85), color, w)
 		ItemDef.Kind.FLASK:
 			canvas.draw_circle(p.call(0.0, 0.3), u * 0.55, Color(color, 0.3))
 			canvas.draw_arc(p.call(0.0, 0.3), u * 0.55, 0.0, TAU, 20, color, w)

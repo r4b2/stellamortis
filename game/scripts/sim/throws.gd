@@ -95,9 +95,11 @@ static func burst(p: SimPlayer, item: ItemDef, at: Vector3) -> void:
 	var def := Combat.attack(item.throw_attack)
 	if def == null:
 		return
+	var hits := 0
 	for node in p.get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if enemy.action == Enemy.Action.HIDDEN or not enemy.alive():
+		# A rising enemy takes no hit (Enemy.take_hit), nor a status.
+		if not enemy.alive() or enemy.action == Enemy.Action.RISE:
 			continue
 		if enemy.center().distance_to(at) > def.burst + enemy.radius:
 			continue
@@ -114,7 +116,8 @@ static func burst(p: SimPlayer, item: ItemDef, at: Vector3) -> void:
 		Status.hit_enemy(enemy, def.buildup, damage)
 		enemy.damagers[p.peer_id] = true
 		SimPlayer._mutate(enemy)
+		hits += 1
 		if EventLog.server:
 			EventLog.player_hit(p.peer_id, enemy, item.throw_attack, damage)
 	if EventLog.server:
-		EventLog.note("burst", {"peer": p.peer_id, "item": item.id})
+		EventLog.note("burst", {"peer": p.peer_id, "item": item.id, "hits": hits})

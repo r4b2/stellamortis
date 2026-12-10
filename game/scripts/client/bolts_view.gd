@@ -88,19 +88,21 @@ func _process(_delta: float) -> void:
 	var velocities: PackedVector3Array = shooter.get("bolt_vel")
 	for i in _darts.size():
 		var dart := _darts[i]
-		var flying := life[i] > 0
+		# M53: thrown pots fly in a player's bolt slots too; ThrowsView draws those.
+		var thrown := shooter is SimPlayer and Throws.thrown(shooter as SimPlayer, i)
+		var flying := life[i] > 0 and not thrown
 		if flying:
 			var velocity := velocities[i]
 			var at := positions[i] + velocity * ahead
 			var axis_up := Vector3.UP if absf(velocity.normalized().y) < 0.99 else Vector3.RIGHT
 			dart.global_transform = Transform3D(Basis.looking_at(velocity, axis_up), at)
-		elif _was_flying[i] > 0:
+		elif _was_flying[i] > 0 and not thrown:
 			_burst(positions[i])
 			if color == PLAYER_COLOR:
 				Sounds.play(_darts[i], &"bolt_hit", -6.0)
 		dart.visible = flying
 		(dart.get_node("Trail") as GPUParticles3D).emitting = flying
-		_was_flying[i] = life[i]
+		_was_flying[i] = life[i] if not thrown else 0
 
 
 func _burst(at: Vector3) -> void:

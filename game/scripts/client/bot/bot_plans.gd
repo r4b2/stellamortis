@@ -34,6 +34,15 @@ static func fill(
 		if ranged:
 			controls.buttons |= b.BLOCK
 		return
+	if plan.begins_with("throw:"):
+		# M53 screenshots (with --debug-belt): throws the item after the colon along --look every
+		# 3 s from 2 s on.
+		controls.move = Vector2.ZERO
+		controls.yaw = yaw
+		controls.pitch = pitch
+		controls.throw_item = Items.index(StringName(plan.trim_prefix("throw:")))
+		controls.buttons = b.THROW if fmod(seconds, 3.0) < 0.2 and seconds > 2.0 else 0
+		return
 	if plan == "shoot":
 		controls.move = Vector2.ZERO
 		controls.yaw = yaw

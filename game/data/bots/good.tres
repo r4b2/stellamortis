@@ -26,3 +26,5 @@ uses_counter = true
 minds_status = true
 presses_per_second = 6.0
 reads_types = true
+throws = true
+cures = true

@@ -54,6 +54,10 @@ var goal_point: Variant = null
 ## Returns where the objects it could take lie (an Array of Vector3), and eats what heals.
 var drops: Callable
 var heal: Callable
+## M53: uses a cure for a Status.Kind from the bag; true when it had one.
+var cure: Callable
+## M53: its throws and cures.
+var items := BotItems.new()
 ## M52: asks the server to use the shrine of a key (Net.use_shrine).
 var rest: Callable
 ## M58: asks the server to make a recipe (Net.craft), and returns the own inventory copy.
@@ -111,7 +115,7 @@ var _tree_until := 0.0
 
 
 ## A brain for a bot client (GameClient with --bot-skill): its skill file, goal and seed, and the
-## client's ways to see drops, heal, rest and craft.
+## client's ways to see drops, heal, cure, rest and craft.
 static func for_client(client: GameClient) -> BotBrain:
 	var skill_file := load("res://data/bots/%s.tres" % client.bot_skill) as BotSkill
 	if skill_file == null:
@@ -121,6 +125,7 @@ static func for_client(client: GameClient) -> BotBrain:
 	brain.me = client.me
 	brain.drops = client._objects.spots
 	brain.heal = func() -> void: _eat_bandage(client)
+	brain.cure = func(kind: int) -> bool: return BotItems.cure(kind, client)
 	brain.rest = func(key: String) -> void: client.net.use_shrine.rpc_id(1, key)
 	brain.craft = func(id: StringName) -> void: client.net.craft.rpc_id(1, String(id))
 	brain.bag = func() -> Inventory: return client.inventory
@@ -156,6 +161,7 @@ func fill(controls: PlayerControls, now: float) -> void:
 	if view != null:
 		_think(view, now, dt)
 	controls.weapon = SimPlayer.Weapon.CROSSBOW if crossbow else SimPlayer.Weapon.SWORD
+	controls.throw_item = items.throw_item
 	_output(controls, now)
 
 
@@ -419,6 +425,7 @@ func _think(view: Seen, now: float, dt: float) -> void:
 	if _dead or view.action == SimPlayer.Action.DOWNED:
 		return
 	_update_bias(now, dt)
+	items.cure_now(self, now)
 	var foe := _pick(view)
 	_arm(foe)
 	if foe != null or _any_foe(view):
@@ -433,6 +440,8 @@ func _think(view: Seen, now: float, dt: float) -> void:
 		state = State.ENGAGE
 		_look = _flat(foe.pos - me.global_position).normalized()
 		_swing(_type().counter, now, PlayerControls.Buttons.HEAVY)
+	elif foe != null and items.throws(self, view, now, foe):
+		state = State.ENGAGE
 	elif foe != null and _recovering(view, now):
 		state = State.RECOVER
 		_back_away(foe)

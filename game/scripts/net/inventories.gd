@@ -170,6 +170,8 @@ func _use(peer_id: int, inv: Inventory, cell: int) -> bool:
 		return false
 	inv.drop(cell, 1)
 	heal(peer_id, def.heal, false, def.cures)
+	if cures and EventLog.server:
+		EventLog.emit_now("cure", {"peer": peer_id, "item": def.id})
 	return true
 
 
@@ -289,19 +291,22 @@ func _apply_heals(tick: int) -> void:
 					player.status_left[kind] = 0
 
 
-## A throw at its release tick takes its item from the first hotbar cell holding it, once per
-## tick.
+## A throw at its release tick takes its item from the first hotbar cell holding it, a special
+## bolt one at its shot. Resimulations with late input run the release again, also at other
+## ticks, so a take counts only a whole action after the last one (no real throw or shot comes
+## sooner).
 func _spend_throws(tick: int) -> void:
-	var release := Throws.release_tick(Tuning.data())
+	var t := Tuning.data()
+	var release := Throws.release_tick(t)
 	for peer_id: int in _inventories:
 		var player := world.player(peer_id)
 		if player == null:
 			continue
-		var spent: Array = _spent.get(peer_id, [-1, -1])
+		var spent: Array = _spent.get(peer_id, [-100000, -100000])
 		_spent[peer_id] = spent
 		var inv: Inventory = _inventories[peer_id]
 		if player.action == SimPlayer.Action.THROW and player.action_time == release:
-			if spent[0] < tick:
+			if tick - spent[0] >= Combat.ticks(t.throw_time):
 				spent[0] = tick
 				var item := Items.def(player.throwing)
 				for cell in Inventory.BELT:
@@ -314,7 +319,7 @@ func _spend_throws(tick: int) -> void:
 		if (
 			player.action == SimPlayer.Action.SHOOT
 			and player.action_time == 0
-			and spent[1] < tick
+			and tick - spent[1] > Combat.ticks(t.shoot_recover)
 			and ammo != null
 			and ammo.id != &"bolt"
 		):

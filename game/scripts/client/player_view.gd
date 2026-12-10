@@ -62,6 +62,7 @@ func _init(of: SimPlayer, show_name: bool) -> void:
 	add_child(_model)
 	add_child(_status)
 	add_child(BoltsView.new(player))
+	add_child(ThrowsView.new(player))
 	if show_name:
 		var label := Label3D.new()
 		label.text = player.player_name
@@ -327,6 +328,9 @@ func _pose() -> void:
 		SimPlayer.Action.SHOOT:
 			var ticks := Combat.ticks(t.shoot_recover)
 			_model.play_timed(&"Pistol_Shoot", time / ticks * 0.6, t.shoot_recover / 0.6)
+		SimPlayer.Action.THROW:
+			var throw_time := Tuning.data().throw_time
+			_model.play_timed(&"OverhandThrow", time / Combat.ticks(throw_time), throw_time)
 		SimPlayer.Action.STAGGER:
 			var length := maxi(player.action_length, 1)
 			_model.play_timed(&"Hit_Chest", time / length, length / 30.0)

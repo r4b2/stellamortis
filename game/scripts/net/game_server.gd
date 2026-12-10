@@ -53,6 +53,9 @@ var spawn_at_boss := false
 var debug_loot := ""
 ## Debug (--debug-bag): joining players get a mixed bag and the gear is worn in part.
 var debug_bag := false
+## Debug (--debug-belt, M53): joining players carry throwables in hotbar cells 3 to 5, fire bolts
+## and a few cures.
+var debug_belt := false
 ## Debug (--debug-level=N): joining players reach level N and take the first perks they can.
 var debug_level := 0
 ## Debug (--debug-wield=ITEM): joining players wield ITEM (set 1, or set 2 when it shoots), for
@@ -559,6 +562,13 @@ func _on_hello(
 	var inventory := Inventory.for_character(character)
 	if debug_bag:
 		inventory = _debug_inventory()
+	if debug_belt:
+		inventory.cells[3] = Inventory.Stack.new(&"flask_frost", 5)
+		inventory.cells[4] = Inventory.Stack.new(&"pot_fire", 5)
+		inventory.cells[5] = Inventory.Stack.new(&"jar_poison", 5)
+		inventory.cells[6] = Inventory.Stack.new(&"salve", 3)
+		inventory.cells[7] = Inventory.Stack.new(&"antidote", 3)
+		inventory.cells[Inventory.Cell.BOLTS] = Inventory.Stack.new(&"bolt_fire", 30)
 	if debug_wield != &"" and Items.by_id(debug_wield) != null:
 		var ranged := Items.by_id(debug_wield).slot == ItemDef.Slot.RANGED
 		var cell := Inventory.Cell.RANGED if ranged else Inventory.Cell.MAIN

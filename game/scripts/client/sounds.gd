@@ -46,6 +46,8 @@ static var library := {
 	&"load": [KENNEY + "metalClick.ogg"],
 	&"twang": [SYNTH + "twang.wav"],
 	&"skill": [SYNTH + "skill.wav"],
+	&"shatter": [SYNTH + "shatter.wav"],
+	&"flame": [SYNTH + "flame.wav"],
 	&"telegraph": [SYNTH + "telegraph.wav"],
 	&"telegraph_giant": [SYNTH + "telegraph_giant.wav"],
 	&"ember": [SYNTH + "ember.wav"],

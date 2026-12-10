@@ -1,0 +1,37 @@
+{
+  "about": "three average bots at the camp for 120 s with pots on the hotbar, fire bolts and cures (--debug-belt); two play the ranged role (the dead resist pierce, so a ranged bot often ends in melee): throws, bursts and fire bolts (M53)",
+  "seed": 1234,
+  "spawn": "2623.608,1002.496,1814.398",
+  "belt": true,
+  "duration": 120,
+  "party": [
+    {
+      "skill": "average",
+      "goal": "camp",
+      "seed": 1
+    },
+    {
+      "skill": "average",
+      "goal": "camp",
+      "role": "ranged",
+      "seed": 2
+    },
+    {
+      "skill": "average",
+      "goal": "camp",
+      "role": "ranged",
+      "seed": 3
+    }
+  ],
+  "expect": {
+    "desyncs_max": 0,
+    "script_errors_max": 0,
+    "tps_min": 29,
+    "tick_avg_ms_max": 20,
+    "snap_max_m": 2.0,
+    "kills_min": 3,
+    "throws_min": 1,
+    "burst_hits_min": 1,
+    "ammo_hits_min": 1
+  }
+}

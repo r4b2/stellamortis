@@ -1,6 +1,6 @@
 # M53 Throwables, bolt types and trinkets
 
-Status: Planned, detailed to file level (2026-12-10, after M50; re-checked against M49, M52, M56 and M57 on 2026-12-10).
+Status: Built (2026-12-10, v0.48.0), play-test pending (`docs/PLAYTEST.md`); open items in `docs/PLAN.md` §8.
 
 ## Goal
 

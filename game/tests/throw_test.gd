@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## Throws (M53 task 1, Throws): a throw needs its item on the hotbar, flies in a bolt slot with
 ## gravity, bursts on a wall and on an enemy, hurts and builds on every enemy in the radius and
 ## none outside, never a player; the noise stone only turns the unaware; the server takes one
-## item per release, also when the release tick runs again.
+## item per release, also when the release runs again (also a few ticks later), a special bolt one
+## per shot.
 
 const DELTA := 1.0 / 30.0
 const B := PlayerControls.Buttons
@@ -115,6 +116,14 @@ func test_a_burst_hurts_and_builds_on_every_enemy_in_its_radius() -> void:
 	assert_float(_player.health).is_equal(_player.max_health())
 
 
+func test_burst_spares_a_rising_enemy() -> void:
+	var rising := _enemy(Vector3(0, 0, -3), 2)
+	rising._set_action(Enemy.Action.RISE)
+	Throws.burst(_player, Items.by_id(&"pot_fire"), rising.center())
+	assert_float(rising.health).is_equal(rising.max_health)
+	assert_int(rising.status_left[Status.Kind.BURN]).is_equal(0)
+
+
 func test_burst_misses_players() -> void:
 	var other := SimPlayer.new()
 	_world.add_child(other)
@@ -161,11 +170,36 @@ func test_a_release_run_twice_takes_one_item() -> void:
 	body.action_time += 1
 	inventories._apply_gear(41)
 	assert_int(inv.at(2).count).is_equal(2)
+	# A resimulation with late input may put the same release a few ticks later.
 	body.action_time = Throws.release_tick(Tuning.data())
-	inventories._apply_gear(60)
+	inventories._apply_gear(44)
+	assert_int(inv.at(2).count).is_equal(2)
+	inventories._apply_gear(70)
 	assert_int(inv.at(2).count).is_equal(1)
 	assert_bool(body.stats.throwables.has(Items.index(&"jar_poison"))).is_true()
 	# The last one gone: the hotbar holds none to throw.
-	inventories._apply_gear(80)
+	inventories._apply_gear(100)
 	assert_object(inv.at(2)).is_null()
 	assert_bool(body.stats.throwables.has(Items.index(&"jar_poison"))).is_false()
+
+
+func test_a_special_bolt_is_taken_once_per_shot() -> void:
+	var world := auto_free(World.new(false)) as World
+	add_child(world)
+	var body := SimPlayer.new()
+	body.name = "Player7"
+	body.peer_id = 7
+	world.players.add_child(body)
+	var inventories := auto_free(Inventories.new()) as Inventories
+	inventories.net = auto_free(Net.new()) as Net
+	inventories.world = world
+	add_child(inventories)
+	var inv := Inventory.starting_kit()
+	inv.cells[Inventory.Cell.BOLTS] = Inventory.Stack.new(&"bolt_fire", 5)
+	inventories.add_peer(7, inv)
+	body._set_action(SimPlayer.Action.SHOOT)
+	inventories._apply_gear(40)
+	inventories._apply_gear(42)
+	assert_int(inv.at(Inventory.Cell.BOLTS).count).is_equal(4)
+	inventories._apply_gear(60)
+	assert_int(inv.at(Inventory.Cell.BOLTS).count).is_equal(3)
