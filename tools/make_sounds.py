@@ -392,6 +392,7 @@ def main() -> None:
     write("loot_epic", chime(191, [784.0, 1174.7, 1568.0], 1.4))
     write("loot_legendary", chime(192, [587.3, 880.0, 1174.7, 1760.0], 2.2, 146.8))
     write("skill", swoosh(200))
+    write("level_up", chime(210, [392.0, 587.3, 784.0, 1174.7], 2.6, 98.0))
 
 
 if __name__ == "__main__":

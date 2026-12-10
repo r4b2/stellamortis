@@ -170,6 +170,16 @@ func _set_perks(peer_id: int, list: Array[StringName]) -> void:
 	changed.emit(peer_id)
 
 
+## Debug (--debug-level): to `target` with half the next need, the first perks of each tree in
+## turn while points last (screenshots).
+func debug_raise(peer_id: int, target: int) -> void:
+	_level[peer_id] = clampi(target, 1, Levels.MAX_LEVEL)
+	_xp[peer_id] = Levels.data().need(level(peer_id)) / 2
+	for perk_id in Perks.IDS:
+		spend(peer_id, perk_id)
+	changed.emit(peer_id)
+
+
 ## A shrine was lit for the first time (a discovery): everyone in its realm.
 func on_lit(_peer_id: int, key: String) -> void:
 	var site := ShrineSite.by_key(key)

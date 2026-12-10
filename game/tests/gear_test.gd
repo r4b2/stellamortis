@@ -242,5 +242,7 @@ func test_bad_intents_change_nothing() -> void:
 		inventories._on_intent(
 			8, Net.Op.UNEQUIP if i % 2 == 0 else Net.Op.EQUIP, 33 if i % 2 == 0 else 0, 0
 		)
-	assert_int(applied[0]).is_less_equal(Inventories.MAX_INTENTS_PER_SECOND)
+	# The window is the wall clock's second: a loop that crosses one gets two windows.
+	assert_int(applied[0]).is_less_equal(2 * Inventories.MAX_INTENTS_PER_SECOND)
+	assert_int(applied[0]).is_less(100)
 	assert_int(applied[0]).is_greater(0)

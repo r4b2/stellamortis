@@ -1,6 +1,6 @@
 # M57 Levels, perks and sets
 
-Status: planned.
+Status: built (2026-12-10, v0.45.0), play-test pending.
 
 ## Goal
 

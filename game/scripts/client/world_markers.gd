@@ -15,6 +15,8 @@ var camera: Camera3D
 var me: Node3D
 ## The players node of the World (others are drawn when out of view).
 var players: Node
+## The grave holding the own XP is marked (M57).
+var objects: ObjectsView
 
 
 ## Where a marker goes: the projected point when it is in front and inside `rect` (shrunk by
@@ -57,6 +59,7 @@ func _draw() -> void:
 	var font := get_theme_font("font", "Label")
 	var rect := Rect2(Vector2.ZERO, size)
 	_draw_players(font, rect)
+	_draw_grave(font, rect)
 	var realm := Layout.realm_at(me.global_position)
 	for ping in marks.pings_in(realm):
 		var at: Vector3 = ping["at"]
@@ -106,3 +109,20 @@ func _draw_players(font: Font, rect: Rect2) -> void:
 		at.x = clampf(at.x, 4.0, size.x - width - 4.0)
 		draw_string_outline(font, at, text, 0, -1, 15, 4, Color(0, 0, 0, 0.7))
 		draw_string(font, at, text, 0, -1, 15, MapPanel.FRIEND)
+
+
+## The own grave with XP in it: a bone diamond with the XP and the distance, at the edge when
+## out of view.
+func _draw_grave(font: Font, rect: Rect2) -> void:
+	var grave := objects.own_grave() if objects != null else null
+	if grave == null:
+		return
+	var point := grave.rest + grave.up * LIFT
+	var p := edge_point(camera.unproject_position(point), camera.is_position_behind(point), rect)
+	Marks.draw_diamond(self, p, ObjectsView.GraveLook.BONE, 9.0)
+	var meters := roundi(me.global_position.distance_to(grave.rest))
+	var text := "Your grave  %d XP  %d m" % [grave.xp, meters]
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var at := Vector2(clampf(p.x - width * 0.5, 4.0, size.x - width - 4.0), p.y - 14.0)
+	draw_string_outline(font, at, text, 0, -1, 15, 4, Color(0, 0, 0, 0.7))
+	draw_string(font, at, text, 0, -1, 15, ObjectsView.GraveLook.BONE)

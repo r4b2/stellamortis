@@ -63,6 +63,7 @@ static var library := {
 	&"loot_pickup": [KENNEY + "confirmation_001.ogg"],
 	# A rare, epic or legendary drop landing (M51; ObjectsView.RARITY_SOUNDS).
 	&"loot_rare": [SYNTH + "loot_rare.wav"],
+	&"level_up": [SYNTH + "level_up.wav"],
 	&"loot_epic": [SYNTH + "loot_epic.wav"],
 	&"loot_legendary": [SYNTH + "loot_legendary.wav"],
 	&"chest_open": [KENNEY + "creak1.ogg"],

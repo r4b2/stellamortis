@@ -55,6 +55,8 @@ var look: Variant = null
 var map_start := ""
 ## Opens the inventory panel a second after the start (--inventory).
 var inventory_start := false
+## Opens the character panel a second after the start (--character, screenshots).
+var character_start := false
 var chat_start := ""
 ## The cell the panel's cursor starts on when opened by --inventory.
 var inventory_cursor := 0
@@ -187,6 +189,9 @@ func _ready() -> void:
 	_hud.world_markers.marks = _marks
 	_hud.world_markers.camera = _rig.camera
 	_hud.world_markers.players = _world.players
+	_hud.world_markers.objects = _objects
+	_hud.character.net = net
+	_hud.character.closed.connect(_grab)
 	_map.marks = _marks
 	_map.pin_wanted.connect(_place_pin)
 	_map.pin_dropped.connect(_drop_pin)
@@ -247,6 +252,7 @@ func _ready() -> void:
 		func(data: Dictionary) -> void: _write_character(Inventory.from_dict(data.get("inventory")))
 	)
 	net.notice_received.connect(func(text: String) -> void: _hud.notice(text))
+	net.leveled_received.connect(PlayerView.glow.bind(_world))
 	net.progress_received.connect(
 		func(level: int, xp: int, list: Array) -> void:
 			Settings.progress = CharacterSave.progress_of({"level": level, "xp": xp, "perks": list})
@@ -474,6 +480,8 @@ func _on_player_spawned(player: SimPlayer) -> void:
 		_grab()
 	if inventory_start:
 		get_tree().create_timer(1.0).timeout.connect(_open_inventory)
+	if character_start:
+		get_tree().create_timer(1.0).timeout.connect(_hud.character.toggle)
 	if chat_start != "":
 		get_tree().create_timer(1.0).timeout.connect(_hud.chat_box.demo.bind(chat_start))
 	if map_start != "":
@@ -600,6 +608,7 @@ func _show_inventory() -> void:
 	_panel.show_inventory(inventory)
 	_hud.hotbar.show_inventory(inventory)
 	_hud.weapon_bar.show_inventory(inventory)
+	_hud.character.show_for(inventory)
 	var stats := Stats.of(inventory, perks)
 	_panel.carry = stats.carry
 	_hud.worn_resist = stats.resist
@@ -659,6 +668,7 @@ func _read_controls(controls: PlayerControls) -> void:
 		(
 			_pause.visible
 			or _panel.visible
+			or _hud.character.visible
 			or _hud.emote_wheel.visible
 			or _map.editing
 			or _hud.chat_box.typing
@@ -700,7 +710,7 @@ func _process(delta: float) -> void:
 	_hud.room = room
 	_hud.minimap.map_open = _map.visible
 	_hud.compass.visible = not _map.visible
-	var covered := _pause.visible or _map.visible or _panel.visible
+	var covered := _pause.visible or _map.visible or _panel.visible or _hud.character.visible
 	var prompt := _objects.prompt if _objects.prompt != "" else _shrines_view.prompt
 	_hud.prompt = prompt if not covered else ""
 	_hud.prompt_color = _objects.prompt_color
@@ -943,6 +953,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_inventory()
 	elif _pause.visible:
 		return
+	elif event.is_action_pressed(&"character") and me != null and not _panel.visible:
+		_hud.character.toggle()
 	elif Hotbar.cell_for(event) >= 0:
 		send_intent(Net.Op.USE, Hotbar.cell_for(event))
 	elif _panel.visible:

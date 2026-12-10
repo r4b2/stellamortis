@@ -53,6 +53,8 @@ var spawn_at_boss := false
 var debug_loot := ""
 ## Debug (--debug-bag): joining players get a mixed bag and the gear is worn in part.
 var debug_bag := false
+## Debug (--debug-level=N): joining players reach level N and take the first perks they can.
+var debug_level := 0
 ## Debug (--debug-wield=ITEM): joining players wield ITEM (set 1, or set 2 when it shoots), for
 ## screenshots of a weapon's moves (M48).
 var debug_wield: StringName = &""
@@ -546,6 +548,8 @@ func _on_hello(
 			inventory.cells[Inventory.Cell.OFF] = null
 	_inventories.add_peer(id, inventory, CharacterSave.clean_id(player_id))
 	_leveling.add_peer(id, CharacterSave.progress_of(character.get("progress")))
+	if debug_level > 1:
+		_leveling.debug_raise(id, debug_level)
 	_world.spawn_player(id, _names[id], at, clampi(pick, -1, Gear.PLAYER_BODIES.size() - 1))
 	net.inventory_snapshot.rpc_id(id, _inventories.snapshot(id))
 	var progress := _leveling.progress(id)

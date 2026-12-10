@@ -104,6 +104,20 @@ func _process(delta: float) -> void:
 		_pose()
 
 
+## Net.leveled (bound to the world): the leveled player's body glows, if it is in view.
+static func glow(peer_id: int, _level: int, world: World) -> void:
+	var body := world.player(peer_id)
+	if body != null and body.has_node("View"):
+		(body.get_node("View") as PlayerView).level_up()
+
+
+## A new level (M57, Net.leveled): a gold flash, embers rising and the chime.
+func level_up() -> void:
+	_model.flash(Color(1.0, 0.78, 0.35, 0.55), 1.2)
+	HitEffects.burst(self, player.global_position + player.up, player.up, HitEffects.Kind.EMBERS)
+	Sounds.play(self, &"level_up")
+
+
 ## Rebuilds the held props whenever a worn item changes (the indices are rolled back state, so
 ## this runs on every change, not once).
 func _sync_gear() -> void:

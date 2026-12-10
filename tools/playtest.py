@@ -293,6 +293,7 @@ def analyse(scenario, out, info):
     scalars = {
         "seconds": info["seconds"], "hits": player_hits, "move_hits": move_hits, "broken_hits": broken_hits, "deaths": sum(deaths.values()),
         "statuses": sum(statuses.values()),
+        "levels": sum(1 for e in ev if e.get("e") == "level"),  # M57: level-ups of the players
         "statuses_player": sum(v for k, v in statuses.items() if k.startswith("player ")),
         "statuses_enemy": sum(v for k, v in statuses.items() if k.startswith("enemy ")),
         "kills": sum(kills.values()), "dealt": sum(s["dealt"] for s in per_skill.values()),

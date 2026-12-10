@@ -40,7 +40,9 @@ func _init() -> void:
 
 
 ## Shows `stack`, compared with `worn` (the stack in the gear cell of its slot, may be null).
-func show_item(stack: Inventory.Stack, worn: Inventory.Stack, compare: bool) -> void:
+func show_item(
+	stack: Inventory.Stack, worn: Inventory.Stack, compare: bool, wearing: Inventory = null
+) -> void:
 	var def := Items.by_id(stack.id)
 	var color := ItemDef.RARITY_COLORS[stack.rarity].to_html(false)
 	var text := "[b][color=#%s]%s[/color][/b]\n" % [color, def.title]
@@ -65,6 +67,8 @@ func show_item(stack: Inventory.Stack, worn: Inventory.Stack, compare: bool) -> 
 				% [(GOOD if row["better"] else BAD).to_html(false), row["diff"]]
 			)
 		text += "\n"
+	for line in perk_rows(def, wearing):
+		text += "[color=#%s]%s[/color]\n" % [CharacterPanel.GOLD.to_html(false), line]
 	if stack.count > 1:
 		text += (
 			"[color=#9a927f]%d held, %.1f together[/color]\n"
@@ -78,6 +82,24 @@ func show_item(stack: Inventory.Stack, worn: Inventory.Stack, compare: bool) -> 
 	_text.text = text.strip_edges()
 	size = Vector2.ZERO
 	visible = true
+
+
+## M57: the perks an item grants while worn, and its set: name, pieces worn of needed (in
+## `wearing`, the owner's inventory) and the set's perks.
+static func perk_rows(def: ItemDef, wearing: Inventory) -> Array[String]:
+	var lines: Array[String] = []
+	for id in def.perks:
+		var perk := Perks.by_id(id)
+		if perk != null:
+			lines.append("%s: %s" % [perk.title, perk.text])
+	var gear_set := SetDef.by_id(def.set_id)
+	if gear_set != null:
+		var worn: int = Stats.sets(wearing).get(def.set_id, 0) if wearing != null else 0
+		lines.append("Set: %s  %d/%d" % [gear_set.title, worn, gear_set.pieces])
+		for id in gear_set.perks:
+			var perk := Perks.by_id(id)
+			lines.append("  %s: %s" % [perk.title, perk.text])
+	return lines
 
 
 ## The stat rows of an item: {name, value, diff, better}; `diff` is "" without a worn item to

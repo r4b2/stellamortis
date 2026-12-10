@@ -283,7 +283,7 @@ func _update_tooltip() -> void:
 	var wearable := not Inventory.is_gear(cursor) and Items.by_id(stack.id).slot != 0
 	if wearable:
 		worn = inventory.at(worn_cell(stack.id))
-	_tooltip.show_item(stack, worn, wearable)
+	_tooltip.show_item(stack, worn, wearable, inventory)
 	_place_tooltip.call_deferred()
 
 

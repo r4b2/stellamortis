@@ -11,7 +11,7 @@ const HINT := (
 	+ "Crossbow: RMB aim   hold LMB to draw, release to shoot\n"
 	+ "1 / 2 / wheel weapon   Ctrl / C roll   Shift sprint   Space jump   R drink flask\n"
 	+ "E pick up / open / light or rest at a shrine (then M: travel)   Z crouch\n"
-	+ "G emotes   MMB ping   Esc menu   F3 debug   F4 graphics"
+	+ "G emotes   MMB ping   K character   Esc menu   F3 debug   F4 graphics"
 )
 const TEXT := Menus.PARCHMENT
 const HEALTH := Color(0.62, 0.12, 0.1)
@@ -19,6 +19,9 @@ const STAMINA := Color(0.6, 0.55, 0.32)
 const BOSS := Color(0.5, 0.08, 0.07)
 ## M52: the flask's charges beside the health bar, and the rest bar.
 const FLASK := Color(1.0, 0.6, 0.25)
+const XP := Color(0.85, 0.66, 0.3)
+## Seconds the level-up banner stays.
+const BANNER_TIME := 3.5
 
 var player: SimPlayer
 ## The lobby room code friends join with, "" when not hosting through the lobby.
@@ -38,6 +41,8 @@ var emote_wheel: EmoteWheel
 var world_markers: WorldMarkers
 var chat_box: ChatBox
 var status_bars: StatusBars
+## The character panel (M57, K).
+var character: CharacterPanel
 ## Flat damage off per type from the own worn gear (Stats.resist of the client's copy):
 ## hits of those types pop tinted.
 var worn_resist: Dictionary[int, float] = {}
@@ -56,6 +61,11 @@ var _warning: Label
 var _boss_bar: ProgressBar
 var _last_health := -1.0
 var _respawns := -1
+var _xp: ProgressBar
+var _banner: Label
+var _banner_left := 0.0
+## The level the HUD last showed (-1 before the first): a higher one raises the banner.
+var _shown_level := -1
 
 
 func _ready() -> void:
@@ -73,6 +83,8 @@ func _ready() -> void:
 	root.add_child(box)
 	_health = _bar(HEALTH, 300)
 	_stamina = _bar(STAMINA, 240)
+	_xp = _bar(XP, 240)
+	_xp.custom_minimum_size.y = 3
 	var health_row := HBoxContainer.new()
 	health_row.add_theme_constant_override("separation", 10)
 	box.add_child(health_row)
@@ -82,6 +94,7 @@ func _ready() -> void:
 	_flask.add_theme_color_override("font_color", FLASK)
 	health_row.add_child(_flask)
 	box.add_child(_stamina)
+	box.add_child(_xp)
 	status_bars = StatusBars.new()
 	box.add_child(status_bars)
 
@@ -197,6 +210,15 @@ func _ready() -> void:
 	_dead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dead.visible = false
 	root.add_child(_dead)
+	_banner = Menus.title("", 44)
+	_banner.add_theme_color_override("font_color", XP)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_banner.position.y = 150
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner.visible = false
+	root.add_child(_banner)
+	character = CharacterPanel.new()
+	root.add_child(character)
 
 
 func _bar(color: Color, width: float) -> ProgressBar:
@@ -250,6 +272,7 @@ func _process(delta: float) -> void:
 	_stamina.max_value = player.max_stamina()
 	_stamina.value = player.stamina
 	status_bars.show_for(player.status_meter, player.status_left)
+	_show_level(delta)
 	_dead.visible = player.action == SimPlayer.Action.DEAD
 	var crossbow := player.weapon_type().ranged
 	weapon_bar.set_active(player.weapon)
@@ -356,3 +379,18 @@ class Crosshair:
 			var full := charge >= 1.0
 			var color := Gear.EMBER.lightened(0.3) if full else Color(TEXT, 0.9)
 			draw_arc(Vector2.ZERO, 16.0, -PI / 2.0, -PI / 2.0 + TAU * charge, 64, color, 2.0, true)
+
+
+## The XP bar toward the next level, and a banner when the level rises (Settings.progress is
+## what the server last said).
+func _show_level(delta: float) -> void:
+	var level := int(Settings.progress.get("level", 1))
+	_xp.max_value = Levels.data().need(level)
+	_xp.value = int(Settings.progress.get("xp", 0))
+	if _shown_level >= 0 and level > _shown_level:
+		_banner.text = "LEVEL %d" % level
+		_banner_left = BANNER_TIME
+	_shown_level = level
+	_banner_left = maxf(0.0, _banner_left - delta)
+	_banner.visible = _banner_left > 0.0
+	_banner.modulate.a = clampf(_banner_left, 0.0, 1.0)

@@ -13,6 +13,8 @@ extends Node
 ##                                  it on; screenshots of a weapon's moves)
 ##     [--debug-bag]                debug: a mixed bag and part of the gear worn at join (solo
 ##                                  passes it on)
+##     [--debug-level=N]            debug: players join at level N with a few perks and half the
+##                                  XP to the next (solo passes it on)
 ##     [--debug-marks]              debug: three shared map pins around the arrival and pings on
 ##                                  the ground and a dummy every 6 s (solo passes it on)
 ##     [--debug-chat]               debug: a few chat lines from "debug", with emoji and a system
@@ -142,6 +144,7 @@ func _ready() -> void:
 		if _args.has("debug-loot") and server.debug_loot == "":
 			server.debug_loot = "pile"
 		server.debug_bag = _args.has("debug-bag")
+		server.debug_level = int(_args.get("debug-level", "0"))
 		server.debug_wield = StringName(_args.get("debug-wield", ""))
 		server.debug_marks = _args.has("debug-marks")
 		if _args.has("debug-shrine"):
@@ -254,6 +257,7 @@ func _start(mode: String, code := "", world_name := "", seed_text := "") -> void
 	if _args.has("map"):
 		client.map_start = _args["map"] if _args["map"] != "" else "600"
 	client.inventory_start = _args.has("inventory")
+	client.character_start = _args.has("character")
 	client.chat_start = _args.get("chat", "") if _args.has("chat") else ""
 	if _args.has("chat") and client.chat_start == "":
 		client.chat_start = "open"
@@ -349,6 +353,7 @@ func _debug_args() -> PackedStringArray:
 		"debug-poise",
 		"debug-loot",
 		"debug-bag",
+		"debug-level",
 		"debug-marks",
 		"debug-chat",
 		"debug-wield",

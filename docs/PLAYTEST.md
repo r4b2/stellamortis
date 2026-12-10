@@ -465,3 +465,14 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 3 (rest look): pressing E at a shrine crouches your body (others see it too) and a bar under the prompt fills over 3 s; the prompt says "E  light the shrine" or "E  rest at the shrine".
 - [ ] Task 3 (travel): rest at a shrine, hold M: lit shrines are ember triangles (ringed), unlit ones grey; click a lit one: after half a second you stand beside it. Does the ground load in time, no falling? Clicking elsewhere still places a pin.
 - [ ] Task 3 (map and HUD): after a death the map shows "your grave" where you fell; "FLASK n/m" sits beside the health bar and dims at 0. Is the grave mark enough for the body run from a far shrine?
+
+## M57 Levels, perks and sets
+
+- [ ] Task 2 (XP): a kill gives XP to you and to a friend within 40 m, and to a friend far away who hit it; a dead friend gets none. Does a level come at a good pace (first level after about four kills, level 10 after a few hundred)? Lighting a shrine and the Warden pay everyone in the Barrowlands.
+- [ ] Task 2 (grave): die with XP toward the next level: the grave holds it (the HUD marks "Your grave N XP" with the distance, also off screen), the bag too; E at the grave gives both back. Die again before that: the first grave's XP is gone, the new grave has the new amount. A grave appears even with an empty bag when it holds XP. The level never drops.
+- [ ] Task 2 (cap): at level 10 the XP bar stops full until the Warden falls; then the next kill gives level 11.
+- [ ] Task 3 (trees): K opens the character panel; taking a perk (a point, its prerequisites) changes what it says at once (Keen Edge: more melee damage; Tumbler: rolls cost less; Strong Back: the inventory's equip load max rises). Do the trees feel worth a point each, and are the capstones (Iron Answer: a parried foe staggers a second longer; Deadeye: every bolt passes one more foe) felt?
+- [ ] Task 3 (respec): "Forget all perks" works only near the arrival's shrine and costs half a level's XP; away from it a notice says where.
+- [ ] Task 3 (sets): wear the chain shirt and the iron shield: the tooltip shows "Set: Barrow-Guard 2/2" and the panel "active"; take one off and it goes. The Barrow-King's set needs three of the Warden's legendaries and the barrow greaves.
+- [ ] Task 4 (level-up): the banner "LEVEL N", a chime and a gold flash with embers on you, and friends see the flash on your body. Is it too much or too little?
+- [ ] Task 4 (graves look): is a grave stone easy to find where you fell, and does it read as yours?

@@ -76,6 +76,15 @@ func spots() -> Array[Vector3]:
 	return found
 
 
+## The own grave that holds XP (M57: the HUD marks it), null when there is none.
+func own_grave() -> GraveLook:
+	for id: int in _nodes:
+		var grave := _nodes[id] as GraveLook
+		if grave != null and grave.mine and grave.xp > 0:
+			return grave
+	return null
+
+
 ## The server's whole list, once after joining: everything is already there, nothing animates.
 func snapshot(all: Dictionary) -> void:
 	for id: int in _nodes.keys():
@@ -95,6 +104,8 @@ func update(id: int, data: Dictionary) -> void:
 		(node as ChestLook).set_opened(data.get("flags", {}).get("opened", false), true)
 	elif node is Drop:
 		(node as Drop).set_count(int(data.get("count", 1)))
+	elif node is GraveLook:
+		(node as GraveLook).read(data)
 
 
 ## An object is gone: taken by `by` (it flies into that player) or expired (it shrinks away).
@@ -139,6 +150,8 @@ func _spawn(id: int, data: Dictionary) -> void:
 		WorldObjects.Kind.CHEST:
 			var flags: Dictionary = data.get("flags", {})
 			node = ChestLook.new(pos, up, float(flags.get("yaw", 0.0)), flags.get("opened", false))
+		WorldObjects.Kind.GRAVE:
+			node = GraveLook.new(pos, up, data)
 	if node == null:
 		return
 	_nodes[id] = node
@@ -172,7 +185,7 @@ func _pick_focus() -> void:
 			best.set_focus(true)
 		_focus_node = best
 	focus_id = best_id
-	focus_is_chest = best is ChestLook
+	focus_is_chest = best is ChestLook or best is GraveLook
 	prompt = best.prompt() if best != null else ""
 	prompt_color = best.color() if best != null else Color.WHITE
 
@@ -534,3 +547,45 @@ class ChestLook:
 		if animate and is_open:
 			Sounds.play(self, &"chest_open", 0.0, 1.0)
 			HitEffects.burst(self, rest + up * 0.8, up, HitEffects.Kind.EMBERS)
+
+
+## A grave (M23, shown since M57): a marker stone where a player died, its bag and progress XP
+## inside. E opens it (Looting decides whose it is).
+class GraveLook:
+	extends Lying
+
+	const BONE := Color(0.86, 0.84, 0.78)
+
+	var xp := 0
+	var mine := false
+
+	func _init(at: Vector3, normal: Vector3, data: Dictionary) -> void:
+		rest = at
+		up = normal
+		name = "Grave"
+		read(data)
+
+	## Owner and XP from the server's data (Entry.to_net).
+	func read(data: Dictionary) -> void:
+		var flags: Dictionary = data.get("flags", {})
+		xp = int(flags.get("xp", 0))
+		mine = String(data.get("owner", "")) == Settings.player_id
+
+	func _ready() -> void:
+		var forward := SimPlayer._tangent(Vector3.FORWARD, up)
+		global_transform = Transform3D(SimPlayer.frame(up, forward), rest)
+		var stone := MeshInstance3D.new()
+		stone.mesh = Generators.build("grave_marker", 0, Palette.of(Layout.start_realm().id))[0]
+		add_child(stone)
+		add_child(ObjectsView._ring(BONE, 2.0))
+
+	func usable() -> bool:
+		return true
+
+	func color() -> Color:
+		return BONE
+
+	func prompt() -> String:
+		if not mine:
+			return "E   Open the grave"
+		return "E   Take back your grave" + ("  (%d XP)" % xp if xp > 0 else "")
