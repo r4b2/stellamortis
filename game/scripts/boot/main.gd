@@ -15,6 +15,8 @@ extends Node
 ##                                  passes it on)
 ##     [--debug-belt]               debug: throwables on the hotbar, fire bolts and cures at join
 ##                                  (M53 play-tests and screenshots; solo passes it on)
+##     [--debug-smith]              debug: materials, runes and a socketed main hand at join
+##                                  (M59: the smith bot goal; solo passes it on)
 ##     [--debug-level=N]            debug: players join at level N with a few perks and half the
 ##                                  XP to the next (solo passes it on)
 ##     [--debug-marks]              debug: three shared map pins around the arrival and pings on
@@ -47,7 +49,7 @@ extends Node
 ##                                  skill at 12, 24, 36 s (skill_ranged: of set 2, aimed);
 ##                                  STELLAMORTIS_SNAP_LOG=1 prints the own player's rollback jumps
 ##     [--bot-skill=novice|average|good|expert]   play like a person of that skill (data/bots/)
-##       instead of a plan: [--bot-goal=camp|boss|roam|dummy|follow|gather] (default camp)
+##       instead of a plan: [--bot-goal=camp|boss|roam|dummy|follow|gather|smith] (default camp)
 ##       [--bot-seed=N] (its randomness) [--bot-role=ranged] (the crossbow instead of the sword)
 ##     [--duration=SECS]
 ##   --solo                         solo: spawns a local --solo server and joins it
@@ -152,6 +154,7 @@ func _ready() -> void:
 			server.debug_loot = "pile"
 		server.debug_bag = _args.has("debug-bag")
 		server.debug_belt = _args.has("debug-belt")
+		server.debug_smith = _args.has("debug-smith")
 		server.debug_level = int(_args.get("debug-level", "0"))
 		server.debug_wield = StringName(_args.get("debug-wield", ""))
 		server.debug_marks = _args.has("debug-marks")
@@ -363,6 +366,7 @@ func _debug_args() -> PackedStringArray:
 		"debug-loot",
 		"debug-bag",
 		"debug-belt",
+		"debug-smith",
 		"debug-level",
 		"debug-marks",
 		"debug-chat",

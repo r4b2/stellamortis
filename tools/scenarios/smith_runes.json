@@ -1,0 +1,22 @@
+{
+  "about": "one average bot with iron scrap, wood and two runes walks to the smithy, raises its sword to the cap, then sets both runes at the workbench (M59)",
+  "seed": 1234,
+  "smith": true,
+  "duration": 90,
+  "party": [
+    {
+      "skill": "average",
+      "goal": "smith",
+      "seed": 1
+    }
+  ],
+  "expect": {
+    "desyncs_max": 0,
+    "script_errors_max": 0,
+    "tps_min": 29,
+    "tick_avg_ms_max": 20,
+    "snap_max_m": 2.0,
+    "upgraded_min": 2,
+    "socketed_min": 2
+  }
+}

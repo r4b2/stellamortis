@@ -56,6 +56,9 @@ var debug_bag := false
 ## Debug (--debug-belt, M53): joining players carry throwables in hotbar cells 3 to 5, fire bolts
 ## and a few cures.
 var debug_belt := false
+## Debug (--debug-smith, M59): joining players carry iron scrap, wood and two runes, and their
+## main hand has two sockets (the `smith` bot goal, screenshots of the station panels).
+var debug_smith := false
 ## Debug (--debug-level=N): joining players reach level N and take the first perks they can.
 var debug_level := 0
 ## Debug (--debug-wield=ITEM): joining players wield ITEM (set 1, or set 2 when it shoots), for
@@ -582,6 +585,8 @@ func _on_hello(
 		inventory.cells[6] = Inventory.Stack.new(&"salve", 3)
 		inventory.cells[7] = Inventory.Stack.new(&"antidote", 3)
 		inventory.cells[Inventory.Cell.BOLTS] = Inventory.Stack.new(&"bolt_fire", 30)
+	if debug_smith:
+		_debug_smith(inventory)
 	if debug_wield != &"" and Items.by_id(debug_wield) != null:
 		var ranged := Items.by_id(debug_wield).slot == ItemDef.Slot.RANGED
 		var cell := Inventory.Cell.RANGED if ranged else Inventory.Cell.MAIN
@@ -771,3 +776,13 @@ func _debug_status(_tick: int) -> void:
 		if left[debug_status] < Combat.TICKRATE:
 			left[debug_status] = Status.ticks_of(debug_status, Tuning.data())
 
+
+## --debug-smith: materials for the smithy's first levels, two runes, sockets on the main hand.
+func _debug_smith(inventory: Inventory) -> void:
+	inventory.add(&"iron_scrap", 20)
+	inventory.add(&"wood", 10)
+	inventory.add(&"rune_fire", 1)
+	inventory.add(&"rune_stone", 1)
+	var main := inventory.at(Inventory.Cell.MAIN)
+	if main != null and Upgrades.socketable(Items.by_id(main.id)):
+		main.sockets = Upgrades.MAX_SOCKETS
