@@ -23,8 +23,10 @@ var _inventories := {}
 ## Peer id -> [main_hand, off_hand, ranged, armor, burden, flask], from Loadout.of at the last
 ## change.
 var _gear := {}
-## Peer to the Stats of what it wears (server only, put on the player with the gear).
+## Peer to the Stats of what it wears and its perks (server only, put on the player with the
+## gear), and peer to its tree perks (M57, set by Leveling).
 var _stats := {}
+var _perks := {}
 ## Peer id -> the player ID (a string that outlives the connection: graves know their owner by it).
 var _ids := {}
 ## Peer id -> [second, intents counted in it].
@@ -45,8 +47,7 @@ func _ready() -> void:
 func add_peer(peer_id: int, inventory := Inventory.starting_kit(), player_id := "") -> void:
 	_inventories[peer_id] = inventory
 	_ids[peer_id] = player_id
-	_gear[peer_id] = _loadout_ints(inventory)
-	_stats[peer_id] = Stats.of(inventory)
+	_restat(peer_id)
 
 
 ## Adds an item instance to a player's bag (a pickup); returns how many did not fit.
@@ -67,6 +68,7 @@ func remove_peer(peer_id: int) -> void:
 	_ids.erase(peer_id)
 	_gear.erase(peer_id)
 	_stats.erase(peer_id)
+	_perks.erase(peer_id)
 	_rate.erase(peer_id)
 	_heals.erase(peer_id)
 	_moves.erase(peer_id)
@@ -138,8 +140,7 @@ func apply(peer_id: int, op: int, a: int, b: int) -> bool:
 			# A chest or grave to store into comes with the world objects (M23 task 2).
 			done = false
 	if done:
-		_gear[peer_id] = _loadout_ints(inv)
-		_stats[peer_id] = Stats.of(inv)
+		_restat(peer_id)
 		var delta := inv.changes_since(before)
 		if not delta.is_empty():
 			changed.emit(peer_id, delta)
@@ -192,9 +193,28 @@ func _on_intent(peer_id: int, op: int, a: int, b: int) -> void:
 		apply(peer_id, op, a, b)
 
 
-func _loadout_ints(inv: Inventory) -> Array[int]:
-	var loadout := Loadout.of(inv)
-	return [
+## A player's tree perks changed (Leveling): its stats follow from the next tick on.
+func set_perks(peer_id: int, perks: Array[StringName]) -> void:
+	_perks[peer_id] = perks.duplicate()
+	if _inventories.has(peer_id):
+		_restat(peer_id)
+
+
+## The perks a peer's stats count (the client's copy computes the same from Net.progress).
+func perks(peer_id: int) -> Array[StringName]:
+	var list: Array[StringName] = []
+	list.assign(_perks.get(peer_id, []))
+	return list
+
+
+## Stats and the rolled back gear ints from the inventory and perks (the carry perks move the
+## burden).
+func _restat(peer_id: int) -> void:
+	var inv: Inventory = _inventories[peer_id]
+	var stats := Stats.of(inv, perks(peer_id))
+	_stats[peer_id] = stats
+	var loadout := Loadout.of(inv, stats.carry)
+	var ints: Array[int] = [
 		loadout.main_hand,
 		loadout.off_hand,
 		loadout.ranged,
@@ -202,6 +222,7 @@ func _loadout_ints(inv: Inventory) -> Array[int]:
 		loadout.burden,
 		loadout.flask,
 	]
+	_gear[peer_id] = ints
 
 
 ## After every rollback step, before netfox records the tick: the players wear what their
@@ -216,6 +237,7 @@ func _apply_gear(tick: int) -> void:
 		player.stats = _stats.get(peer_id, player.stats)
 		# Taking off a health piece never leaves more than the new maximum.
 		player.health = minf(player.health, player.max_health())
+		player.stamina = minf(player.stamina, player.max_stamina())
 		var ints: Array[int] = _gear[peer_id]
 		if (
 			player.main_hand != ints[0]

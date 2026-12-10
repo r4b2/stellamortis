@@ -15,3 +15,4 @@ damage = 1.4
 look = &"sword"
 look_params = { "length": 0.95, "guard": 0.3, "role": "iron", "grip_role": "cloth_dark", "fitting": "bone", "pommel": "disc" }
 attributes = Dictionary[StringName, int]({&"life_on_hit": 5, &"damage_spirit": 4, &"damage": 8})
+set_id = &"barrow_king"

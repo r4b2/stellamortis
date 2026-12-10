@@ -44,6 +44,8 @@ static var _data: Tuning
 @export var block_cap := 0.95
 ## A block started this soon before a parryable hit parries it.
 @export var parry_window := 0.2
+## Seconds a parry staggers longer with the parry_stagger_long perk flag (M57).
+@export var parry_stagger_extra := 1.0
 @export var guard_break_time := 1.0
 ## M48: a heavy pressed this long after a blocked (not parried) hit is the type's guard counter.
 @export var counter_window := 0.6

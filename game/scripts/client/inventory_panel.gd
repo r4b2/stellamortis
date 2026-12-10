@@ -72,6 +72,8 @@ var inventory := Inventory.new()
 var persist := true
 ## The cell keys act on: the one the mouse is over, or moved by the arrows. -1 for none.
 var cursor := -1
+## Equip load max added by perks (Stats.carry of the own player).
+var carry := 0.0
 ## The cell lifted with Enter, waiting for its target.
 var held := -1
 
@@ -229,8 +231,8 @@ func show_inventory(value: Inventory) -> void:
 func _show_load() -> void:
 	var t := Tuning.data()
 	var load_value := Loadout.equip_load(inventory)
-	var burden := Loadout.burden_of(load_value, t)
-	var max_text := str(roundi(t.equip_load_max))
+	var burden := Loadout.burden_of(load_value, t, carry)
+	var max_text := str(roundi(t.equip_load_max + carry))
 	_weight.text = "Equip load  %.1f / %s  %s" % [load_value, max_text, BURDEN_NAMES[burden]]
 	_weight.add_theme_color_override("font_color", BURDEN_COLORS[burden])
 

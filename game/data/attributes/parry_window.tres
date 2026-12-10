@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AttributeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/attribute_def.gd" id="1_attr"]
+
+[resource]
+script = ExtResource("1_attr")
+id = &"parry_window"
+title = "+%d%% parry window"
+stat = 15
+kinds = Array[int]([4])
+legendary = true

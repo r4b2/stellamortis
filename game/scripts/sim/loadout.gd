@@ -13,13 +13,13 @@ var off_hand := 0
 var ranged := 0
 ## Sum of the worn armor pieces' defense, 0 to 255.
 var armor := 0
-## The Burden of the worn gear (equip_load against Tuning.equip_load_max).
+## The Burden of the worn gear (equip_load against Tuning.equip_load_max plus Stats.carry).
 var burden := 0
 ## M52: the worn flask's charges (0 without one).
 var flask := 0
 
 
-static func of(inventory: Inventory) -> Loadout:
+static func of(inventory: Inventory, carry := 0.0) -> Loadout:
 	var loadout := Loadout.new()
 	loadout.main_hand = _worn(inventory, Inventory.Cell.MAIN)
 	loadout.off_hand = _worn(inventory, Inventory.Cell.OFF)
@@ -30,7 +30,7 @@ static func of(inventory: Inventory) -> Loadout:
 		total += def.defense if def else 0.0
 	total += armor_attributes(inventory)
 	loadout.armor = clampi(roundi(total), 0, 255)
-	loadout.burden = burden_of(equip_load(inventory), Tuning.data())
+	loadout.burden = burden_of(equip_load(inventory), Tuning.data(), carry)
 	var flask := Items.def(_worn(inventory, Inventory.Cell.FLASK))
 	loadout.flask = flask.charges if flask else 0
 	return loadout
@@ -63,8 +63,8 @@ static func equip_load(inventory: Inventory) -> float:
 
 
 ## The class of a load: a ratio below a limit is the lower class.
-static func burden_of(load_value: float, t: Tuning) -> int:
-	var ratio := load_value / t.equip_load_max
+static func burden_of(load_value: float, t: Tuning, carry := 0.0) -> int:
+	var ratio := load_value / (t.equip_load_max + carry)
 	if ratio < t.load_light_ratio:
 		return Burden.LIGHT
 	if ratio < t.load_medium_ratio:

@@ -30,8 +30,7 @@ static func tick(enemy: Enemy, delta: float) -> void:
 		if ranged and target and enemy.action == Enemy.Action.WINDUP:
 			enemy._turn_toward(target.global_position, enemy.def.turn_rate, delta)
 	elif enemy.action == Enemy.Action.STAGGER:
-		if enemy.action_time >= Combat.ticks(enemy.def.stagger_time):
-			enemy._set_action(Enemy.Action.IDLE)
+		enemy._end_stagger()
 	elif enemy.action == Enemy.Action.FLINCH:
 		enemy._end_flinch()
 	elif enemy.action == Enemy.Action.BROKEN:

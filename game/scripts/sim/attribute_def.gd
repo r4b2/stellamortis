@@ -9,7 +9,9 @@ extends Resource
 ## flat armor. RESIST: flat damage off hits of `type`. STAMINA_COST: percent less stamina spent.
 ## MOVE_SPEED: percent faster walking. HEALTH: flat max health. The last three are legendary
 ## effects (task 2): percent of damage dealt healed, percent faster stamina regen, percent more
-## damage at low health.
+## damage at low health. M57 (perks and sets, never rolled): MAX_STAMINA flat, ROLL_COST percent
+## less, CARRY flat equip load max, MELEE_DAMAGE and RANGED_DAMAGE percent on one weapon set,
+## PARRY_WINDOW percent longer, GATHER percent faster (read from M58 on).
 enum Stat {
 	DAMAGE,
 	TYPE_DAMAGE,
@@ -21,6 +23,13 @@ enum Stat {
 	LIFE_ON_HIT,
 	STAMINA_REGEN,
 	LAST_STAND,
+	MAX_STAMINA,
+	ROLL_COST,
+	CARRY,
+	MELEE_DAMAGE,
+	RANGED_DAMAGE,
+	PARRY_WINDOW,
+	GATHER,
 }
 
 @export var id: StringName = &""

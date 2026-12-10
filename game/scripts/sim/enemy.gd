@@ -459,10 +459,18 @@ func _end_rise() -> void:
 		_set_action(Action.IDLE)
 
 
-## A player parried its swing.
-func parry() -> void:
+## A player parried its swing; it staggers `extra` ticks longer (M57 perk), kept in flinch_time
+## (STAGGER comes only from a parry, so nothing else reads flinch_time meanwhile).
+func parry(extra := 0) -> void:
 	_set_action(Action.STAGGER)
+	flinch_time = extra
 	parried = true
+
+
+## A parry's STAGGER ends after def.stagger_time and the perk's extra.
+func _end_stagger() -> void:
+	if action_time >= Combat.ticks(def.stagger_time) + flinch_time:
+		_set_action(Action.IDLE)
 
 
 ## Makes the slot a kind at a post and resets it (waking a pool slot is this, never a spawn).

@@ -33,8 +33,7 @@ static func tick(enemy: Enemy, delta: float) -> void:
 		Enemy.Action.FLINCH:
 			enemy._end_flinch()
 		Enemy.Action.STAGGER:
-			if enemy.action_time >= Combat.ticks(def.stagger_time):
-				enemy._set_action(Enemy.Action.IDLE)
+			enemy._end_stagger()
 		Enemy.Action.DOWN:
 			if enemy.action_time >= Combat.ticks(def.down_time):
 				enemy.health = enemy.max_health

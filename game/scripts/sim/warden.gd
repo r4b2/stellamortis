@@ -23,8 +23,7 @@ static func tick(enemy: Enemy, delta: float) -> void:
 	elif enemy._advance_attack():
 		pass
 	elif enemy.action == Enemy.Action.STAGGER:
-		if enemy.action_time >= Combat.ticks(enemy.def.stagger_time):
-			enemy._set_action(Enemy.Action.IDLE)
+		enemy._end_stagger()
 	elif enemy.action == Enemy.Action.FLINCH:
 		enemy._end_flinch()
 	elif enemy.action == Enemy.Action.BROKEN:

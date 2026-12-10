@@ -58,6 +58,9 @@ const RARITY_COLORS: Array[Color] = [
 @export var prop: StringName = &""
 ## M51: a legendary's fixed attributes (Attributes id to value); other items roll theirs.
 @export var attributes: Dictionary[StringName, int] = {}
+## M57: perks it grants while worn (Perks ids), and the gear set it belongs to (SetDef id).
+@export var perks: Array[StringName] = []
+@export var set_id: StringName = &""
 
 
 ## Whether instances of this item roll a rarity and attributes (M51): gear that does not stack,

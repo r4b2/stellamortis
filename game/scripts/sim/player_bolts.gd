@@ -39,7 +39,7 @@ static func fire(p: SimPlayer, def: AttackDef, yaw: float, pitch: float, t: Tuni
 			fan = deg_to_rad(def.spread_degrees) * (float(n) / (def.bolts - 1) - 0.5)
 		_launch(p, slot, muzzle, base.rotated(p.up, fan), t)
 		p.bolt_damage[slot] = def.damage * Loadout.damage_scale(p.active_item())
-		p.bolt_pierce[slot] = def.pierce
+		p.bolt_pierce[slot] += def.pierce
 
 
 ## Enemy bolts reaching this body: the first one hits (blocks work, parries don't) and ends.
@@ -74,7 +74,8 @@ static func _launch(p: SimPlayer, slot: int, at: Vector3, velocity: Vector3, t: 
 	p.bolt_vel[slot] = velocity
 	p.bolt_life[slot] = Combat.ticks(t.bolt_life)
 	p.bolt_hits[slot] = 0
-	p.bolt_pierce[slot] = 0
+	# The bolt_pierce perk flag (M57): every bolt passes one more enemy.
+	p.bolt_pierce[slot] = 1 if p.stats.has(&"bolt_pierce") else 0
 
 
 ## Moves the bolts one tick under the gravity where they are, and ends them on the first wall or

@@ -550,7 +550,7 @@ func _count_down(t: Tuning) -> void:
 	elif (action != Action.BLOCK and action != Action.CHARGE) or stamina <= 0.0:
 		var regen := t.stamina_regen * _scale(t.regen_scale, burden) * stats.regen
 		regen *= Status.regen_scale(status_left, t)
-		stamina = minf(t.max_stamina, stamina + regen / Combat.TICKRATE)
+		stamina = minf(max_stamina(), stamina + regen / Combat.TICKRATE)
 
 
 func _spend(amount: float, t: Tuning) -> void:
@@ -589,7 +589,7 @@ func _advance_action(
 	if queued == Queued.ROLL and stamina > 0.0:
 		queued = Queued.NOTHING
 		roll_burden = burden
-		_spend(roll_stamina_of(t, burden), t)
+		_spend(roll_stamina_of(t, burden) * stats.roll_cost, t)
 		# Without a direction: where the camera looks (Valheim).
 		action_dir = look_forward
 		if wish.length_squared() > 0.01:
@@ -788,8 +788,10 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 	# Order (M46): type, then armor, then the block.
 	var parts := Loadout.split(def.damage * Status.taken_scale(status_left, t), def.shares())
 	if action == Action.BLOCK:
-		if def.parryable and action_time <= Combat.ticks(weapon_type().parry_window):
-			enemy.parry()
+		var window := Combat.ticks(weapon_type().parry_window * stats.parry_window)
+		if def.parryable and action_time <= window:
+			var long := stats.has(&"parry_stagger_long")
+			enemy.parry(Combat.ticks(t.parry_stagger_extra) if long else 0)
 			_mutate(enemy)
 			return
 		Status.hit_player(self, def.buildup, 1.0 - block_share())
@@ -876,6 +878,11 @@ func max_health() -> float:
 	return Tuning.data().max_health + stats.health
 
 
+## Max stamina with gear and perks (M57: Stats.stamina).
+func max_stamina() -> float:
+	return Tuning.data().max_stamina + stats.stamina
+
+
 ## Under the last stand threshold (Stats.last_stand).
 func _low() -> bool:
 	return health < Tuning.data().last_stand_health * max_health()
@@ -888,9 +895,9 @@ func _leech(damage: float) -> void:
 
 
 ## Back at the first realm's arrival (dying sends players there).
-func _respawn(t: Tuning) -> void:
+func _respawn(_t: Tuning) -> void:
 	health = max_health()
-	stamina = t.max_stamina
+	stamina = max_stamina()
 	Status.clear(status_meter, status_left)
 	flask_charges = flask_max
 	velocity = Vector3.ZERO

@@ -67,6 +67,8 @@ var no_grab := false
 var me: SimPlayer
 ## The own inventory as the server last said (read only: the panel shows it, intents change it).
 var inventory := Inventory.new()
+## The own tree perks as the server last said (Net.progress, M57): Stats.of counts them.
+var perks: Array[StringName] = []
 var ping_ms := 0
 var server_tps := 0.0
 var server_tick_ms := 0.0
@@ -445,7 +447,7 @@ func _on_player_spawned(player: SimPlayer) -> void:
 	_hud.world_markers.me = me
 	_hud.compass.me = me
 	_hud.player = me
-	me.stats = Stats.of(inventory)
+	me.stats = Stats.of(inventory, perks)
 	me.controls.reader = _bot_controls if bot else _read_controls
 	if bot and bot_skill != "":
 		_brain = _make_brain()
@@ -583,7 +585,8 @@ func _show_inventory() -> void:
 	_panel.show_inventory(inventory)
 	_hud.hotbar.show_inventory(inventory)
 	_hud.weapon_bar.show_inventory(inventory)
-	var stats := Stats.of(inventory)
+	var stats := Stats.of(inventory, perks)
+	_panel.carry = stats.carry
 	_hud.worn_resist = stats.resist
 	if me != null:
 		me.stats = stats

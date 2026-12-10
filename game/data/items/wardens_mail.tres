@@ -16,3 +16,4 @@ defense = 4
 look = &"cuirass"
 look_params = { "role": "steel", "trim": "cloth_dark", "plates": 3 }
 attributes = Dictionary[StringName, int]({&"last_stand": 25, &"armor": 2, &"resist_spirit": 4})
+set_id = &"barrow_king"

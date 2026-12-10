@@ -239,7 +239,6 @@ func _process(delta: float) -> void:
 	_warning.text = warning
 	_warning.visible = warning != ""
 	_room.text = "Room %s  (F2 copies it)" % room if room != "" else ""
-	var t := Tuning.data()
 	_health.max_value = player.max_health()
 	_health.value = player.health
 	_flask.text = "FLASK %d/%d" % [player.flask_charges, player.flask_max]
@@ -248,7 +247,7 @@ func _process(delta: float) -> void:
 	_rest.visible = rest >= 0.0
 	_rest.value = rest
 	_show_damage()
-	_stamina.max_value = t.max_stamina
+	_stamina.max_value = player.max_stamina()
 	_stamina.value = player.stamina
 	status_bars.show_for(player.status_meter, player.status_left)
 	_dead.visible = player.action == SimPlayer.Action.DEAD
