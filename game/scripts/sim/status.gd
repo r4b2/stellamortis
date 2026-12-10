@@ -15,8 +15,9 @@ extends RefCounted
 enum Kind { BLEED, BURN, FROST, POISON }
 
 const COUNT := 4
-## A full meter: one byte.
-const FULL := 255
+## A full meter. Meters travel as varuints (Wire.Statuses): 1 byte up to 127, 2 above. The scale
+## is fine enough that a decay of whole points per tick drains slowly (Tuning.status_decay).
+const FULL := 1000
 const NAMES: Array[StringName] = [&"bleed", &"burn", &"frost", &"poison"]
 
 

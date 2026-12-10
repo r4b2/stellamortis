@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_item")
-buildup = Dictionary[int, float]({0: 20.0})
+buildup = Dictionary[int, float]({0: 80.0})
 id = &"crossbow_ash"
 title = "Ashwood Crossbow"
 kind = 2

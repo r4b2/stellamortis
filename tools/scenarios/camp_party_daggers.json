@@ -1,0 +1,30 @@
+{
+  "about": "two novice bots with the seaxes against the camp for 120 s: bleed on the swordsmen, their rusty chops bleed the bots (M50)",
+  "seed": 1234,
+  "spawn": "2623.608,1002.496,1814.398",
+  "wield": "daggers_seax",
+  "duration": 120,
+  "party": [
+    {
+      "skill": "novice",
+      "goal": "camp",
+      "seed": 1
+    },
+    {
+      "skill": "novice",
+      "goal": "camp",
+      "seed": 2
+    }
+  ],
+  "expect": {
+    "desyncs_max": 0,
+    "script_errors_max": 0,
+    "tps_min": 29,
+    "tick_avg_ms_max": 20,
+    "snap_max_m": 2.0,
+    "kills_min": 2,
+    "hits_min": 10,
+    "enemy_statuses_min": 1,
+    "player_statuses_min": 1
+  }
+}

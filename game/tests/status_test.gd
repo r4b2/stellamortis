@@ -37,9 +37,9 @@ func _attack(points: Dictionary[int, float], damage := 10.0) -> AttackDef:
 func test_buildup_triggers_at_full_and_empties() -> void:
 	var meters := Status.fresh()
 	var left := Status.fresh()
-	assert_bool(Status.build(meters, left, K.BURN, 200.0)).is_false()
-	assert_int(meters[K.BURN]).is_equal(200)
-	assert_bool(Status.build(meters, left, K.BURN, 60.0)).is_true()
+	assert_bool(Status.build(meters, left, K.BURN, 0.8 * Status.FULL)).is_false()
+	assert_int(meters[K.BURN]).is_equal(roundi(0.8 * Status.FULL))
+	assert_bool(Status.build(meters, left, K.BURN, 0.25 * Status.FULL)).is_true()
 	assert_int(meters[K.BURN]).is_equal(0)
 	assert_int(left[K.BURN]).is_equal(Combat.ticks(Tuning.data().burn_time))
 	# Nothing builds while the effect runs.

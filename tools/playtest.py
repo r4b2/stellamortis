@@ -10,7 +10,8 @@ expectation fails or a run breaks. All processes share this machine's CPU: the r
 server's own tick loop time next to tps, so a starved server shows as such.
 
 Scenario fields: seed, spawn ("X,Y,Z" or "X,Y,Z;X,Y,Z", handed to the bots in turn), encounter
-("boss"), duration (seconds after everyone joined), end_on ("boss": stop when the Warden falls or
+("boss"), wield (an item id every player wields, the server's --debug-wield; M50's daggers camp),
+duration (seconds after everyone joined), end_on ("boss": stop when the Warden falls or
 every bot died once), fps (bot frame rate cap, big parties), repeats, party (per bot: skill, goal,
 seed, role, lag = round trip ms, jitter ms, loss percent), expect (see `check_expectations`).
 """
@@ -85,6 +86,8 @@ def execute(scenario, out, godot_bin):
         for key in ("spawn", "encounter"):
             if scenario.get(key):
                 server_args.append(f"--{key}={scenario[key]}")
+        if scenario.get("wield"):
+            server_args.append(f"--debug-wield={scenario['wield']}")
         server = start(server_args, "server.log")
         procs.append(server)
         # The server builds the world (seconds) before it listens; a bot behind a lag proxy that
@@ -287,6 +290,8 @@ def analyse(scenario, out, info):
     scalars = {
         "seconds": info["seconds"], "hits": player_hits, "move_hits": move_hits, "broken_hits": broken_hits, "deaths": sum(deaths.values()),
         "statuses": sum(statuses.values()),
+        "statuses_player": sum(v for k, v in statuses.items() if k.startswith("player ")),
+        "statuses_enemy": sum(v for k, v in statuses.items() if k.startswith("enemy ")),
         "kills": sum(kills.values()), "dealt": sum(s["dealt"] for s in per_skill.values()),
         "taken": sum(s["taken"] for s in per_skill.values()), "desyncs": desyncs,
         "script_errors": script_errors(out, n), "snap_max_m": max((c["max_m"] for c in lag_table.values()), default=0.0),
@@ -334,6 +339,10 @@ def check_expectations(expect, runs):
                                       f"hits on broken enemies (worst run) {min(sc('broken_hits')):.0f} >= {v}"),
         "statuses_min": lambda v: (min(sc("statuses")) >= v,
                                    f"statuses started (worst run) {min(sc('statuses')):.0f} >= {v}"),
+        "player_statuses_min": lambda v: (min(sc("statuses_player")) >= v,
+                                          f"statuses on players (worst run) {min(sc('statuses_player')):.0f} >= {v}"),
+        "enemy_statuses_min": lambda v: (min(sc("statuses_enemy")) >= v,
+                                         f"statuses on enemies (worst run) {min(sc('statuses_enemy')):.0f} >= {v}"),
         "kills_min": lambda v: (min(sc("kills")) >= v, f"kills (worst run) {min(sc('kills')):.0f} >= {v}"),
         "snap_max_m": lambda v: (max(sc("snap_max_m")) <= v, f"largest correction {max(sc('snap_max_m')):.2f} m <= {v}"),
         "win_rate_min": lambda v: (mean(sc("win")) >= v, f"win rate {mean(sc('win')):.2f} >= {v}"),

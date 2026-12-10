@@ -12,7 +12,7 @@ extends Resource
 ## Damage type (Combat.DamageType) to its share of `damage`; shares sum to 1. Empty: all slash for
 ## swings, all pierce for bolts. A weapon's ItemDef.damage_types replaces it.
 @export var types: Dictionary[int, float] = {}
-## Status buildup (M50): Status.Kind to points per hit (a meter is full at Status.FULL).
+## Status buildup (M50): Status.Kind to points per hit (a meter is full at Status.FULL, 1000).
 @export var buildup: Dictionary[int, float] = {}
 @export var stamina := 12.0
 @export var reach := 2.3
