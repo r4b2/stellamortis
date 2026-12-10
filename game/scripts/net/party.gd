@@ -55,12 +55,18 @@ var net: Net
 var players: Node
 ## Peer id -> the emote it plays now (only while its player holds still).
 var emotes := {}
+## Peer id -> name (GameServer's dictionary), for the system lines.
+var names := {}
+## The realms' boss fights (World.encounters): "The Warden has fallen" when one is cleared.
+var encounters: Array[Encounter] = []
 ## Shared map pins: id -> pin (pin_of form); saved in the world file.
 var pins := {}
 ## The last CHAT_KEEP chat lines, oldest first: {who, text, at_ms}; `who` "" is a system line.
 var lines: Array[Dictionary] = []
 
 var _peers := {}
+var _dead := {}
+var _fighting := {}
 var _limiter := Limiter.new()
 var _check := 0.0
 var _next_pin := 1
@@ -174,6 +180,7 @@ func join(peer_id: int) -> void:
 func leave(peer_id: int) -> void:
 	_peers.erase(peer_id)
 	emotes.erase(peer_id)
+	_dead.erase(peer_id)
 	_limiter.forget("%d:" % peer_id)
 
 
@@ -252,12 +259,34 @@ func want_say(peer_id: int, who: String, text: String, now_ms := Time.get_ticks_
 	return true
 
 
-## A line to everyone (already clean; `who` "" for a system line), kept for late joiners.
-func say(who: String, text: String, now_ms := Time.get_ticks_msec()) -> void:
+## A line to everyone but `except` (already clean; `who` "" for a system line), kept for late
+## joiners.
+func say(who: String, text: String, now_ms := Time.get_ticks_msec(), except := 0) -> void:
 	lines.append({"who": who, "text": text, "at_ms": now_ms})
 	if lines.size() > CHAT_KEEP:
 		lines.pop_front()
-	relay(&"said", [who, text])
+	for id: int in _peers:
+		if id != except:
+			_send(id, &"said", [who, text])
+
+
+## System lines for what just happened: a player fell (once per death), a boss fight was won.
+func announce() -> void:
+	for id: int in _peers:
+		var player := _player(id)
+		var dead := player != null and player.action == SimPlayer.Action.DEAD
+		if dead and not _dead.has(id):
+			say("", "%s fell" % names.get(id, "A player"))
+		if dead:
+			_dead[id] = true
+		else:
+			_dead.erase(id)
+	for fight in encounters:
+		if fight.phase == Encounter.Phase.BOSS:
+			_fighting[fight] = true
+		elif fight.phase == Encounter.Phase.CLEARED and _fighting.has(fight):
+			_fighting.erase(fight)
+			say("", "The Warden has fallen")
 
 
 ## Anyone may take a shared pin away (friends only, like the rest of the game).
@@ -290,6 +319,7 @@ func _physics_process(delta: float) -> void:
 	if _check >= CHECK_EVERY:
 		_check = 0.0
 		forget_moved()
+		announce()
 
 
 func _player(peer_id: int) -> SimPlayer:

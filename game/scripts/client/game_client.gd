@@ -56,6 +56,7 @@ var look: Variant = null
 var map_start := ""
 ## Opens the inventory panel a second after the start (--inventory).
 var inventory_start := false
+var chat_start := ""
 ## The cell the panel's cursor starts on when opened by --inventory.
 var inventory_cursor := 0
 ## An emote title the own player plays once it stands, or "wheel" to open the wheel (--emote,
@@ -442,6 +443,8 @@ func _on_player_spawned(player: SimPlayer) -> void:
 		_grab()
 	if inventory_start:
 		get_tree().create_timer(1.0).timeout.connect(_open_inventory)
+	if chat_start != "":
+		get_tree().create_timer(1.0).timeout.connect(_hud.chat_box.demo.bind(chat_start))
 	if map_start != "":
 		_map.span = INF if map_start == "full" else float(map_start)
 		_map.visible = true

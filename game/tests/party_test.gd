@@ -188,3 +188,40 @@ func test_a_late_joiner_gets_the_last_kept_lines_in_order() -> void:
 	assert_str(said[0][2][1]).is_equal("line 5")
 	assert_str(said[Party.CHAT_KEEP - 1][2][1]).is_equal("line %d" % (Party.CHAT_KEEP + 4))
 	assert_int(said[0][0]).is_equal(PEER + 1)
+
+
+func test_a_death_is_announced_once_and_a_boss_fall_once() -> void:
+	_party.names = {PEER: "Ask"}
+	var fight := auto_free(Encounter.new()) as Encounter
+	_party.encounters = [fight]
+	_sent.clear()
+	_party.announce()
+	assert_array(_said()).is_empty()
+	_player.action = SimPlayer.Action.DEAD
+	_party.announce()
+	_party.announce()
+	assert_array(_said()).is_equal([[PEER, &"said", ["", "Ask fell"]]])
+	_player.action = SimPlayer.Action.NONE
+	_party.announce()
+	_player.action = SimPlayer.Action.DEAD
+	_party.announce()
+	assert_int(_said().size()).is_equal(2)
+	# A cleared fight announces only after it was seen running (a loaded world starts cleared).
+	fight.phase = Encounter.Phase.CLEARED
+	_party.announce()
+	assert_int(_said().size()).is_equal(2)
+	fight.phase = Encounter.Phase.BOSS
+	_party.announce()
+	fight.phase = Encounter.Phase.CLEARED
+	_party.announce()
+	_party.announce()
+	assert_str(_said()[2][2][1]).is_equal("The Warden has fallen")
+	assert_int(_said().size()).is_equal(3)
+
+
+func test_a_system_line_skips_its_subject_and_is_kept() -> void:
+	_party.join(PEER + 1)
+	_sent.clear()
+	_party.say("", "Ask joined", 1000, PEER)
+	assert_array(_said()).is_equal([[PEER + 1, &"said", ["", "Ask joined"]]])
+	assert_int(_party.lines.size()).is_equal(1)

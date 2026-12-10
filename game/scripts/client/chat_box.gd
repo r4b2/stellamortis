@@ -15,6 +15,7 @@ const SYSTEM_COLOR := Color(0.7, 0.62, 0.4)
 const NAME_COLOR := Color(0.95, 0.88, 0.7)
 ## Seconds the last part of a line's life takes to fade out.
 const FADE_OUT := 1.0
+const PICKER_COLUMNS := 8
 
 ## The input is open: the game reads no movement input (GameClient.input_scope).
 var typing := false
@@ -23,9 +24,12 @@ var _list: VBoxContainer
 var _back: Panel
 var _row: HBoxContainer
 var _field: LineEdit
+var _picker: PanelContainer
+var _font: Font
 
 
 func _ready() -> void:
+	_font = Menus.body_font()
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	offset_left = 24.0
 	offset_right = 24.0 + WIDTH
@@ -70,7 +74,15 @@ func _ready() -> void:
 	_field.placeholder_text = "say something"
 	_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_field.text_submitted.connect(_submit)
+	_field.add_theme_font_override("font", _font)
 	_row.add_child(_field)
+	var pick := Button.new()
+	pick.text = Emoji.glyph("smile")
+	pick.add_theme_font_override("font", _font)
+	pick.focus_mode = Control.FOCUS_NONE
+	pick.pressed.connect(_toggle_picker)
+	_row.add_child(pick)
+	_build_picker()
 	_set_open(false)
 
 
@@ -99,6 +111,14 @@ func close() -> void:
 	if typing:
 		_set_open(false)
 		closed.emit()
+
+
+## --chat: opens the box with a line typed in, and the picker too for "picker" (screenshots).
+func demo(how: String) -> void:
+	if open():
+		_field.text = "On my way " + Emoji.glyph("muscle")
+		if how == "picker":
+			_toggle_picker()
 
 
 ## A line from a player.
@@ -151,6 +171,43 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## The grid of emoji above the box; a click types the character into the line.
+func _build_picker() -> void:
+	_picker = PanelContainer.new()
+	_picker.visible = false
+	var grid := GridContainer.new()
+	grid.columns = PICKER_COLUMNS
+	grid.add_theme_constant_override("h_separation", 2)
+	grid.add_theme_constant_override("v_separation", 2)
+	_picker.add_child(grid)
+	for emoji_name: String in Emoji.TABLE:
+		var cell := Button.new()
+		cell.text = Emoji.glyph(emoji_name)
+		cell.tooltip_text = ":%s:" % emoji_name
+		cell.flat = true
+		cell.focus_mode = Control.FOCUS_NONE
+		cell.custom_minimum_size = Vector2(34, 34)
+		cell.add_theme_font_override("font", _font)
+		cell.add_theme_font_size_override("font_size", 22)
+		cell.pressed.connect(_insert.bind(cell.text))
+		grid.add_child(cell)
+	add_child(_picker)
+
+
+func _toggle_picker() -> void:
+	_picker.visible = not _picker.visible
+	if _picker.visible:
+		_picker.reset_size()
+		_picker.position = Vector2(WIDTH - _picker.size.x, -_picker.size.y - 4.0)
+	_field.grab_focus()
+
+
+func _insert(character: String) -> void:
+	_field.insert_text_at_caret(character)
+	_picker.visible = false
+	_field.grab_focus()
+
+
 func _labels() -> Array[Label]:
 	var out: Array[Label] = []
 	for child in _list.get_children():
@@ -165,7 +222,7 @@ func _add_label(text: String, color: Color) -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", Menus.body_font())
+	label.add_theme_font_override("font", _font)
 	label.add_theme_font_size_override("font_size", Settings.chat_size)
 	label.add_theme_color_override("font_color", color)
 	label.set_meta("born", Time.get_ticks_msec())
@@ -184,6 +241,7 @@ func _to_bottom() -> void:
 func _set_open(on: bool) -> void:
 	typing = on
 	_row.visible = on
+	_picker.visible = false
 	_back.visible = on
 	_scroll.vertical_scroll_mode = (
 		ScrollContainer.SCROLL_MODE_AUTO if on else ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -197,7 +255,7 @@ func _set_open(on: bool) -> void:
 
 
 func _submit(text: String) -> void:
-	var clean := Party.clean_text(text, Party.CHAT_MAX)
+	var clean := Party.clean_text(Emoji.expand(text), Party.CHAT_MAX)
 	_set_open(false)
 	if clean != "":
 		sent.emit(clean)

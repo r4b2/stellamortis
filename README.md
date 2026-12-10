@@ -52,6 +52,8 @@ preset, F11 fullscreen.
 - Party: hold G for the emote wheel (release over an emote; moving ends it), the middle mouse
   button pings what you look at (ground, enemy, loot; "help" when dead) for everyone. Hold M for
   the map: a click places a pin (shared with the world or your own), a right click removes one.
+- Chat: Enter opens the chat box (type, Enter sends, Esc closes; the button beside the line picks
+  an emoji, `:fire:` works too). Settings can turn it off.
 
 You start in the keep, a walled yard on a small planet. Two training squires stand north of the
 spawn: the left one only takes hits, the right one

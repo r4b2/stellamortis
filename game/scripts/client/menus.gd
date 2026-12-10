@@ -7,6 +7,7 @@ extends RefCounted
 const WIDTH := 380.0
 const TITLE_FONT := "res://assets/fonts/Cinzel.ttf"
 const BODY_FONT := "res://assets/fonts/Alegreya.ttf"
+const EMOJI_FONT := "res://assets/fonts/NotoEmoji.ttf"
 const PARCHMENT := Color(0.86, 0.8, 0.68)
 const BACKDROP := Color(0.035, 0.03, 0.03)
 
@@ -20,8 +21,12 @@ static func title_font() -> Font:
 	return font
 
 
+## Alegreya with Noto Emoji behind it, so a Label draws `:name:` emoji (Emoji) inline.
 static func body_font() -> Font:
-	return load(BODY_FONT)
+	var font := FontVariation.new()
+	font.base_font = load(BODY_FONT)
+	font.fallbacks = [load(EMOJI_FONT)]
+	return font
 
 
 ## The theme for a menu (body text in Alegreya) or the HUD (all Cinzel).

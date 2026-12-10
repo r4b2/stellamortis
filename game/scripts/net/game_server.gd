@@ -55,6 +55,8 @@ var debug_loot := ""
 var debug_bag := false
 ## Debug (--debug-marks): shared pins around the arrival and pings every 6 s (screenshots).
 var debug_marks := false
+## Debug (--debug-chat): a few chat lines from "debug" at join (screenshots).
+var debug_chat := false
 ## Opens a room in this lobby and takes players over WebRTC instead of ENet.
 var lobby_url := ""
 ## Where the room code goes once the room is open ("!reason" if it can't be), for the host's
@@ -158,6 +160,8 @@ func start(port: int) -> void:
 	_party = Party.new()
 	_party.net = net
 	_party.players = _world.players
+	_party.names = _names
+	_party.encounters = _world.encounters
 	if not saved.is_empty():
 		_party.pins = Party.pins_from(saved.get("pins"))
 	add_child(_party)
@@ -469,6 +473,14 @@ func _on_hello(
 	net.objects_snapshot.rpc_id(id, _looting.snapshot())
 	_heard[id] = Time.get_ticks_msec()
 	_party.join(id)
+	if debug_chat:
+		for line: Array in [
+			["debug", Emoji.expand("Torches lit at the gate :fire:")],
+			["debug", Emoji.expand("Bring the crossbow, the Warden is near :skull: :sword:")],
+			["", "debug fell"],
+			["debug", Emoji.expand("Healing is thin :potion: share it :heart:")],
+		]:
+			net.said.rpc_id(id, line[0], line[1])
 	print("%s joined (%d)" % [_names[id], id])
 	EventLog.emit_now("join", {"peer": id, "name": _names[id], "at": at})
 	if debug_loot != "":
@@ -561,14 +573,16 @@ func _drop_silent() -> void:
 			EventLog.emit_now("leave", {"peer": id, "name": _names.get(id, "?"), "why": "silent"})
 			_send_character(id)
 			_heard.erase(id)
+			_party.leave(id)
 			_tell_others(id, "%s lost the connection" % _names.get(id, "A player"))
 			_names.erase(id)
 			_remove_player(id)
 			multiplayer.multiplayer_peer.disconnect_peer(id)
 
 
-## A HUD line for every player in the world but this one.
+## A HUD line and a chat line for every player in the world but this one.
 func _tell_others(id: int, text: String) -> void:
+	_party.say("", text, Time.get_ticks_msec(), id)
 	for other: int in _heard:
 		if other != id:
 			net.notice.rpc_id(other, text)
@@ -577,13 +591,13 @@ func _tell_others(id: int, text: String) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if not _names.has(id):
 		return
+	_party.leave(id)
 	print("%s left (%d)" % [_names[id], id])
 	EventLog.emit_now("leave", {"peer": id, "name": _names[id], "why": "left"})
 	if _heard.has(id):
 		_heard.erase(id)
 		_tell_others(id, "%s left" % _names[id])
 	_names.erase(id)
-	_party.leave(id)
 	_remove_player(id)
 
 

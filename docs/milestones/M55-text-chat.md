@@ -1,6 +1,6 @@
 # M55 Text chat
 
-Status: Planned (detailed to file level 2026-12-09, after M54).
+Status: Built (2026-12-10, v0.40.0), play-test pending.
 
 ## Goal
 
@@ -16,11 +16,15 @@ M54 (shares the party message RPC path: the server node `Party` in `net/party.gd
 - Emoji: typed as `:name:` with a small picker; drawn from one open emoji font (Noto Emoji, SIL OFL: record it in `docs/RESOURCES.md`) so they look the same on every platform.
 - System lines in the same box: joined, left, died (and to what), boss fallen, shrine lit.
 - While the box is open the game takes no movement input; Esc closes it.
-- Settings: chat on or off, fade time, t## Tasks
+- Settings: chat on or off, fade time (5 to 60 s) and text size (14 to 22).
+
+## Tasks
 
 Where things live (M54 built them; read before task 1): `Party` (`net/party.gd`, a server node under `GameServer`) owns every party message: `join(peer_id)` sends the join snapshot (looping emotes, shared pins), `leave`, `relay(method, args)` calls `net.rpc_id` for every joined peer and emits `relayed` (tests listen to it instead of a network), `Limiter.allow(key, count, window_ms, now_ms)` per `"peer:kind"`, `static clean_text(text, max_length)` (drops control characters, strips, cuts), `_physics_process` at 10 Hz. `GameServer` wires each `Net` request signal to `_party` for `_heard` peers only and passes `_names[id]` where a name is needed (see `pin_add`). `Net` (`net/net.gd`): one method and one signal per RPC, `PROTOCOL_VERSION` +1 per task that adds RPCs. Client: `GameClient.input_scope(captured, map_open, other_open)`; `other_open` (pause, inventory, emote wheel, the map's pin editor) means no movement input, and the pin editor (`client/pin_editor.gd`) is the pattern for a text field that takes the keyboard: a `LineEdit` with focus, `_input` catches Esc, and the map's `editor_closed` signal hands the mouse back. `Hud.notice(text)` is today's one-line notice (joins, leaves, "Bag full"); `GameServer._tell_others` and `Looting.notice` send it with `Net.notice`.
 
 ### 1. Chat (Sonnet)
+
+Built 2026-12-10. As built: `ChatBox.bind(net)` wires `sent`/`said_received` (keeps `game_client.gd` under the 1000 line lint limit); `Settings.chat`, `chat_fade` and `chat_size` came with this task; the box's line input is `_field` (a `_input` variable would shadow the callback).
 
 Files:
 
@@ -35,6 +39,8 @@ Files:
 
 ### 2. Emoji, system lines and close (Sonnet)
 
+Built 2026-12-10. As built: the subset font is 26 KB (47 emoji of `Emoji.TABLE`, instanced at weight 400 from the 1.9 MB variable font); `Menus.body_font()` is Alegreya with Noto Emoji as fallback; system lines go through `Party.say("", text, now, except)` (kept for late joiners, the subject is skipped), not through `Net.notice` (that stays the HUD line); `Party.announce()` runs at 10 Hz (death once per death, the Warden once after a fight was seen running); screenshots flags `--debug-chat` (server) and `--chat[=picker]` (client).
+
 Files:
 
 - Font: Noto Emoji (the monochrome one, SIL OFL; not Noto Color Emoji, which is about 10 MB of bitmaps) in `game/assets/fonts/`, subset to the picker's emoji if `fonttools` is at hand (check the export size before and after), recorded in `docs/RESOURCES.md`; `Menus.theme(hud)` adds it as a fallback of the HUD's Alegreya so a `Label` draws emoji inline.
@@ -46,7 +52,6 @@ Files:
 
 Tests: `tests/emoji_test.gd`; `tests/party_test.gd` adds the system lines (a player set `DEAD` gets one line, not one per check). Screenshots: the box open with a few lines, emoji and a system line (`--debug-chat` for the server: a few lines from "debug" at join, as `--debug-marks` does for pins).
 
-efore it lands (`docs/milestones/README.md`).
 
 ## Out of scope
 

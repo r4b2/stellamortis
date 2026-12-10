@@ -81,6 +81,41 @@ func _ready() -> void:
 	)
 	add_child(Menus.row("Pings and names on screen", marks))
 
+	var chat := CheckBox.new()
+	chat.button_pressed = Settings.chat
+	chat.toggled.connect(
+		func(on: bool) -> void:
+			Settings.chat = on
+			Settings.save()
+	)
+	add_child(Menus.row("Chat (Enter)", chat))
+	var fade := HSlider.new()
+	fade.min_value = 5.0
+	fade.max_value = 60.0
+	fade.step = 5.0
+	fade.value = Settings.chat_fade
+	fade.custom_minimum_size.x = 160
+	fade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fade.value_changed.connect(
+		func(value: float) -> void:
+			Settings.chat_fade = value
+			Settings.save()
+	)
+	add_child(Menus.row("Chat fades after (s)", fade))
+	var text_size := HSlider.new()
+	text_size.min_value = 14.0
+	text_size.max_value = 22.0
+	text_size.step = 1.0
+	text_size.value = Settings.chat_size
+	text_size.custom_minimum_size.x = 160
+	text_size.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_size.value_changed.connect(
+		func(value: float) -> void:
+			Settings.chat_size = int(value)
+			Settings.save()
+	)
+	add_child(Menus.row("Chat text size", text_size))
+
 	var cap := OptionButton.new()
 	for fps: int in Settings.FPS_CAPS:
 		cap.add_item("Unlimited" if fps == 0 else str(fps))

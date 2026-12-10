@@ -13,6 +13,8 @@ extends Node
 ##                                  passes it on)
 ##     [--debug-marks]              debug: three shared map pins around the arrival and pings on
 ##                                  the ground and a dummy every 6 s (solo passes it on)
+##     [--debug-chat]               debug: a few chat lines from "debug", with emoji and a system
+##                                  line, sent to each player at join (solo passes it on)
 ##     [--encounter=boss]           debug: spawn inside the boss site's ring, the Warden rises
 ##                                  (a solo client passes it on)
 ##     [--seed=N] [--world=NAME]    the world's seed (random without) and name (solo and host
@@ -46,6 +48,8 @@ extends Node
 ##                                  every --screenshot run does this)
 ##   --map[=METERS|full]            open the map at the start and keep it open (METERS across,
 ##                                  default 600; for screenshots)
+##   --chat[=picker]                open the chat box a second after the start (with the emoji
+##                                  picker for =picker), for screenshots
 ##   --inventory[=CELL]             open the inventory panel a second after the start, the
 ##                                  cursor on CELL (default 0; for screenshots)
 ##   --emote=NAME|wheel             the own player plays the emote NAME (Party.EMOTES) once it
@@ -124,6 +128,7 @@ func _ready() -> void:
 			server.debug_loot = "pile"
 		server.debug_bag = _args.has("debug-bag")
 		server.debug_marks = _args.has("debug-marks")
+		server.debug_chat = _args.has("debug-chat")
 		server.lobby_url = _args.get("lobby", "")
 		server.room_file = _args.get("room-file", "")
 		add_child(server)
@@ -230,6 +235,9 @@ func _start(mode: String, code := "", world_name := "", seed_text := "") -> void
 	if _args.has("map"):
 		client.map_start = _args["map"] if _args["map"] != "" else "600"
 	client.inventory_start = _args.has("inventory")
+	client.chat_start = _args.get("chat", "") if _args.has("chat") else ""
+	if _args.has("chat") and client.chat_start == "":
+		client.chat_start = "open"
 	client.emote_start = _args.get("emote", "")
 	client.inventory_cursor = int(_args["inventory"]) if _args.get("inventory", "") != "" else 0
 	client.hosting = mode == "host"
@@ -314,7 +322,15 @@ static func _debug_resist(text: String) -> void:
 func _debug_args() -> PackedStringArray:
 	var passed := PackedStringArray()
 	for key: String in [
-		"spawn", "encounter", "seed", "world", "debug-map", "debug-loot", "debug-bag", "debug-marks"
+		"spawn",
+		"encounter",
+		"seed",
+		"world",
+		"debug-map",
+		"debug-loot",
+		"debug-bag",
+		"debug-marks",
+		"debug-chat",
 	]:
 		if _args.has(key):
 			passed.append("--%s=%s" % [key, _args[key]])

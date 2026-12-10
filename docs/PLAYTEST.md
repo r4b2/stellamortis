@@ -415,3 +415,13 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 2 (pins): hold M, click the map: the editor opens and the map stays open after M is let go; typing a label walks nowhere and Esc cancels; Place puts the pin (shared: every friend sees it, also after rejoining and after a server restart; personal: only you, still there next session in this world, not in another world). Right click on a pin removes it.
 - [ ] Task 2 (compass): with several pings and pins in one direction, are the compass labels readable (they overlap today)?
 - [ ] Task 3 (players): a friend out of view is an arrow at the screen's edge with name and distance, and named on the map; Settings "Pings and names on screen" off hides the arrows and the ping markers (not the compass or map).
+
+## M55 Text chat
+
+- [ ] Task 1 (chat): Enter opens the box, typing walks and swings nowhere, Enter sends, Esc closes, and the mouse is captured again after. A friend sees the line with your name; lines fade after the set time (default 15 s) and the whole log is back with a scroll when the box is open.
+- [ ] Task 1 (late join): a friend who joins later sees the last 30 lines.
+- [ ] Task 1 (limits): 5 lines in a second are not all sent (4 per 5 s); a 300 character line is cut at 200; typing `[b]` shows `[b]`.
+- [ ] Task 2 (emoji): `:fire:` and the picker button put emoji in a line and everyone sees them, also on Windows and macOS builds (the font is bundled). Do they read at 16 px (settings: chat text size)?
+- [ ] Task 2 (system lines): joined, left, lost the connection, "NAME fell" (once per death) and "The Warden has fallen" appear in the box; Settings "Chat" off hides the box and Enter does nothing.
+- [ ] Task 2 (feel): is the box too big or too faint over a fight (it is bottom left above the bars, 460 by 190)? Does Enter feel right as the key, and does a held Enter close the box at once (its auto-repeat)?
+
