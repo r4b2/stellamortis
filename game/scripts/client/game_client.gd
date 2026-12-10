@@ -630,9 +630,8 @@ func _read_controls(controls: PlayerControls) -> void:
 	if scope == InputScope.NONE:
 		return
 	controls.move = Input.get_vector(&"move_left", &"move_right", &"move_back", &"move_forward")
-	if Input.is_action_pressed(&"jump"):
-		controls.buttons |= PlayerControls.Buttons.JUMP
 	var held := {
+		&"jump": PlayerControls.Buttons.JUMP,
 		&"sprint": PlayerControls.Buttons.SPRINT,
 		&"roll": PlayerControls.Buttons.ROLL,
 	}
