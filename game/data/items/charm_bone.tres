@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_item")
+status_resist = Dictionary[int, float]({3: 0.3})
 id = &"charm_bone"
 title = "Bone Charm"
 kind = 4

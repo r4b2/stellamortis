@@ -85,5 +85,5 @@ frost_time = 8.0
 frost_move = 0.65
 frost_regen = 0.5
 frost_taken = 1.2
-poison_time = 30.0
+poison_time = 20.0
 poison_damage = 1.0

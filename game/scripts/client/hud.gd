@@ -32,6 +32,7 @@ var compass: Compass
 var emote_wheel: EmoteWheel
 var world_markers: WorldMarkers
 var chat_box: ChatBox
+var status_bars: StatusBars
 ## Flat damage off per type from the own worn gear (Stats.resist of the client's copy):
 ## hits of those types pop tinted.
 var worn_resist: Dictionary[int, float] = {}
@@ -67,6 +68,8 @@ func _ready() -> void:
 	_stamina = _bar(STAMINA, 240)
 	box.add_child(_health)
 	box.add_child(_stamina)
+	status_bars = StatusBars.new()
+	box.add_child(status_bars)
 
 	var hint := Label.new()
 	hint.text = HINT
@@ -221,6 +224,7 @@ func _process(delta: float) -> void:
 	_show_damage()
 	_stamina.max_value = t.max_stamina
 	_stamina.value = player.stamina
+	status_bars.show_for(player.status_meter, player.status_left)
 	_dead.visible = player.action == SimPlayer.Action.DEAD
 	var crossbow := player.weapon_type().ranged
 	weapon_bar.set_active(player.weapon)

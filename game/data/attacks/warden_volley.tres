@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_attack")
+buildup = Dictionary[int, float]({1: 50.0})
 windup = 1.1
 active = 0.1
 recover = 0.8

@@ -4,7 +4,8 @@ extends RefCounted
 ## pool, and the numbers views use for hit stop and camera shake. Views call these when they see
 ## a hit in the state, never the sim. Headless processes draw nothing.
 
-enum Kind { BLOOD, SPARKS, WOOD, EMBERS, GLINT, CRITICAL }
+## FROST and POISON drift off a body with a status (M50, StatusView).
+enum Kind { BLOOD, SPARKS, WOOD, EMBERS, GLINT, CRITICAL, FROST, POISON }
 
 ## Damage that counts as a full-strength hit (a heavy swing).
 const HEAVY := 50.0
@@ -24,7 +25,9 @@ const COUNT := {
 	Kind.WOOD: 10,
 	Kind.EMBERS: 10,
 	Kind.GLINT: 8,
-	Kind.CRITICAL: 30
+	Kind.CRITICAL: 30,
+	Kind.FROST: 8,
+	Kind.POISON: 8,
 }
 const COUNT_SCALE := [0.4, 0.7, 1.0, 1.5]
 ## Per kind: lifetime (s), speed min and max (m/s), gravity (m/s^2), size (m), color.
@@ -38,6 +41,9 @@ const LOOK := {
 	Kind.GLINT: [0.6, 1.0, 2.6, 5.0, 0.04, Color(1.0, 0.86, 0.5)],
 	# A critical (M49): a wide, fast spray of bone-white shards.
 	Kind.CRITICAL: [0.45, 4.0, 10.0, 7.0, 0.07, Color(0.95, 0.92, 0.82)],
+	# Frost breath rises slowly, poison drips.
+	Kind.FROST: [1.2, 0.2, 0.6, -0.4, 0.07, Color(0.72, 0.88, 1.0)],
+	Kind.POISON: [0.8, 0.3, 1.0, 6.0, 0.05, Color(0.42, 0.62, 0.1)],
 }
 const POOL := 8
 

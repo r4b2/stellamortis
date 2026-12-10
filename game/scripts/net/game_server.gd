@@ -60,6 +60,9 @@ var debug_wield: StringName = &""
 var debug_marks := false
 ## Debug (--debug-chat): a few chat lines from "debug" at join (screenshots).
 var debug_chat := false
+## Debug (--debug-status=KIND, M50): every body keeps that Status.Kind running and the other
+## meters half full (screenshots); -1 off.
+var debug_status := -1
 ## Opens a room in this lobby and takes players over WebRTC instead of ENet.
 var lobby_url := ""
 ## Where the room code goes once the room is open ("!reason" if it can't be), for the host's
@@ -175,6 +178,8 @@ func start(port: int) -> void:
 		_world.shrines.lit = Shrines.lit_from(saved.get("shrines"))
 	if debug_marks:
 		_debug_marks()
+	if debug_status >= 0:
+		NetworkRollback.after_process_tick.connect(_debug_status)
 	if world_name != "":
 		var timer := Timer.new()
 		timer.wait_time = AUTOSAVE
@@ -646,3 +651,17 @@ func _awake_slots() -> int:
 	for i in World.POOL:
 		awake += int(_world.pool_slot(i).action != Enemy.Action.HIDDEN)
 	return awake
+
+
+## --debug-status: after every rollback step (before netfox records it), like Inventories.
+func _debug_status(_tick: int) -> void:
+	var bodies := get_tree().get_nodes_in_group(SimPlayer.GROUP)
+	bodies.append_array(get_tree().get_nodes_in_group(Enemy.GROUP))
+	for body in bodies:
+		var meters: PackedInt32Array = body.get("status_meter")
+		var left: PackedInt32Array = body.get("status_left")
+		for kind in Status.COUNT:
+			if kind != debug_status:
+				meters[kind] = Status.FULL / 2
+		if left[debug_status] < Combat.TICKRATE:
+			left[debug_status] = Status.ticks_of(debug_status, Tuning.data())

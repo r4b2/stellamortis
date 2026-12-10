@@ -110,6 +110,7 @@ static func rows(def: ItemDef, worn: ItemDef) -> Array[Dictionary]:
 		result.append({"name": stat[0], "value": stat[3] % stat[1], "diff": diff, "better": better})
 	result.append_array(weapon_rows(def))
 	result.append_array(type_rows(def))
+	result.append_array(status_rows(def))
 	result.append({"name": "Weight", "value": "%.1f" % def.weight, "diff": "", "better": false})
 	return result
 
@@ -201,4 +202,24 @@ static func type_rows(def: ItemDef) -> Array[Dictionary]:
 		result.append(
 			{"name": row_name, "value": "%.0f" % def.resist[type], "diff": "", "better": false}
 		)
+	return result
+
+
+## M50: the status a weapon builds per hit (its light swing's and its own buildup; a ranged
+## item's own per bolt) and the share of buildup worn gear stops.
+static func status_rows(def: ItemDef) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var index := Items.index(def.id)
+	var points := def.buildup
+	if def.kind == ItemDef.Kind.WEAPON:
+		points = Status.buildup(Combat.attack(Combat.weapon_type(index).light), index)
+	for kind: int in points:
+		var row_name := "%s per hit" % String(Status.NAMES[kind]).capitalize()
+		result.append(
+			{"name": row_name, "value": "%.0f" % points[kind], "diff": "", "better": false}
+		)
+	for kind: int in def.status_resist:
+		var row_name := "Resists %s" % Status.NAMES[kind]
+		var value := "%d%%" % roundi(def.status_resist[kind] * 100.0)
+		result.append({"name": row_name, "value": value, "diff": "", "better": false})
 	return result

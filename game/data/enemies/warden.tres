@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_def")
+status_resist = Dictionary[int, float]({0: 0.25, 1: 0.0, 2: 0.25, 3: 0.0})
 look = &"warden"
 behavior = 4
 health = 900.0

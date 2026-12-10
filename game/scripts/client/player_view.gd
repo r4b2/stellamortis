@@ -37,6 +37,7 @@ var _last_feet := Vector3.ZERO
 ## The emote shown (index into Party.EMOTES, 0 none) and for how long.
 var _emote := 0
 var _emote_time := 0.0
+var _status := StatusView.new(false)
 
 
 func _init(of: SimPlayer, show_name: bool) -> void:
@@ -57,6 +58,7 @@ func _init(of: SimPlayer, show_name: bool) -> void:
 		)
 	)
 	add_child(_model)
+	add_child(_status)
 	add_child(BoltsView.new(player))
 	if show_name:
 		var label := Label3D.new()
@@ -72,6 +74,13 @@ func _init(of: SimPlayer, show_name: bool) -> void:
 func _process(delta: float) -> void:
 	visible = Arena.shows(player.global_position)
 	_turn(delta)
+	var shown := visible and player.action != SimPlayer.Action.DEAD
+	var tint := _status.show_state(player.status_meter, player.status_left, delta, shown)
+	if tint.a > 0.0:
+		_model.flash(tint, 0.3)
+	if _status.ticked:
+		# Burn and poison ticks are no hits: no flash, hurt sound or hit stop.
+		_last_health = player.health
 	if _last_health >= 0.0 and player.health < _last_health:
 		_model.flash(Color(1, 0.15, 0.1, 0.35), 0.15)
 		var blocked := player.action == SimPlayer.Action.BLOCK

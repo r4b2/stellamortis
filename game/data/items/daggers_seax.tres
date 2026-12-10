@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_item")
+buildup = Dictionary[int, float]({0: 15.0})
 id = &"daggers_seax"
 title = "Twin Seaxes"
 kind = 0

@@ -109,6 +109,7 @@ var _edge_material: StandardMaterial3D
 ## Fill and edge meshes by attack path: [fill, edge].
 var _arcs := {}
 var _bar: MeshInstance3D
+var _status := StatusView.new(true)
 var _bar_material: ShaderMaterial
 var _well: MeshInstance3D
 var _well_material: ShaderMaterial
@@ -140,6 +141,7 @@ func _init(of: Enemy) -> void:
 	_add_arc()
 	_add_bar()
 	_add_mark()
+	add_child(_status)
 	if not enemy.bolt_life.is_empty():
 		add_child(BoltsView.new(enemy, BoltsView.ENEMY_COLOR))
 	_rebuild()
@@ -183,6 +185,8 @@ func _rebuild() -> void:
 		_model = _make_model()
 		add_child(_model)
 	_bar.position.y = enemy.height + 0.5
+	_status.height = enemy.height
+	_status.bar_top = _bar.position.y
 	if _boss():
 		_add_well()
 
@@ -401,6 +405,7 @@ func _process(delta: float) -> void:
 		and enemy.action != Enemy.Action.HIDDEN
 		and Arena.shows(enemy.global_position)
 	)
+	_show_status(delta)
 	if _dummy != null:
 		_process_dummy()
 		return
@@ -470,6 +475,21 @@ func _process_dummy() -> void:
 	_dummy.visible = enemy.action != Enemy.Action.DOWN or seconds < LINGER
 	_sounds()
 	_show_mark()
+
+
+## M50: the body's statuses (StatusView). A burn or poison tick pops its number in the status's
+## color and is no hit: the drop is taken out of _last_health before the hit code sees it.
+func _show_status(delta: float) -> void:
+	var left := enemy.status_left
+	var tint := _status.show_state(enemy.status_meter, left, delta, visible and enemy.alive())
+	if tint.a > 0.0 and _model:
+		_model.flash(tint, 0.3)
+	elif tint.a > 0.0 and _dummy:
+		_dummy.flash(tint, 0.3)
+	if _status.ticked and _last_health >= 0.0 and enemy.health < _last_health:
+		var kind := Status.Kind.BURN if left[Status.Kind.BURN] > 0 else Status.Kind.POISON
+		_pop_text("%d" % roundi(_last_health - enemy.health), StatusView.COLORS[kind], 44)
+		_last_health = enemy.health
 
 
 ## A hit seen in the health: hold the pose a moment (view only, never sim time), punch the model

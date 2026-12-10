@@ -160,7 +160,7 @@ static var _data: Tuning
 @export var frost_regen := 0.5
 @export var frost_taken := 1.2
 ## Poison: poison_damage every status_period for poison_time seconds.
-@export var poison_time := 30.0
+@export var poison_time := 20.0
 @export var poison_damage := 1.0
 
 
