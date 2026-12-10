@@ -54,6 +54,8 @@ var ammo := 0
 var parry_damage := 0.0
 var flask_speed := 1.0
 var second_wind := 0.0
+## M59: the block share a worn shield's upgrade levels add (Loadout.block_share).
+var block := 0.0
 
 
 ## Whether a perk flag is on.
@@ -80,6 +82,9 @@ static func of(inventory: Inventory, perks: Array[StringName] = []) -> Stats:
 		var attributes := stack.attributes()
 		for id: StringName in attributes:
 			stats._apply(sums, id, attributes[id], for_melee, for_ranged)
+		# M59: a weapon's upgrade levels count like a damage attribute of its cell.
+		stats._apply(sums, &"damage", Upgrades.damage(stack), for_melee, for_ranged)
+		stats.block += Upgrades.block(stack)
 		granted.append_array(def.perks)
 	var worn := sets(inventory)
 	for set_id: StringName in worn:

@@ -12,3 +12,4 @@ stack = 1
 rarity = 0
 weight = 3.0
 look = &"round_shield"
+upgrade = Dictionary[StringName, int]({&"wood": 3})

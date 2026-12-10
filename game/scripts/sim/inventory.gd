@@ -437,6 +437,11 @@ class Stack:
 	var rarity := 0
 	## Attributes id -> value, rolled (a legendary's are its def's, see attributes()).
 	var attrs: Dictionary[StringName, int] = {}
+	## M59: the upgrade level (Upgrades.upgradable items), the sockets and the rune ids set in
+	## them (at most `sockets`).
+	var level := 0
+	var sockets := 0
+	var runes: Array[StringName] = []
 
 	## `item_rarity` -1 is the def's rarity.
 	func _init(
@@ -452,9 +457,20 @@ class Stack:
 		attrs = rolled.duplicate()
 
 	## What the item carries: a legendary's fixed attributes, else the rolled ones plus a
-	## trinket's fixed passive (M53).
+	## trinket's fixed passive (M53); then what its socketed runes add (M59).
 	func attributes() -> Dictionary[StringName, int]:
 		var def := Items.by_id(id)
+		var base := _own_attributes(def)
+		if runes.is_empty():
+			return base
+		var all: Dictionary[StringName, int] = base.duplicate()
+		for rune in runes:
+			var effect := Upgrades.rune_effect(rune, def)
+			for key: StringName in effect:
+				all[key] = all.get(key, 0) + effect[key]
+		return all
+
+	func _own_attributes(def: ItemDef) -> Dictionary[StringName, int]:
 		if def == null or def.attributes.is_empty():
 			return attrs
 		if def.rarity >= 4 or attrs.is_empty():
@@ -467,14 +483,25 @@ class Stack:
 
 	## Whether two stacks are the same item instance (only those merge).
 	func same(other: Stack) -> bool:
-		return other.id == id and other.rarity == rarity and other.attrs == attrs
+		return (
+			other.id == id
+			and other.rarity == rarity
+			and other.attrs == attrs
+			and other.level == level
+			and other.sockets == sockets
+			and other.runes == runes
+		)
 
 	## The same instance with another count.
 	func copy(amount: int) -> Stack:
-		return Stack.new(id, amount, rarity, attrs)
+		var other := Stack.new(id, amount, rarity, attrs)
+		other.level = level
+		other.sockets = sockets
+		other.runes = runes.duplicate()
+		return other
 
-	## {"id", "count"}, plus "rarity" when it is not the def's and "attrs" when rolled, so a plain
-	## item's dict is what it was before M51.
+	## {"id", "count"}, plus "rarity" when it is not the def's, "attrs" when rolled and M59's
+	## "level", "sockets" and "runes" when set, so a plain item's dict is what it was before M51.
 	func to_dict() -> Dictionary:
 		var data := {"id": String(id), "count": count}
 		var def := Items.by_id(id)
@@ -485,12 +512,19 @@ class Stack:
 			for key: StringName in attrs:
 				saved[String(key)] = attrs[key]
 			data["attrs"] = saved
+		if level > 0:
+			data["level"] = level
+		if sockets > 0:
+			data["sockets"] = sockets
+		if not runes.is_empty():
+			data["runes"] = Array(runes).map(func(rune: StringName) -> String: return String(rune))
 		return data
 
-	## A stack from {"id", "count", "rarity", "attrs"} of any content: null for unknown items and
-	## what is not a dictionary, a count below 1 dropped and a big one clamped to the item's stack
-	## size; a rarity clamped to the def's to epic and attributes through Attributes.clean for
-	## items that roll, the def's rarity and none for the rest.
+	## A stack from {"id", "count", "rarity", "attrs", "level", "sockets", "runes"} of any
+	## content: null for unknown items and what is not a dictionary, a count below 1 dropped and a
+	## big one clamped to the item's stack size; a rarity clamped to the def's to epic and
+	## attributes through Attributes.clean for items that roll, the def's rarity and none for the
+	## rest; a level, sockets and known runes only for items that have them (M59).
 	static func from_variant(data: Variant) -> Stack:
 		if not data is Dictionary:
 			return null
@@ -510,4 +544,22 @@ class Stack:
 			if (raw_rarity is int or raw_rarity is float) and is_finite(float(raw_rarity)):
 				stack.rarity = clampi(int(clampf(float(raw_rarity), 0.0, 3.0)), item.rarity, 3)
 			stack.attrs = Attributes.clean(item, stack.rarity, (data as Dictionary).get("attrs"))
+		# M59: files and deltas from before have none of these: level 0, no sockets.
+		if Upgrades.upgradable(item):
+			stack.level = _number((data as Dictionary).get("level"), Tuning.data().upgrade_max)
+		if Upgrades.socketable(item):
+			stack.sockets = _number((data as Dictionary).get("sockets"), Upgrades.MAX_SOCKETS)
+			var list: Variant = (data as Dictionary).get("runes")
+			if list is Array:
+				for rune: Variant in list:
+					var ok := rune is String or rune is StringName
+					if ok and stack.runes.size() < stack.sockets:
+						if Upgrades.is_rune(Items.by_id(StringName(rune))):
+							stack.runes.append(StringName(rune))
 		return stack
+
+	## A whole number from 0 to `high` of any value; 0 for what is not a finite number.
+	static func _number(value: Variant, high: int) -> int:
+		if not (value is int or value is float) or not is_finite(float(value)):
+			return 0
+		return clampi(int(clampf(float(value), 0.0, float(high))), 0, high)

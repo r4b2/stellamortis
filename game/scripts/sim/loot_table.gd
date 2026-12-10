@@ -64,6 +64,9 @@ func roll(rng: RandomNumberGenerator) -> Array[Inventory.Stack]:
 		if def.rolls():
 			stack.rarity = maxi(def.rarity, _pick_rarity(rng))
 			stack.attrs = Attributes.roll(def, stack.rarity, rng)
+	# M59: sockets after every attribute, so a seed's attributes stay what they were.
+	for stack in stacks:
+		stack.sockets = Upgrades.roll_sockets(Items.by_id(stack.id), stack.rarity, rng)
 	return stacks
 
 

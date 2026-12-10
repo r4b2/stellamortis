@@ -14,6 +14,8 @@ const REACH_SLACK := 1.0
 
 var world: World
 var inventories: Inventories
+## Rolls the sockets of crafted gear (M59).
+var rng := RandomNumberGenerator.new()
 
 
 ## A peer makes a recipe once: false (with a notice) when it is not in reach, the flag is not
@@ -24,8 +26,7 @@ func craft(peer_id: int, recipe_id: StringName) -> bool:
 	var inv := inventories.inventory(peer_id)
 	if recipe == null or player == null or inv == null or Downed.fallen(player):
 		return false
-	var post := Layout.station_post(Recipe.STATIONS.find(recipe.station))
-	if player.global_position.distance_to(post[0]) > Recipe.REACH + REACH_SLACK:
+	if not in_reach(player, recipe.station):
 		return false
 	if recipe.needs_flag != &"" and not world.flags().has(recipe.needs_flag):
 		notice.emit(peer_id, "Not yet: the realm's lord still stands")
@@ -36,7 +37,10 @@ func craft(peer_id: int, recipe_id: StringName) -> bool:
 	var before := inv.cell_dict()
 	for item: StringName in recipe.inputs:
 		inv.take(item, recipe.inputs[item])
-	if inv.add(recipe.output, recipe.count) > 0:
+	# M59: crafted gear rolls its sockets like loot of its rarity.
+	var made := Inventory.Stack.new(recipe.output, recipe.count)
+	made.sockets = Upgrades.roll_sockets(Items.by_id(recipe.output), made.rarity, rng)
+	if inv.add_stack(made) > 0:
 		var undo := {}
 		for cell: int in inv.changes_since(before):
 			undo[cell] = before.get(cell, {})
@@ -49,3 +53,9 @@ func craft(peer_id: int, recipe_id: StringName) -> bool:
 	if EventLog.server:
 		EventLog.emit_now("craft", {"peer": peer_id, "recipe": String(recipe_id)})
 	return true
+
+
+## Whether a player stands within reach of a station (Recipe.STATIONS member), with the slack.
+static func in_reach(player: SimPlayer, station: StringName) -> bool:
+	var post := Layout.station_post(Recipe.STATIONS.find(station))
+	return player.global_position.distance_to(post[0]) <= Recipe.REACH + REACH_SLACK

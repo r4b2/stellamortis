@@ -14,3 +14,4 @@ rarity = 1
 weight = 1.2
 look = &"daggers"
 weapon_type = &"daggers"
+upgrade = Dictionary[StringName, int]({&"iron_scrap": 2, &"hide": 1})

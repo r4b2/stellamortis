@@ -28,6 +28,7 @@ static func of(inventory: Inventory, carry := 0.0) -> Loadout:
 	for cell: int in [Inventory.Cell.HELM, Inventory.Cell.CHEST, Inventory.Cell.LEGS]:
 		var def := Items.def(_worn(inventory, cell))
 		total += def.defense if def else 0.0
+		total += Upgrades.armor(inventory.at(cell))
 	total += armor_attributes(inventory)
 	loadout.armor = clampi(roundi(total), 0, 255)
 	loadout.burden = burden_of(equip_load(inventory), Tuning.data(), carry)
@@ -135,9 +136,10 @@ static func damage_taken(
 	return left
 
 
-## The share of a hit a block stops with this off hand item (a shield adds its defense).
-static func block_share(off_hand_index: int) -> float:
+## The share of a hit a block stops with this off hand item (a shield adds its defense, and
+## `upgraded` the block of its upgrade levels, Stats.block).
+static func block_share(off_hand_index: int, upgraded := 0.0) -> float:
 	var t := Tuning.data()
 	var def := Items.def(off_hand_index)
 	var bonus := def.defense if def and def.kind == ItemDef.Kind.SHIELD else 0.0
-	return clampf(t.block_reduction + bonus, 0.0, maxf(t.block_cap, t.block_reduction))
+	return clampf(t.block_reduction + bonus + upgraded, 0.0, maxf(t.block_cap, t.block_reduction))

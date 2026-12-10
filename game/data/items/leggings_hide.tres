@@ -15,3 +15,4 @@ defense = 1
 look = &"greaves"
 look_params = { "role": "leather", "trim": "bone" }
 set_id = &"bonehide"
+upgrade = Dictionary[StringName, int]({&"hide": 2, &"bone": 1})

@@ -542,7 +542,7 @@ func shielded() -> bool:
 
 ## The share of a hit a block stops: the off hand's with shielded(), else the weapon type's own.
 func block_share() -> float:
-	return Loadout.block_share(off_hand) if shielded() else weapon_type().block_share
+	return Loadout.block_share(off_hand, stats.block) if shielded() else weapon_type().block_share
 
 
 ## Ticks to a full draw of set 2's weapon (bows and crossbows are only ever worn there).

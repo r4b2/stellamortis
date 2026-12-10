@@ -66,25 +66,59 @@ static func roll(
 	var result: Dictionary[StringName, int] = {}
 	if def == null or not def.rolls():
 		return result
+	var pool := _pool(def, result)
+	for i in mini(count(rarity), pool.size()):
+		_pick(pool, rarity, rng, result)
+	return result
+
+
+## M59: `attrs` with the attribute `replaced` rolled anew: a pick by weight among those the item
+## may carry and does not hold besides it (it may come again), the value in the rarity's range.
+## Unchanged when the item does not hold it or does not roll.
+static func reroll(
+	def: ItemDef,
+	rarity: int,
+	attrs: Dictionary[StringName, int],
+	replaced: StringName,
+	rng: RandomNumberGenerator
+) -> Dictionary[StringName, int]:
+	var result: Dictionary[StringName, int] = attrs.duplicate()
+	if def == null or not def.rolls() or not attrs.has(replaced):
+		return result
+	result.erase(replaced)
+	var pool := _pool(def, result)
+	if not pool.is_empty():
+		_pick(pool, rarity, rng, result)
+	return result
+
+
+## The attributes an item of `def` may roll that `held` does not have, in IDS order.
+static func _pool(def: ItemDef, held: Dictionary[StringName, int]) -> Array[AttributeDef]:
 	var pool: Array[AttributeDef] = []
 	for id in IDS:
 		var attribute := by_id(id)
-		if not attribute.legendary and attribute.kinds.has(def.kind):
+		if not attribute.legendary and attribute.kinds.has(def.kind) and not held.has(id):
 			pool.append(attribute)
-	for i in mini(count(rarity), pool.size()):
-		var total := 0
-		for attribute in pool:
-			total += maxi(attribute.weight, 1)
-		var pick := rng.randi_range(0, total - 1)
-		for attribute in pool:
-			pick -= maxi(attribute.weight, 1)
-			if pick < 0:
-				result[attribute.id] = rng.randi_range(
-					attribute.low[rarity], attribute.high[rarity]
-				)
-				pool.erase(attribute)
-				break
-	return result
+	return pool
+
+
+## One pick by weight from `pool` into `result` (taken out of the pool).
+static func _pick(
+	pool: Array[AttributeDef],
+	rarity: int,
+	rng: RandomNumberGenerator,
+	result: Dictionary[StringName, int]
+) -> void:
+	var total := 0
+	for attribute in pool:
+		total += maxi(attribute.weight, 1)
+	var pick := rng.randi_range(0, total - 1)
+	for attribute in pool:
+		pick -= maxi(attribute.weight, 1)
+		if pick < 0:
+			result[attribute.id] = rng.randi_range(attribute.low[rarity], attribute.high[rarity])
+			pool.erase(attribute)
+			return
 
 
 ## What a file or a delta may say an item of `def` at `rarity` carries: known attributes its

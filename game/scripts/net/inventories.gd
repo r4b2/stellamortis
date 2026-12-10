@@ -110,6 +110,18 @@ func empty_bag(peer_id: int) -> Inventory:
 	return bag
 
 
+## M59: a player's inventory was changed in place (Smithing): the stats again, and the cells
+## that differ from `before` (an earlier cell_dict) to the client.
+func edited(peer_id: int, before: Dictionary) -> void:
+	var inv: Inventory = _inventories.get(peer_id)
+	if inv == null:
+		return
+	_restat(peer_id)
+	var delta := inv.changes_since(before)
+	if not delta.is_empty():
+		changed.emit(peer_id, delta)
+
+
 ## The whole inventory of a player, for its snapshot (Net.inventory_snapshot).
 func snapshot(peer_id: int) -> Dictionary:
 	return _inventories[peer_id].cell_dict() if _inventories.has(peer_id) else {}

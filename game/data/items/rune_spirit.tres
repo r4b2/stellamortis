@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"rune_spirit"
+title = "Oss Rune"
+kind = 10
+slot = 0
+stack = 10
+rarity = 1
+weight = 0.1
+rune_weapon = Dictionary[StringName, int]({&"damage_spirit": 4})
+rune_armor = Dictionary[StringName, int]({&"resist_spirit": 3})

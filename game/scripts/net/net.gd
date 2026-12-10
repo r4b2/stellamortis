@@ -25,6 +25,7 @@ signal shrine_use_requested(peer_id: int, key: String)
 signal travel_requested(peer_id: int, key: String)
 signal perk_intent_received(peer_id: int, op: int, id: String)
 signal craft_requested(peer_id: int, recipe_id: String)
+signal smith_requested(peer_id: int, op: int, cell: int, arg: int)
 # Client side.
 signal rejected(reason: String)
 signal ponged(sent_ms: int)
@@ -61,11 +62,14 @@ signal nodes_received(list: Array)
 signal node_felled_received(key: Vector4i, index: int)
 signal node_regrown_received(key: Vector4i, index: int)
 signal node_hit_received(key: Vector4i, index: int, bounced: bool)
+signal smithed_received(op: int, cell: int)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
 ## What a client asks of its perks (perk_intent, M57). Append only.
 enum PerkOp { SPEND, RESPEC }
+## Work on one item at a station (smith, M59). Append only.
+enum SmithOp { UPGRADE, SOCKET, UNSOCKET, SALVAGE, REROLL }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
@@ -381,3 +385,16 @@ func node_hit(key: Vector4i, index: int, bounced: bool) -> void:
 @rpc("any_peer", "reliable")
 func craft(recipe_id: String) -> void:
 	craft_requested.emit(multiplayer.get_remote_sender_id(), recipe_id.left(64))
+
+
+## M59: a client at a station works on the item in `cell` (SmithOp; `arg` by op: the rune's bag
+## cell, the socket, the Attributes.IDS index to reroll); Smithing.smith decides.
+@rpc("any_peer", "reliable")
+func smith(op: int, cell: int, arg: int) -> void:
+	smith_requested.emit(multiplayer.get_remote_sender_id(), op, cell, arg)
+
+
+## M59: the work the owner asked for was done (its sound; the cells come as inventory_changed).
+@rpc("authority", "reliable")
+func smithed(op: int, cell: int) -> void:
+	smithed_received.emit(op, cell)

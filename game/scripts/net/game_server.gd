@@ -225,6 +225,19 @@ func start(port: int) -> void:
 			if _heard.has(id):
 				crafting.craft(id, StringName(recipe_id))
 	)
+	var smithing := Smithing.new()
+	smithing.world = _world
+	smithing.inventories = _inventories
+	smithing.notice.connect(func(id: int, text: String) -> void: net.notice.rpc_id(id, text))
+	smithing.smithed.connect(
+		func(id: int, op: int, cell: int) -> void: net.smithed.rpc_id(id, op, cell)
+	)
+	add_child(smithing)
+	net.smith_requested.connect(
+		func(id: int, op: int, cell: int, arg: int) -> void:
+			if _heard.has(id):
+				smithing.smith(id, op, cell, arg)
+	)
 	if debug_marks:
 		_debug_marks()
 	if debug_status >= 0:
@@ -757,3 +770,4 @@ func _debug_status(_tick: int) -> void:
 				meters[kind] = Status.FULL / 2
 		if left[debug_status] < Combat.TICKRATE:
 			left[debug_status] = Status.ticks_of(debug_status, Tuning.data())
+

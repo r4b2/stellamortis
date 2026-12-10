@@ -12,9 +12,10 @@ extends RefCounted
 ## `shrines` (M52, no version change): world seed (a string) -> the key of the shrine it last
 ## rested at there (ShrineSite.key), where it respawns; the server checks the shrine is lit.
 ## `progress` (M57, no version change: a missing one is level 1): level, progress XP and the
-## tree perks taken (progress_of cleans it, so a hand edit cannot buy perks).
+## tree perks taken (progress_of cleans it, so a hand edit cannot buy perks). Version 4 (M59):
+## items carry an upgrade level, sockets and runes; older files read with none.
 
-const VERSION := 3
+const VERSION := 4
 const FOLDER := "user://characters/"
 
 

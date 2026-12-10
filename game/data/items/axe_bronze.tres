@@ -17,3 +17,4 @@ look = &"axe"
 weapon_type = &"axe"
 tool = &"axe"
 tool_tier = 1
+upgrade = Dictionary[StringName, int]({&"wood": 2, &"iron_scrap": 1})

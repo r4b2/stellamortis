@@ -3,7 +3,20 @@ extends Resource
 ## One kind of item (M23). Files live in res://data/items/, the id is the file name; Items.ids
 ## numbers them for the rolled back state.
 
-enum Kind { WEAPON, SHIELD, RANGED, ARMOR, TRINKET, MATERIAL, BOLT, CONSUMABLE, FLASK, THROWABLE }
+## Append only (saves and Inventory.sort read it); RUNE (M59) goes into sockets.
+enum Kind {
+	WEAPON,
+	SHIELD,
+	RANGED,
+	ARMOR,
+	TRINKET,
+	MATERIAL,
+	BOLT,
+	CONSUMABLE,
+	FLASK,
+	THROWABLE,
+	RUNE,
+}
 ## The gear slot an item goes to (NONE: bag only).
 enum Slot { NONE, MAIN, OFF, RANGED, HELM, CHEST, LEGS, CAPE, TRINKET, BOLTS, FLASK }
 
@@ -69,6 +82,13 @@ const RARITY_COLORS: Array[Color] = [
 ## M58: a tool's kind (NodeDef.tool: `axe`, `pickaxe`; empty for no tool) and its tier.
 @export var tool: StringName = &""
 @export var tool_tier := 0
+## M59: the materials of the first upgrade level at the smithy (level n + 1 costs n + 1 times
+## it); empty: it cannot be upgraded (Upgrades).
+@export var upgrade: Dictionary[StringName, int] = {}
+## M59, runes: the attributes it adds in the socket of a weapon or ranged weapon, and of armor
+## or a shield (Upgrades.rune_effect).
+@export var rune_weapon: Dictionary[StringName, int] = {}
+@export var rune_armor: Dictionary[StringName, int] = {}
 
 
 ## Whether instances of this item roll a rarity and attributes (M51): gear that does not stack,

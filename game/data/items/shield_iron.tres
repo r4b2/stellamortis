@@ -15,3 +15,4 @@ defense = 0.08
 look = &"kite_shield"
 look_params = { "role": "iron", "rim": "steel" }
 set_id = &"barrow_guard"
+upgrade = Dictionary[StringName, int]({&"iron_scrap": 2, &"wood": 1})

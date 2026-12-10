@@ -19,6 +19,7 @@ const KINDS: Array[String] = [
 	"Consumable",
 	"Flask",
 	"Throwable",
+	"Rune",
 ]
 const SLOTS: Array[String] = [
 	"",

@@ -170,6 +170,27 @@ static var _data: Tuning
 ## Share of max health under which a last stand attribute (Stats.last_stand) adds its damage.
 @export var last_stand_health := 0.3
 
+@export_group("Upgrades")
+## M59 (Upgrades): the highest upgrade level, and the levels each station level allows (a
+## station's level is 1 plus the boss flags set, until stations are built in M67).
+@export var upgrade_max := 4
+@export var upgrade_per_station := 2
+## Per upgrade level: percent more damage of a weapon's set, the share of an armor piece's
+## defense added to the armor total, and the block share a shield adds.
+@export var upgrade_damage := 6
+@export var upgrade_armor := 0.2
+@export var upgrade_block := 0.02
+## Sockets an instance rolls, the least and the most by rarity (common to legendary).
+@export var socket_low := PackedInt32Array([0, 0, 0, 1, 2])
+@export var socket_high := PackedInt32Array([1, 1, 2, 2, 2])
+## The station level a reroll needs, and what it takes from the bag.
+@export var reroll_station_level := 2
+@export var reroll_cost: Dictionary[StringName, int] = {&"rune_dust": 3, &"iron_scrap": 2}
+## Salvage: the share of an item's materials given back (rounded down, at least one of each)
+## and the rune dust each socketed rune leaves.
+@export var salvage_share := 0.5
+@export var salvage_dust := 2
+
 @export_group("Status")
 ## M50 (Status): meters run from 0 to Status.FULL; points decay per tick while no effect runs.
 @export var status_decay := 1

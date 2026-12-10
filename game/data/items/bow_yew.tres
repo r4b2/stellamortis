@@ -14,3 +14,4 @@ rarity = 1
 weight = 1.5
 look = &"bow"
 weapon_type = &"bow"
+upgrade = Dictionary[StringName, int]({&"wood": 3, &"hide": 1})

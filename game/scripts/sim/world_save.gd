@@ -9,8 +9,9 @@ extends RefCounted
 ## from the seed. Pure data in and out: GameServer decides when to read and write.
 
 ## The file format version (SaveFile keeps a newer file aside). 2 (M51): item instances carry a
-## rarity and attributes; version 1 files read as they are (every item its def's rarity).
-const VERSION := 2
+## rarity and attributes; version 1 files read as they are (every item its def's rarity). 3
+## (M59): items carry an upgrade level, sockets and runes; older files read with none.
+const VERSION := 3
 const FOLDER := "user://worlds/"
 
 
