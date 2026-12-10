@@ -8,7 +8,7 @@ The second realm, behind the Warden's gate: a drowned moor under low gravity. Lo
 
 ## Depends on
 
-M58 (gear tier 1, recipes, resource nodes). File level detail is added by M58's last task.
+M58 (gear tier 1, recipes, resource nodes). File level detail below (2026-12-10).
 
 ## Design
 
@@ -18,7 +18,28 @@ M58 (gear tier 1, recipes, resource nodes). File level detail is added by M58's 
 - Resources: resin (dead trees), bog iron (nodes in the water). Tier 2 recipes, two sets, perk tree tier 2 (unlocks with the level cap).
 - Boss: the drowned jotun, a giant (Warden scale or larger) at a boss site on an island. Hurls rocks on long arcs that leave no safe standing still, a wading sweep, and in phase 2 a wave that must be jumped (low gravity makes it a long jump). Sets `jotun_fallen`.
 
-## Tasks
+## Code as it is (what the tasks hook into)
+
+Detailed on 2026-12-10 by M58's last task, against main at M58 (v0.47, protocol 52). The code wins where it differs.
+
+- Realms: `RealmDef` (`sim/realm_def.gd`, `data/realms/barrowlands.tres`): `id`, `center`, `radius`, `gravity`, `seed_salt`, `biome` (read by nothing yet), `arrival`, `north_pole`, `weather`, `boss_flag`, `water_level`, and the height shape (`moor_*`, `hill_*`, `ridge_*`). `Layout.realms()` loads only Barrowlands: append `myrkfen` (order is part of saves: `ResourceNodes` keys carry the realm's index, `Spawner`/`Encounter` go by it), give it a `center` far enough that the two `reach()` never overlap. `Layout.gravity_zones()` already makes one zone per realm from `RealmDef.gravity`.
+- Gate: `Layout.portals()` is empty (`_portals`, cleared with the seed); `Portal` has `needs_flag`, `realm`, `to`, `facing`, `up`; `Layout.portal_at`, `arrival_point`; `Arena.add_seeded_portals` and `add_arrival_solids` build what `portals()` returns; `SimPlayer._use_portal` (rolled back, bumps `respawns`). Add the Barrowlands gate "To Myrkfen" (`needs_flag` `warden_fallen`) and the way back at Myrkfen's arrival, from `Layout.arrival_spot` like `station_post`, clear of the stations (±10 m right) and the shrine (14 m right).
+- Terrain and water: `Terrain` (`sim/terrain.gd`) is pure in (realm, seed, direction); `Terrain.Field.water_line`/`water_depth`, `Terrain.is_water` exist (M45) and the sim does not read them: the wading slow belongs in `SimPlayer.step`'s move scale (a `Tuning` number, no new rolled back field: it is a pure function of the position). `sim_player.gd` is at about 975 lines: put the rule in a small helper like `StepUp`/`Sneak`. `WaterView` (`client/water_view.gd`) draws any realm with a `water_level`; `ARRIVAL_DRY` keeps the arrival dry.
+- Scatter: `Scatter._kind` reads height, slope and forest noise with Barrowlands constants; `biome` picks nothing. Myrkfen needs a biome branch (reed, dead birches, the pale lights) that leaves the Barrowlands branch byte for byte the same (the `gathering_test` hash and `Scatter.VERSION` 1 guard it: a changed Barrowlands list forgets every saved felled node). New `Scatter.Kind`s are appended after `SHRINE`; `ResourceNodes.def_of(kind)` maps kinds to `NodeDef`s (trees by `kind % 3` only below `Kind.ROCK`: append resin trees and bog iron explicitly). Each new solid kind needs `data/scatter/<kind>.tres` and a generator (`Generators._builtins`).
+- Look: `Palette.of(realm.id)` loads `data/palettes/<id>.tres` (`TerrainView`, `SkyView` follow the realm; `Arena`, `ObjectsView`, `ShrinesView`, `Gear.REALM`, `ItemIcons.REALM` use the first realm's palette). `SkyView` takes fog and light per realm and phase.
+- Enemies: `EnemyDef.Behavior` NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN; `AttackDef.leap` (melee leaps, landing as the windup ends) and `bolts` (shots in the shooter's bolt slots, `Enemy.make_bolts`, `_fire`, `_fly_bolts`); a lobbed shot and a ground area are new: an area is a fixed slot set on `Enemy` (`STATE`, `net_bolts`, `wire.gd`, `tests/wire_test.gd`, the 508 byte cap). `Mob.sense`/`sees`/`noise` (M49), statuses (`Status`, M50: a slowing pool can be FROST buildup or a move scale of its own), `Spawner.RECIPES` is one table for every realm: make it per realm (`RealmDef` or a table keyed by id).
+- Pool and bosses: `World.POOL` 20, `Spawner.FIRST_SLOT` 1 with `assert(Layout.realms().size() <= Spawner.FIRST_SLOT)` in `World._add_pool`: a second realm needs `FIRST_SLOT` 2, which leaves 18 spawner slots (the load test held only 20 slots in M21: measure again). `Encounter` is per realm already (`World.encounters`, `Encounter.of(node, realm_id)`), `BossSite.at(realm, seed)` is pure; the jotun is a new `Behavior` with its own static class like `Warden`.
+- Gathering (M58): `NodeDef` (`data/nodes/`), `ResourceNodes`, `Gathering` (server hits, felled diff, regrowth), `Recipe` (`data/recipes/`, `Recipe.IDS` append only, `needs_flag`), `Crafting`, stations only at the Barrowlands arrival (`Layout.STATIONS`). Tier 2 recipes use `needs_flag` `jotun_fallen` or `warden_fallen`; tier 2 tools are `ItemDef.tool_tier` 3 for nodes of tier 3.
+- Levels and perks (M57): `Levels.cap` is 10 plus 10 per world flag; perk tree tier 2 is more `Perk`s in the existing trees with a level requirement.
+
+## Tasks (file level)
+
+1. **Realm and biome (Opus for the wading rule, Sonnet for the rest).** `data/realms/myrkfen.tres` (gravity 3.5, `water_level`, `biome` `myrkfen`, `boss_flag` `jotun_fallen`, weather), `Layout.realms()`, the gate pair in `Layout.portals()` and `Arena`, `Spawner.FIRST_SLOT` 2, the wading move scale (a helper beside `SimPlayer.step`, `Tuning`), the Myrkfen branch of `Scatter._kind` (Barrowlands unchanged, the hash test), new scatter kinds with shapes and generators, `data/palettes/myrkfen.tres`, `SkyView` fog. Tests: the gate opens only with the flag; wading slows on every peer the same; the Barrowlands scatter hash is unchanged; Myrkfen's arrival and boss disc are dry. Screenshots of the arrival and the moor.
+2. **Enemy kinds (Opus for behaviors, Sonnet for defs and looks).** As above: lobbed shots, the rolled back ground area slots, the wisp's burst, defs, attacks, looks (`EnemyView`, M40 bodies), sounds, `Spawner.RECIPES` per realm. Tests for each behavior; the load test with `FIRST_SLOT` 2.
+3. **Resources and tier 2 (Sonnet).** Resin trees and bog iron (`Scatter.Kind`, `ResourceNodes.def_of`, `data/nodes/`), items, recipes with `needs_flag`, two sets with set perks (`perk_data_test`), perk tree tier 2.
+4. **The drowned jotun (Opus).** As above. Then detail M61's brief and close the milestone.
+
+## Tasks (goals)
 
 1. **Realm and biome (Sonnet).** `RealmDef`, terrain shaping parameters for the biome, water view and wading zone (the zone is sim: Opus reviews it), scatter, fog and light, ambience. Screenshots.
 2. **Enemy kinds (Opus for behaviors, Sonnet for defs and looks).** Lobbed shots that leave a ground area (enemy bolt slots plus a rolled back area slot), the wisp's burst, defs, attacks, looks, sounds, camp recipes. Tests for each behavior.

@@ -485,3 +485,13 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 2 (friend's view): a downed friend has a red marker with "NAME down n s" over them, on the compass, the minimap and the map, and a low horn sounds once when they go down; the chat says "NAME is down", "NAME was lifted" or "NAME fell". Is the horn heard in a fight, and is it too grim or too loud?
 - [ ] Task 2 (look): the downed lie slumped, propped on an arm, and crawl hunched (the rig has no crawl clip: does the slide look wrong?); the friend lifting kneels.
 - [ ] Task 2 (bots, party fights): bot friends run to a downed player and lift them when no enemy is within 4 m (between blows). Does the Warden become too easy for a party now?
+
+## M58 Gather and craft
+
+- [ ] Task 1 (fell): wield the bronze axe and swing at a tree: each hit chips it, a young tree falls after a few hits, an old one needs the iron axe ("Too weak a tool" and a clang otherwise). The tree is gone for everyone, you can walk where it stood, and it is still gone after leaving and continuing the world. Does it come back after about half an hour to an hour, never on top of you?
+- [ ] Task 1 (wrong tool): a sword on a tree, or an axe on a rock, says "Needs an axe" or "Needs a pickaxe" and does nothing. Rocks and boulders need a pickaxe, outcrops the iron pickaxe and give iron ore (and never grow back).
+- [ ] Task 2 (feel): chips fly, a chop on wood and a crack on stone, a felled tree leans and falls over 1.6 s and sinks, a broken rock bursts; wood, stone and ore drop as loot with M23's arcs. Do the sounds and the fall feel right, and is the number of hits per tree right?
+- [ ] Task 3 (stations): a workbench stands 10 m left of the arrival, a smithy (anvil, brazier with a fire) 10 m right. Are they easy to find (the ring stones hide them from the middle), and does the smithy crowd the arrival's shrine 4 m beyond it?
+- [ ] Task 3 (craft): E at a station opens its panel: every recipe with its inputs, what is missing, and Make. Making takes the materials from the bag and puts the item in it ("Made X"); a full bag says "Bag full" and takes nothing. The wooden shield needs 8 wood, the iron pickaxe 4 wood and 4 iron scrap, iron scrap 2 ore at the smithy. Are the costs right for a first evening?
+- [ ] Task 3 (sets): the Scrap-iron set (helm, chest, legs from the smithy) widens the parry window and resists slashes; the Bonehide set (hood, jerkin, leggings from hide and bone at the workbench) makes rolls cheaper and adds stamina. Wear three pieces: the tooltip says "Set: ... 3/3". Are the two sets worth making over the loot?
+

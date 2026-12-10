@@ -1,6 +1,6 @@
 # M58 Gather and craft
 
-Status: planned.
+Status: built (2026-12-10, v0.47.0), play-test pending.
 
 ## Goal
 
