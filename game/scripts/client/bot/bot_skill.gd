@@ -40,6 +40,11 @@ extends Resource
 @export var combo_length := 2
 @export var uses_heavy := false
 @export var uses_riposte := false
+## M48: the weapon skill when the foe is open and it is ready, the guard counter right after its
+## own block took a hit, and a full charge of the heavy against a staggered foe.
+@export var uses_skill := false
+@export var uses_counter := false
+@export var uses_charge := false
 ## Cap on new button presses per second.
 @export var presses_per_second := 4.0
 

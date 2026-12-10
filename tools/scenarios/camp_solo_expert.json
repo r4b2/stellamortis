@@ -17,6 +17,7 @@
     "tick_avg_ms_max": 20,
     "snap_max_m": 2.0,
     "kills_min": 3,
-    "hits_min": 10
+    "hits_min": 10,
+    "move_hits_min": 1
   }
 }

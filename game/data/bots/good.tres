@@ -21,5 +21,7 @@ retreat_health = 0.35
 combo_length = 3
 uses_heavy = true
 uses_riposte = true
+uses_skill = true
+uses_counter = true
 presses_per_second = 6.0
 reads_types = true

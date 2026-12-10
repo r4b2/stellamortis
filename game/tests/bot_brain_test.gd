@@ -24,6 +24,8 @@ class Duel:
 	var brain: BotBrain
 	var controls := PlayerControls.new()
 	var inputs := PackedInt32Array()
+	## Attack ids the player swung (M48: skills and counters show up here).
+	var used := {}
 	var finished := false
 
 	func won() -> bool:
@@ -76,6 +78,8 @@ func _fight(skill_id: String, count: int) -> Array[Dictionary]:
 			var c := duel.controls
 			duel.inputs.append(c.buttons)
 			duel.player.step(c.move, c.yaw, c.buttons, DELTA, c.pitch, c.weapon)
+			if duel.player.swinging():
+				duel.used[Combat.player_attacks()[duel.player.attack]] = true
 			duel.finished = duel.won() or duel.player.action == SimPlayer.Action.DEAD
 			open = open or not duel.finished
 		if not open:
@@ -90,6 +94,7 @@ func _fight(skill_id: String, count: int) -> Array[Dictionary]:
 					"damage": Tuning.data().max_health - duel.player.health,
 					"dead": duel.player.health <= 0.0,
 					"inputs": duel.inputs,
+					"used": duel.used,
 				}
 			)
 		)
@@ -224,3 +229,34 @@ func test_bots_weigh_both_sets_by_type() -> void:
 	expert.me = player
 	expert.ranged = true
 	assert_bool(expert.crossbow_against(&"swordsman")).is_true()
+
+
+## M48: experts use the weapon skill when the foe is open.
+func test_experts_use_the_skill() -> void:
+	var expert := {}
+	for duel in await _fight("expert", DUELS):
+		expert.merge(duel["used"])
+	assert_bool(expert.has(&"sword_skill")).is_true()
+
+
+## M48: a bot that counters presses the heavy in an open guard window (opened here by hand: bots
+## that win early seldom block) and the player starts the counter.
+func test_a_good_bot_counters_in_the_guard_window() -> void:
+	var duel := _duel("good", 1, 0)
+	var countered := false
+	for tick in 300:
+		await get_tree().physics_frame
+		if duel.player.action == SimPlayer.Action.NONE and tick > 60:
+			duel.player.guard_left = 15
+		duel.enemy._rollback_tick(DELTA, 0, true)
+		duel.brain.fill(duel.controls, tick * DELTA)
+		var c := duel.controls
+		duel.player.step(c.move, c.yaw, c.buttons, DELTA, c.pitch, c.weapon)
+		if (
+			duel.player.swinging()
+			and duel.player.attack == Combat.player_attack_index(&"sword_counter")
+		):
+			countered = true
+			break
+	duel.controls.free()
+	assert_bool(countered).is_true()

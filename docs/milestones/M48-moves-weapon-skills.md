@@ -1,6 +1,6 @@
 # M48 Moves and weapon skills
 
-Status: Planned (detailed to file level 2026-12-09, when M47 closed).
+Status: Built (2026-12-10, v0.41.0), play-test pending.
 
 ## Goal
 
@@ -55,6 +55,8 @@ Built 2026-12-10: jump, counter and skill attacks of every type in `data/attacks
 Files: `client/bot/bot_skill.gd` (`uses_skill`, `uses_charge`, `uses_counter`), `data/bots/*.tres`, `client/bot/bot_brain.gd` (a skill when the foe is open and the cooldown is 0, a counter after its own block, charge against a staggered foe), `tools/scenarios/*.json` expectations, `docs/PLAYTEST.md`, the milestone close (`docs/milestones/README.md`) and M49's brief to file level.
 
 Done when: checks green, `python tools/playtest.py --suite` (the coordinator runs it) passes with the new expectations.
+
+Built 2026-12-10: `BotSkill.uses_skill` (average, good, expert), `uses_counter` (good, expert), `uses_charge` (expert). `BotBrain._wants_skill` (ready, affordable, the foe not winding up or striking: "staggered or recovering" was almost never true in a camp, 0 skills in a run), `_counters` (checked in `_think` right after evading: after a block the brain was recovering and never reached `_melee`), `_wants_charge` (a staggered foe: the heavy is held to a full charge). Ranged bots use the bow's or crossbow's skill instead of a draw. `_swing` links a chain only for light presses. `tools/playtest.py` counts `move_hits` and checks `move_hits_min`. `tests/bot_brain_test.gd`: experts use the skill in their duels; a good bot counters in a guard window the test opens (bots that open with the skill win early and seldom block, so 20 duels did not always show a counter). M49's brief is detailed to file level.
 
 ## Out of scope
 

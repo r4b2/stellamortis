@@ -43,8 +43,10 @@ Controls: WASD move, mouse look, Shift sprint, Space jump, Ctrl or C roll, 1, 2 
 switch weapons, Esc pause menu (Resume, Settings, Leave to menu, Quit), F3 debug overlay, F4 graphics
 preset, F11 fullscreen.
 
-- Sword and shield (1): LMB attack (press again for the combo), Q heavy attack, RMB raises the
-  shield (press it just before a hit lands to parry).
+- Sword and shield (1): LMB attack (press again for the combo), Q heavy attack (hold to charge;
+  right after a blocked hit: a counter), RMB raises the shield (press it just before a hit lands to
+  parry). F or mouse button 5: the weapon's skill (each type has its own; the mark beside the
+  weapon bar shows the cooldown). An attack in the air is a jump attack.
 - Crossbow (2): RMB aims over the shoulder, hold LMB to draw (the ring around the crosshair
   fills), release to shoot. Bolts fall with the gravity they fly through.
 - No lock-on (Valheim style): attacks and the shield turn you to where the camera looks, rolls go

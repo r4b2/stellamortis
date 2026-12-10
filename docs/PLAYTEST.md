@@ -414,6 +414,7 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 2 (skills): try every type's skill at the dummies and a camp: axe spinning cleave (all around), mace ground slam (all around, a step ahead), spear charging thrust (a long lunge), greatsword iron stance (takes a hit without flinching, then a wide sweep), seaxes shadow step (through the enemy to its back), bow three arrows (a fan), crossbow piercing bolt (through two enemies). Does each feel like its weapon, and are the cooldowns (5 to 10 s) and stamina costs right? Numbers are first guesses.
 - [ ] Task 2 (clips): the moves borrow UAL clips: the lunge, thrust and step `Sword_Dash`, the spin `Sword_Regular_Combo` (no real spin), the slam and jump attacks `Sword_Attack`, the stance `Sword_Block`, landing `Jump_Land`, the bow and crossbow skills `Pistol_Shoot`. Which look wrong?
 - [ ] Task 2 (sound and tooltip): a skill plays a swoosh under its swing; tooltips show the skill's name and cooldown ("Skill  Lunge, 6 s").
+- [ ] Task 3 (bots): bot friends (average and up) use their skill early in a fight, good and expert ones counter after a block, experts charge a heavy on a staggered enemy. Does it look like a person playing, or spammy?
 
 ## M54 Emotes, pings and map pins
 

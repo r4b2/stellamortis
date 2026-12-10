@@ -369,6 +369,11 @@ func _think(view: Seen, now: float, dt: float) -> void:
 		_last_foe_at = now
 	if _evade(view, now):
 		state = State.EVADE
+	elif foe != null and _counters():
+		# M48: a heavy in the guard window after its own block took a hit.
+		state = State.ENGAGE
+		_look = _flat(foe.pos - me.global_position).normalized()
+		_swing(_type().counter, now, PlayerControls.Buttons.HEAVY)
 	elif foe != null and _recovering(view, now):
 		state = State.RECOVER
 		_back_away(foe)
@@ -542,7 +547,9 @@ func _melee(view: Seen, now: float, foe: Foe) -> void:
 	var into := _plan_slip(foe) == Slip.INTO
 	if not reach or view.stamina <= skill.stamina_reserve * 0.6:
 		return
-	if _chain_n > 0:
+	if _chain_n == 0 and _wants_skill(view, foe, now):
+		_swing(type.skill, now, PlayerControls.Buttons.SKILL)
+	elif _chain_n > 0:
 		if now >= _chain_link_at and not _attack_blocked(now, light.windup + light.active):
 			_swing(Combat.attack(_chain_id).next, now, PlayerControls.Buttons.ATTACK)
 	elif (now >= _rest_until or riposte) and view.stamina > skill.stamina_reserve:
@@ -552,6 +559,10 @@ func _melee(view: Seen, now: float, foe: Foe) -> void:
 		if into or not _attack_blocked(now, def.windup + def.active):
 			var bit := PlayerControls.Buttons.HEAVY if heavy else PlayerControls.Buttons.ATTACK
 			_swing(id, now, bit)
+			if heavy and _wants_charge(foe):
+				# Held to a full charge (a tap is the plain heavy).
+				_taps[bit] = now + type.charge_time + TICK
+				_chain_ends += type.charge_time
 
 
 ## Presses an attack and notes when the next link goes in and when the swing is over.
@@ -563,9 +574,35 @@ func _swing(id: StringName, now: float, bit: int) -> void:
 	var type := _type()
 	# combo_length counts links of the sword's three; other chains scale it (daggers have four).
 	var links := roundi(skill.combo_length * type.chain_length() / 3.0)
-	var link := def.next != &"" and id != type.heavy and _chain_n < links
+	var link := def.next != &"" and bit == PlayerControls.Buttons.ATTACK and _chain_n < links
 	_chain_link_at = now + def.windup + def.active + TICK if link else INF
 	_chain_ends = now + def.windup + def.active + def.recover + 2.0 * TICK
+	if bit == PlayerControls.Buttons.SKILL and def.next != &"":
+		var then := Combat.attack(def.next)
+		_chain_ends += then.windup + then.active + then.recover
+
+
+## M48: the skill when it is ready, affordable and the foe is open (not winding up or striking).
+func _wants_skill(view: Seen, foe: Foe, now: float) -> bool:
+	var id := _type().skill
+	if not skill.uses_skill or id == &"" or me.skill_cooldown > 0:
+		return false
+	var def := Combat.attack(id)
+	var open := foe.action != Enemy.Action.WINDUP and foe.action != Enemy.Action.STRIKE
+	var affordable := view.stamina >= skill.stamina_reserve + def.stamina
+	return open and affordable and not _attack_blocked(now, def.windup + def.active)
+
+
+## M48: the guard window is open (a blocked hit), the type has a counter, no press is out yet.
+func _counters() -> bool:
+	var counter := _type().counter
+	var pressing := _taps.has(PlayerControls.Buttons.HEAVY)
+	return skill.uses_counter and me.guard_left > 0 and counter != &"" and not pressing
+
+
+## M48: a full charge only against a staggered foe (it has the time).
+func _wants_charge(foe: Foe) -> bool:
+	return skill.uses_charge and _type().charge_time > 0.0 and foe.action == Enemy.Action.STAGGER
 
 
 func _wants_heavy(view: Seen, foe: Foe) -> bool:
@@ -591,7 +628,13 @@ func _shoot(view: Seen, now: float, foe: Foe) -> void:
 	elif dist > skill.ranged_far:
 		_wish = _clear(to / dist)
 	_held |= PlayerControls.Buttons.BLOCK
-	if not _drawing and now >= _draw_rest and view.stamina > skill.stamina_reserve:
+	var shot := _type().skill
+	if not _drawing and now >= _draw_rest and shot != &"" and _wants_skill(view, foe, now):
+		# M48: the bow's spread or the crossbow's piercing bolt instead of a draw.
+		var def := Combat.attack(shot)
+		_tap(PlayerControls.Buttons.SKILL, now)
+		_draw_rest = now + def.windup + def.active + def.recover + 0.1
+	elif not _drawing and now >= _draw_rest and view.stamina > skill.stamina_reserve:
 		var draw := float(me.draw_ticks()) / Combat.TICKRATE
 		if not _attack_blocked(now, draw):
 			_drawing = true
