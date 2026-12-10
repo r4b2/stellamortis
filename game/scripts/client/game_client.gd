@@ -51,8 +51,7 @@ var screenshot_frames := 1
 var graphics := ""
 ## Camera yaw and pitch in degrees to start with (screenshots), null for the default.
 var look: Variant = null
-## Opens the map at the start and keeps it open (--map): "" no, "full" the whole realm, else the
-## meters across.
+## Opens the map at the start and keeps it open (--map): "" no, "full" the realm, else meters.
 var map_start := ""
 ## Opens the inventory panel a second after the start (--inventory).
 var inventory_start := false
@@ -647,6 +646,7 @@ func _read_controls(controls: PlayerControls) -> void:
 		&"jump": PlayerControls.Buttons.JUMP,
 		&"sprint": PlayerControls.Buttons.SPRINT,
 		&"roll": PlayerControls.Buttons.ROLL,
+		&"crouch": PlayerControls.Buttons.CROUCH,
 	}
 	if scope == InputScope.FULL:
 		held[&"attack"] = PlayerControls.Buttons.ATTACK

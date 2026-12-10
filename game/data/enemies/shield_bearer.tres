@@ -21,3 +21,5 @@ rest = 1.2
 attacks = Array[StringName]([&"shield_bash"])
 loot = &"shield_bearer"
 poise_max = 160
+sight = 14.0
+hearing = 5.0

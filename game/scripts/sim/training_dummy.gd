@@ -11,6 +11,8 @@ static func tick(enemy: Enemy, delta: float) -> void:
 	var swing := enemy.attack_def()
 	if enemy.action != Enemy.Action.DOWN and enemy.quiet_time > Combat.ticks(def.heal_after):
 		enemy.health = enemy.max_health
+		# Healed up, it forgets the fight: a dummy can be backstabbed again (M49).
+		enemy.awareness = Enemy.Awareness.UNAWARE
 	match enemy.action:
 		Enemy.Action.IDLE:
 			var target := enemy.nearest_player(def.notice)

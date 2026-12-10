@@ -9,6 +9,8 @@ extends CharacterBody3D
 ## finds them by path); the encounter hides, wakes and resets them.
 
 enum Action { IDLE, WINDUP, STRIKE, RECOVER, STAGGER, DOWN, HIDDEN, RISE, FLINCH, GUARD, BROKEN }
+## M49: what it knows of the players (Mob.sense). Only ALERTED chases; bosses always are.
+enum Awareness { UNAWARE, SUSPICIOUS, ALERTED }
 
 const HEIGHT := 1.8
 const RADIUS := 0.5
@@ -32,6 +34,7 @@ const STATE := [
 	"well_time",
 	"combo",
 	"poise_left",
+	"awareness",
 	"velocity",
 	"attack",
 	"leap_to",
@@ -87,6 +90,7 @@ var well_time := 0
 var combo := 0
 ## M49: poise points left (EnemyDef.poise_max); at 0 it is BROKEN.
 var poise_left := 0
+var awareness := Awareness.UNAWARE
 ## Which of the kind's attacks (def.attacks) runs.
 var attack := 0
 ## Where the running leap lands (ZERO: none; chosen when the attack begins).
@@ -165,12 +169,13 @@ func bolt_slots() -> int:
 ## (the basis' three axes, the origin, up, facing, velocity) as 32 bit floats, health and
 ## max_health, then action_time, quiet_time, flinch_time, well_time, combo and poise_left as
 ## varuints, then
-## leap_to (12 bytes) only while a leap runs (bit 1 of the parried byte).
+## leap_to (12 bytes) only while a leap runs (bit 1 of the parried byte); awareness is bits 2
+## and 3 of that byte.
 ## A field added to STATE must be added here (tests/wire_test.gd fails otherwise).
 func _pack_state() -> PackedByteArray:
 	var at := transform
 	var leaping := leap_to != Vector3.ZERO
-	var flags := (1 if parried else 0) | (2 if leaping else 0)
+	var flags := (1 if parried else 0) | (2 if leaping else 0) | awareness << 2
 	var bytes := PackedByteArray([action, kind, attack, flags])
 	var vectors := PackedVector3Array(
 		[at.basis.x, at.basis.y, at.basis.z, at.origin, up, facing, velocity]
@@ -195,6 +200,7 @@ func _unpack_state(bytes: PackedByteArray) -> int:
 	action = bytes[0] as Action
 	attack = bytes[2]
 	parried = bytes[3] & 1 != 0
+	awareness = ((bytes[3] >> 2) & 3) as Awareness
 	var vectors := bytes.slice(4, 88).to_vector3_array()
 	transform = Transform3D(Basis(vectors[0], vectors[1], vectors[2]), vectors[3])
 	up = vectors[4]
@@ -351,6 +357,7 @@ func take_hit(
 		poise_hit *= def.guard_damage
 	health -= amount
 	quiet_time = 0
+	awareness = Awareness.ALERTED
 	if health <= 0.0:
 		health = 0.0
 		_set_action(Action.DOWN)
@@ -463,10 +470,18 @@ func reset(start: Action) -> void:
 	well_time = 0
 	combo = 0
 	poise_left = def.poise_max
+	_start_unaware()
 	for i in bolt_life.size():
 		bolt_life[i] = 0
 	_set_action(start)
 	_sync_body()
+
+
+## Woken or reset: unaware (camps wake whole at Spawner.WAKE; unaware is a state after waking),
+## a boss alerted.
+func _start_unaware() -> void:
+	var boss := def.behavior == EnemyDef.Behavior.BOSS_WARDEN
+	awareness = Awareness.ALERTED if boss else Awareness.UNAWARE
 
 
 ## Rises with health for this many players (def.per_player of def.health for each beyond the
@@ -477,6 +492,7 @@ func wake(players := 1) -> void:
 	combo = 0
 	well_time = 0
 	poise_left = def.poise_max
+	_start_unaware()
 	_set_action(Action.RISE)
 	_sync_body()
 

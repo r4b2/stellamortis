@@ -39,6 +39,14 @@ enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN }
 ## Damage multiplier per type (Combat.DamageType): 1.0 when absent, under 1 resists, over 1
 ## weak, 0 immune. Applied before the guard and the riposte.
 @export var resist: Dictionary[int, float] = {}
+## M49 senses (Mob.sense): it sees players within `sight` m inside `sight_arc` degrees of its
+## facing (and a clear line), hears them within `hearing` m at walking speed (sprinting doubles it,
+## crouching halves it, standing still is silent); once alerted it alerts the others within
+## `call_radius` m.
+@export var sight := 16.0
+@export var sight_arc := 120.0
+@export var hearing := 6.0
+@export var call_radius := 14.0
 ## Damage multiplier for hits while staggered by a parry.
 @export var riposte := 2.5
 @export var stagger_time := 1.5

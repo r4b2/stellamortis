@@ -90,6 +90,8 @@ static func _fill() -> void:
 		"burden": u8,
 		"roll_burden": u8,
 		"phase": u8,
+		"awareness": u8,
+		"crouched": NetworkSchemas.bool8(),
 		"combo": counter,
 		"action_time": counter,
 		"action_length": counter,

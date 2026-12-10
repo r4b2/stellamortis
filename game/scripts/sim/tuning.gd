@@ -53,6 +53,16 @@ static var _data: Tuning
 ## Hit stun when struck unguarded, and the invulnerability after any hit (no double hits).
 @export var hurt_time := 0.35
 @export var hurt_invulnerable := 0.45
+## M49 sneak: walking speed crouched (no sprint), the share of an enemy's hearing a crouched or a
+## sprinting move makes, and the speed under which a player makes no sound.
+@export var crouch_speed := 2.2
+@export var crouch_noise := 0.5
+@export var sprint_noise := 2.0
+@export var quiet_speed := 0.5
+## M49 backstab: a melee hit within this arc (degrees) of an unaware enemy's back deals this
+## many times (WeaponType.backstab for the daggers) and empties its poise.
+@export var backstab := 2.0
+@export var backstab_arc := 120.0
 ## M49: seconds of an enemy hit's flinch the player's poise ignores per point of armor
 ## (Loadout.poise): hits whose flinch is under it do not stagger.
 @export var armor_poise := 0.04

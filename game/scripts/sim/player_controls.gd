@@ -12,6 +12,8 @@ enum Buttons {
 	BLOCK = 16,
 	ROLL = 32,
 	SKILL = 64,
+	## M49: a toggle on the press (SimPlayer.crouched).
+	CROUCH = 128,
 }
 
 ## The input properties netfox sends.

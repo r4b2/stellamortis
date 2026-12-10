@@ -53,6 +53,7 @@ func test_player_state_round_trips_and_fits_a_packet() -> void:
 	player.skill_cooldown = 540
 	player.bolt_hits[1] = (1 << 21) | (1 << 30) | 5
 	player.bolt_pierce[1] = 2
+	player.crouched = true
 	_round_trip(player, SimPlayer.STATE)
 	var size := _encoded_size(player, SimPlayer.SYNCED)
 	# Headroom for netfox's tick, identity reference and size prefix.
@@ -192,6 +193,7 @@ func test_net_combat_carries_every_rolled_back_field_but_the_bolts() -> void:
 	slot.well_time = 128
 	slot.combo = 127
 	slot.poise_left = 20000
+	slot.awareness = Enemy.Awareness.SUSPICIOUS
 	slot.velocity = Vector3(1, 2, 3)
 	slot.attack = 2
 	var other := auto_free(Enemy.new()) as Enemy

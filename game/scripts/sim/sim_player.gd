@@ -54,6 +54,7 @@ const STATE := [
 	"ref_forward",
 	"facing",
 	"grounded",
+	"crouched",
 	"health",
 	"stamina",
 	"stamina_wait",
@@ -85,7 +86,7 @@ const STATE := [
 	"bolt_hits",
 	"bolt_pierce",
 ]
-const MOTION := ["up", "ref_forward", "facing", "grounded", "action_dir"]
+const MOTION := ["up", "ref_forward", "facing", "grounded", "crouched", "action_dir"]
 const COMBAT := [
 	"health",
 	"stamina",
@@ -134,6 +135,8 @@ var ref_forward := Vector3.FORWARD
 var facing := Vector3.FORWARD
 ## Our own floor flag: CharacterBody3D's can't be restored from a server state.
 var grounded := false
+## M49: sneaking (Sneak.update): slower, no sprint, quieter to enemies (Mob.noise).
+var crouched := false
 
 var health := 100.0
 var stamina := 100.0
@@ -303,6 +306,7 @@ func step(
 		weapon = wanted_weapon as Weapon
 		queued = Queued.NOTHING
 	_advance_action(buttons, wish, look_forward, t, yaw, pitch)
+	Sneak.update(self, pressed)
 	var aiming := weapon_type().ranged and buttons & PlayerControls.Buttons.BLOCK != 0
 
 	var horizontal_target := Vector3.ZERO
@@ -313,15 +317,15 @@ func step(
 			facing = look_forward
 		Action.NONE:
 			var sprinting := (
-				buttons & PlayerControls.Buttons.SPRINT != 0 and move.y > 0.3 and stamina > 0.0
+				buttons & PlayerControls.Buttons.SPRINT != 0
+				and move.y > 0.3
+				and stamina > 0.0
+				and not crouched
 			)
 			if sprinting:
 				_spend(t.sprint_stamina * delta, t)
 			horizontal_target = (
-				wish
-				* (t.sprint_speed if sprinting else t.walk_speed)
-				* move_scale_of(t, burden)
-				* stats.move
+				wish * Sneak.speed(self, t, sprinting) * move_scale_of(t, burden) * stats.move
 			)
 		Action.DRAW, Action.SHOOT:
 			horizontal_target = wish * t.aim_speed

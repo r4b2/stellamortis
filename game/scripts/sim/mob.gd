@@ -5,6 +5,12 @@ extends RefCounted
 ## telegraph. Melee mobs walk up and chop; the ranged one keeps its distance and shoots bolts
 ## that fall with gravity. Stays down when killed, until its slot is reset. No state of its own:
 ## the numbers are the enemy's EnemyDef, the rest is the enemy's rolled back state.
+## M49 senses: an unaware mob stands until it sees or hears a player (sense), a suspicious one
+## turns toward the noise, only an alerted one chases.
+
+## Senses run on every SENSE_EVERY-th tick of an action (action_time: rolled back, the same on
+## every peer), not every tick: the sight ray is the cost.
+const SENSE_EVERY := 6
 
 
 static func tick(enemy: Enemy, delta: float) -> void:
@@ -13,6 +19,8 @@ static func tick(enemy: Enemy, delta: float) -> void:
 	if enemy.action == Enemy.Action.DOWN:
 		enemy._sync_body()
 		return
+	if enemy.action != Enemy.Action.RISE and enemy.action_time % SENSE_EVERY == 0:
+		sense(enemy)
 	var target := _target(enemy)
 	var wish := Vector3.ZERO
 	if enemy.action == Enemy.Action.RISE:
@@ -32,16 +40,23 @@ static func tick(enemy: Enemy, delta: float) -> void:
 		enemy._end_guard()
 	elif target:
 		wish = _engage(enemy, target, ranged, delta)
+	elif enemy.awareness == Enemy.Awareness.SUSPICIOUS:
+		_look(enemy, delta)
 	elif enemy.global_position.distance_to(enemy.home.origin) > 1.0:
 		wish = SimPlayer._tangent(enemy.home.origin - enemy.global_position, enemy.up)
 		enemy._turn_toward(enemy.home.origin, enemy.def.turn_rate, delta)
+	elif enemy.awareness == Enemy.Awareness.ALERTED:
+		# Back at its post with no one to chase: it calms down, but listens.
+		enemy.awareness = Enemy.Awareness.SUSPICIOUS
 	enemy._walk(wish, enemy.def.speed, delta)
 	enemy._orient()
 	enemy._sync_body()
 
 
-## The nearest player it may chase: noticed and within the leash.
+## The nearest player it may chase: alerted, noticed and within the leash.
 static func _target(enemy: Enemy) -> SimPlayer:
+	if enemy.awareness != Enemy.Awareness.ALERTED:
+		return null
 	var home := enemy.home.origin
 	var target := enemy.nearest_player(enemy.def.notice + enemy.global_position.distance_to(home))
 	if target and target.global_position.distance_to(home) > enemy.def.leash:
@@ -93,3 +108,64 @@ static func _gap_closer(def: EnemyDef, distance: float) -> int:
 
 static func _in_sight(enemy: Enemy, target: SimPlayer) -> bool:
 	return Combat.ray(enemy, enemy.center(), target.center()).is_empty()
+
+
+## Looks and listens (M49): a player in sight alerts it, one heard makes it suspicious, an alerted
+## enemy within its call_radius alerts it. Only players within reach of its senses are checked.
+static func sense(enemy: Enemy) -> void:
+	if enemy.awareness == Enemy.Awareness.ALERTED:
+		return
+	var def := enemy.def
+	var t := Tuning.data()
+	var reach := maxf(def.sight, def.hearing * t.sprint_noise)
+	for node in enemy.get_tree().get_nodes_in_group(SimPlayer.GROUP):
+		var player := node as SimPlayer
+		if player.action == SimPlayer.Action.DEAD:
+			continue
+		var distance := player.global_position.distance_to(enemy.global_position)
+		if distance > reach:
+			continue
+		if sees(enemy, player, distance):
+			enemy.awareness = Enemy.Awareness.ALERTED
+			return
+		if distance <= def.hearing * noise(player, t):
+			enemy.awareness = Enemy.Awareness.SUSPICIOUS
+	for node in enemy.get_tree().get_nodes_in_group(Enemy.GROUP):
+		var other := node as Enemy
+		if (
+			other != enemy
+			and other.awareness == Enemy.Awareness.ALERTED
+			and other.alive()
+			and other.global_position.distance_to(enemy.global_position) <= other.def.call_radius
+		):
+			enemy.awareness = Enemy.Awareness.ALERTED
+			return
+
+
+## In its sight range, inside its sight arc and with nothing solid between.
+static func sees(enemy: Enemy, player: SimPlayer, distance: float) -> bool:
+	if distance > enemy.def.sight:
+		return false
+	var to := SimPlayer._tangent(player.global_position - enemy.global_position, enemy.up)
+	if to != Vector3.ZERO and enemy.facing.angle_to(to) > deg_to_rad(enemy.def.sight_arc) / 2.0:
+		return false
+	return _in_sight(enemy, player)
+
+
+## The share of an enemy's hearing a player's move makes: none standing still, crouch_noise
+## crouched, sprint_noise faster than a walk (sprints, rolls), else 1.
+static func noise(player: SimPlayer, t: Tuning) -> float:
+	var along := player.velocity - player.up * player.velocity.dot(player.up)
+	var speed := along.length()
+	if speed < t.quiet_speed:
+		return 0.0
+	if player.crouched:
+		return t.crouch_noise
+	return t.sprint_noise if speed > t.walk_speed + 0.5 else 1.0
+
+
+## Suspicious: turns toward the nearest player within its hearing at a sprint (the noise).
+static func _look(enemy: Enemy, delta: float) -> void:
+	var heard := enemy.nearest_player(enemy.def.hearing * Tuning.data().sprint_noise)
+	if heard:
+		enemy._turn_toward(heard.global_position, enemy.def.turn_rate, delta)

@@ -43,6 +43,8 @@ extends Resource
 ## Seconds into block_clip the view holds while blocking (Sword_Block raises the guard by 0.2 s
 ## and lowers it after 0.6 s); below 0 the clip loops (the crossbow's aim pose).
 @export var block_hold := 0.4
+## M49: damage multiplier of a backstab with this type (0: Tuning.backstab).
+@export var backstab := 0.0
 
 
 ## Every attack of the type: the light chain in order, then the heavy, then the jump, counter and

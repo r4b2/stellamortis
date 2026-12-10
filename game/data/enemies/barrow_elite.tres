@@ -20,3 +20,5 @@ attacks = Array[StringName]([&"elite_cleave", &"elite_backhand", &"elite_slam"])
 loot = &"barrow_elite"
 poise_max = 220
 broken_time = 3.0
+sight = 18.0
+call_radius = 20.0

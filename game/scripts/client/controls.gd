@@ -12,6 +12,8 @@ const KEYS := {
 	&"heavy": [KEY_Q],
 	# F is also inv_junk, but only while the inventory panel is open (no fight input then).
 	&"skill": [KEY_F],
+	# Z, not V: V is inv_split.
+	&"crouch": [KEY_Z],
 	&"roll": [KEY_CTRL, KEY_C],
 	&"copy_room": [KEY_F2],
 	&"toggle_debug": [KEY_F3],

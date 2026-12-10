@@ -16,3 +16,5 @@ rest = 0.5
 attacks = Array[StringName]([&"berserker_hack", &"berserker_leap"])
 loot = &"berserker"
 poise_max = 90
+hearing = 8.0
+call_radius = 16.0
