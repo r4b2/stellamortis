@@ -9,6 +9,8 @@ extends RefCounted
 ## and attributes (Inventory.Stack); older files read as they are, every item its def's rarity.
 ## `pins` (M54, no version change): the personal map pins, world seed (a string) -> list of pins
 ## (Party.pin_of form): a character travels between worlds, a pin means nothing in another one.
+## `shrines` (M52, no version change): world seed (a string) -> the key of the shrine it last
+## rested at there (ShrineSite.key), where it respawns; the server checks the shrine is lit.
 
 const VERSION := 3
 const FOLDER := "user://characters/"
@@ -31,6 +33,7 @@ static func read(character_name: String) -> Dictionary:
 	data["junk"] = junk_of(data.get("junk"))
 	data["known"] = known_of(data.get("known"))
 	data["pins"] = pins_of(data.get("pins"))
+	data["shrines"] = shrines_of(data.get("shrines"))
 	return data
 
 
@@ -41,7 +44,8 @@ static func make(
 	inventory: Inventory,
 	junk: Array[StringName],
 	known := {},
-	pins := {}
+	pins := {},
+	shrines := {}
 ) -> Dictionary:
 	var saved_pins := {}
 	for world_seed: String in pins:
@@ -54,6 +58,7 @@ static func make(
 		"junk": junk.map(func(id: StringName) -> String: return String(id)),
 		"known": known,
 		"pins": saved_pins,
+		"shrines": shrines,
 	}
 
 
@@ -63,9 +68,10 @@ static func write(
 	inventory: Inventory,
 	junk: Array[StringName],
 	known := {},
-	pins := {}
+	pins := {},
+	shrines := {}
 ) -> bool:
-	var data := make(player_id, character_name, inventory, junk, known, pins)
+	var data := make(player_id, character_name, inventory, junk, known, pins, shrines)
 	return SaveFile.write(path(character_name), data)
 
 
@@ -85,6 +91,18 @@ static func pins_of(saved: Variant) -> Dictionary:
 				kept.append(pin)
 		if not kept.is_empty():
 			out[world_seed] = kept
+	return out
+
+
+## The respawn shrines out of a saved `shrines`, whatever it holds: world seed strings to
+## "<realm>:<index>" keys (the server checks the shrine itself).
+static func shrines_of(saved: Variant) -> Dictionary:
+	var out := {}
+	if saved is Dictionary:
+		for world_seed: Variant in saved:
+			var key: Variant = saved[world_seed]
+			if world_seed is String and key is String and (key as String).length() <= 64:
+				out[world_seed] = key
 	return out
 
 

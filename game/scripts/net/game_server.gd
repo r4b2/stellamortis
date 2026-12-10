@@ -168,6 +168,11 @@ func start(port: int) -> void:
 	if not saved.is_empty():
 		_party.pins = Party.pins_from(saved.get("pins"))
 	add_child(_party)
+	_world.shrines.net = net
+	_world.shrines.inventories = _inventories
+	_world.shrines.server = true
+	if not saved.is_empty():
+		_world.shrines.lit = Shrines.lit_from(saved.get("shrines"))
 	if debug_marks:
 		_debug_marks()
 	if world_name != "":
@@ -214,6 +219,11 @@ func start(port: int) -> void:
 		func(id: int, text: String) -> void:
 			if _heard.has(id):
 				_party.want_say(id, _names[id], text)
+	)
+	net.shrine_use_requested.connect(
+		func(id: int, key: String) -> void:
+			if _heard.has(id):
+				_world.shrines.use(id, key)
 	)
 	net.open_object_requested.connect(
 		func(id: int, object_id: int) -> void:
@@ -309,7 +319,11 @@ func save_world() -> void:
 	if world_name == "" or _world == null or _looting == null:
 		return
 	var data := WorldSave.capture(
-		_world, _looting.objects, _looting.world_seconds, _party.pins_to_list()
+		_world,
+		_looting.objects,
+		_looting.world_seconds,
+		_party.pins_to_list(),
+		_world.shrines.lit_to_list()
 	)
 	if not WorldSave.write(world_name, data):
 		push_error("Could not save world %s" % world_name)
@@ -456,7 +470,10 @@ func _on_hello(
 		await NetworkTime.after_client_sync
 		if not _names.has(id):
 			return
-	var at := Layout.spawn_point(id)
+	# The shrine this character last rested at in this world (M52), when it is lit here.
+	var shrine: Variant = CharacterSave.shrines_of(character.get("shrines")).get(str(world_seed))
+	_world.shrines.join(id, shrine if shrine is String else "")
+	var at := Shrines.spawn_of(_world.shrines, id)
 	if not spawn_list.is_empty():
 		at = spawn_list[_spawned % spawn_list.size()]
 		_spawned += 1
@@ -612,6 +629,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 func _remove_player(id: int) -> void:
 	_built.erase(id)
+	_world.shrines.leave(id)
 	_inventories.remove_peer(id)
 	_character_dirty.erase(id)
 	_character_sent.erase(id)

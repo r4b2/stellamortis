@@ -885,7 +885,8 @@ func _respawn(t: Tuning) -> void:
 	health = max_health()
 	stamina = t.max_stamina
 	velocity = Vector3.ZERO
-	var spawn := Layout.spawn_point(peer_id)
+	# The shrine it last rested at (M52), else the arrival ring.
+	var spawn := Shrines.respawn_point(self)
 	_ensure_ground(spawn)
 	place(spawn, Vector3.BACK)
 	respawns += 1

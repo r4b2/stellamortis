@@ -21,6 +21,7 @@ signal mark_requested(peer_id: int, kind: int, at: Vector3, enemy: int)
 signal pin_add_requested(peer_id: int, at: Vector3, icon: int, label: String)
 signal pin_remove_requested(peer_id: int, id: int)
 signal say_requested(peer_id: int, text: String)
+signal shrine_use_requested(peer_id: int, key: String)
 # Client side.
 signal rejected(reason: String)
 signal ponged(sent_ms: int)
@@ -46,13 +47,16 @@ signal marked_received(peer_id: int, kind: int, at: Vector3, enemy: int)
 signal pin_added_received(id: int, data: Dictionary)
 signal pin_removed_received(id: int)
 signal said_received(who: String, text: String)
+signal shrine_lit_received(key: String)
+signal shrines_received(lit: Array, rested: String)
+signal rested_received(key: String)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 45
+const PROTOCOL_VERSION := 46
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads
@@ -262,6 +266,30 @@ func say(text: String) -> void:
 @rpc("authority", "reliable")
 func said(who: String, text: String) -> void:
 	said_received.emit(who, text)
+
+
+## M52: a client uses the shrine in reach (ShrineSite.key); Shrines.use decides.
+@rpc("any_peer", "reliable")
+func use_shrine(key: String) -> void:
+	shrine_use_requested.emit(multiplayer.get_remote_sender_id(), key)
+
+
+## A shrine was lit, to everyone.
+@rpc("authority", "reliable")
+func shrine_lit(key: String) -> void:
+	shrine_lit_received.emit(key)
+
+
+## At join: the lit shrines (the arrivals' are implied) and the one this player rests at ("").
+@rpc("authority", "reliable")
+func shrines(lit: Array, rested_key: String) -> void:
+	shrines_received.emit(lit, rested_key)
+
+
+## The own player finished a rest: it respawns at this shrine from now on.
+@rpc("authority", "reliable")
+func rested(key: String) -> void:
+	rested_received.emit(key)
 
 
 ## ENet slows a connection down (and drops its unreliable packets, which is all of netfox's state

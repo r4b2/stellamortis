@@ -259,6 +259,7 @@ static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 	var area := 4.0 * PI * realm.radius * realm.radius
 	var found: Array[SpawnPoint] = []
 	var centers: Array[Vector3] = []
+	var shrines := ShrineSite.all(realm, world_seed)
 	var camp := 0
 	for lone in [false, true]:
 		var wanted := roundi(area / (ROAMER_AREA if lone else CAMP_AREA))
@@ -277,6 +278,10 @@ static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 			for position in members:
 				found.append(_point(realm, field, rng, position, camp))
 			_dress(found.slice(first), lone, hash(Vector3i(world_seed, realm.seed_salt, camp)))
+			# A camp by a shrine (M52) is drawn and counted, then dropped: the stream, the camps
+			# after it and every camp id stay what they were before shrines.
+			if ShrineSite.near_any(shrines, direction, ShrineSite.CAMP_CLEAR + CAMP_RADIUS):
+				found.resize(first)
 			centers.append(direction)
 			camp += 1
 			made += 1

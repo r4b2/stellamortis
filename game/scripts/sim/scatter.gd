@@ -125,7 +125,8 @@ static func points(realm: RealmDef, world_seed: int, chunk: Vector3i) -> Array[P
 	var field := Terrain.Field.new(realm, world_seed)
 	var forest := _noise(realm, world_seed, 11, FOREST_WAVELENGTH)
 	var age := _noise(realm, world_seed, 13, AGE_WAVELENGTH)
-	var mine := _candidates(realm, field, forest, age, world_seed, chunk, [])
+	var shrines := ShrineSite.all(realm, world_seed)
+	var mine := _candidates(realm, field, forest, age, world_seed, chunk, [], shrines)
 	# The candidates of the chunks around, near this chunk's edges, only to push mine away.
 	var frame := _frame(realm, chunk)
 	var around: Array[Point] = []
@@ -140,7 +141,7 @@ static func points(realm: RealmDef, world_seed: int, chunk: Vector3i) -> Array[P
 			if not seen.has(other):
 				seen[other] = true
 				around.append_array(
-					_candidates(realm, field, forest, age, world_seed, other, frame)
+					_candidates(realm, field, forest, age, world_seed, other, frame, shrines)
 				)
 	var found := _spaced(mine, around)
 	found.append_array(_ring(realm, field, chunk))
@@ -185,7 +186,8 @@ static func _candidates(
 	age_noise: FastNoiseLite,
 	world_seed: int,
 	chunk: Vector3i,
-	band: Array
+	band: Array,
+	shrines: Array[ShrineSite]
 ) -> Array[Point]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector4i(world_seed, realm.seed_salt, chunk.x, chunk.y * 4096 + chunk.z))
@@ -242,10 +244,12 @@ static func _candidates(
 			var scale_by := 0.8 + 0.5 * point.size
 			point.body = shape.footprint(shape.size * scale_by)
 			point.room = maxf(point.body, shape.room * scale_by)
-			# Not on the arrival's clearing nor the boss disc, by the thing's own reach.
+			# Not on the arrival's clearing, the boss disc or a shrine's disc, by the thing's own reach.
 			if direction.dot(arrival) > cos((CLEARING + point.body) / realm.radius):
 				continue
 			if site.covers(direction, point.body):
+				continue
+			if ShrineSite.near_any(shrines, direction, ShrineSite.CLEAR + point.body):
 				continue
 			point.up = direction
 			point.position = direction * (realm.radius + height)

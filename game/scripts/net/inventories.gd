@@ -153,10 +153,15 @@ func _use(peer_id: int, inv: Inventory, cell: int) -> bool:
 	if def.heal <= 0.0 or player.health >= player.max_health():
 		return false
 	inv.drop(cell, 1)
-	var list: Array = _heals.get(peer_id, [])
-	list.append([NetworkTime.tick + 1, def.heal])
-	_heals[peer_id] = list
+	heal(peer_id, def.heal)
 	return true
+
+
+## Heals a player by amount from the next tick on (capped at its maximum; rollback replays it).
+func heal(peer_id: int, amount: float) -> void:
+	var list: Array = _heals.get(peer_id, [])
+	list.append([NetworkTime.tick + 1, amount])
+	_heals[peer_id] = list
 
 
 func _on_intent(peer_id: int, op: int, a: int, b: int) -> void:

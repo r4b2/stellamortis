@@ -21,6 +21,8 @@ var encounters: Array[Encounter] = []
 var chunks: TerrainChunks
 ## Server only (add_spawner): wakes and frees pool slots.
 var spawner: Spawner
+## Lit shrines and where each player rested (M52), on every peer.
+var shrines: Shrines
 var _spawner: MultiplayerSpawner
 var _enemies: Node3D
 
@@ -44,6 +46,9 @@ func _ready() -> void:
 	_enemies = Node3D.new()
 	_enemies.name = "Enemies"
 	add_child(_enemies)
+	shrines = Shrines.new()
+	shrines.players = players
+	add_child(shrines)
 	_add_dummies()
 	_add_pool()
 

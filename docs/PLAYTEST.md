@@ -436,3 +436,6 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 2 (system lines): joined, left, lost the connection, "NAME fell" (once per death) and "The Warden has fallen" appear in the box; Settings "Chat" off hides the box and Enter does nothing.
 - [ ] Task 2 (feel): is the box too big or too faint over a fight (it is bottom left above the bars, 460 by 190)? Does Enter feel right as the key, and does a held Enter close the box at once (its auto-repeat)?
 
+## M52 Shrines and flask
+
+- [ ] Task 1 (rest and respawn): stand at the arrival's shrine spot (14 m right of the arrival ring, no model until task 3), press E: "Resting..." then after 3 s "Rested: you will wake here" and full health; a step or a hit in those 3 s says "Rest broken". Die: you wake beside that shrine, also after leaving and joining the world again. Is 3 s right?

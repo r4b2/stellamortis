@@ -242,11 +242,7 @@ func _ready() -> void:
 			_show_inventory()
 	)
 	net.character_received.connect(
-		func(data: Dictionary) -> void:
-			var saved := Inventory.from_dict(data.get("inventory"))
-			CharacterSave.write(
-				Settings.player_id, player_name, saved, Settings.junk, Settings.known, Settings.pins
-			)
+		func(data: Dictionary) -> void: _write_character(Inventory.from_dict(data.get("inventory")))
 	)
 	net.notice_received.connect(func(text: String) -> void: _hud.notice(text))
 	net.emoted_received.connect(_on_emoted)
@@ -260,6 +256,12 @@ func _ready() -> void:
 	net.pin_removed_received.connect(func(id: int) -> void: _marks.shared.erase(id))
 	_hud.chat_box.bind(net)
 	_hud.chat_box.closed.connect(_grab)
+	_world.shrines.listen(net)
+	_world.shrines.rested_here.connect(
+		func(key: String) -> void:
+			Settings.shrines[str(_world.world_seed)] = key
+			save_character()
+	)
 	net.objects_snapshot_received.connect(func(all: Dictionary) -> void: _objects.snapshot(all))
 	net.object_added_received.connect(
 		func(id: int, data: Dictionary) -> void: _objects.add(id, data)
@@ -333,10 +335,12 @@ func _say_hello() -> void:
 		Settings.junk = []
 		Settings.known = {}
 		Settings.pins = {}
+		Settings.shrines = {}
 	else:
 		Settings.junk = character["junk"]
 		Settings.known = character["known"]
 		Settings.pins = character["pins"]
+		Settings.shrines = character["shrines"]
 		if character["id"] != "":
 			Settings.player_id = character["id"]
 	var body := -1 if bot else Settings.body
@@ -346,9 +350,14 @@ func _say_hello() -> void:
 ## Writes the character file from the inventory the server last confirmed (and the junk list).
 func save_character() -> void:
 	if _have_inventory and Settings.player_id != "":
-		CharacterSave.write(
-			Settings.player_id, player_name, inventory, Settings.junk, Settings.known, Settings.pins
-		)
+		_write_character(inventory)
+
+
+func _write_character(inv: Inventory) -> void:
+	var shrines := Settings.shrines
+	CharacterSave.write(
+		Settings.player_id, player_name, inv, Settings.junk, Settings.known, Settings.pins, shrines
+	)
 
 
 func _watch_connection() -> void:
@@ -590,9 +599,13 @@ func _close_inventory() -> void:
 	_grab()
 
 
-## E: takes the drop or opens the chest in reach (the server decides; a toast or a delta answers).
+## E: takes the drop or opens the chest in reach, else lights or rests at the shrine in reach
+## (the server decides; a toast, a delta or a notice answers).
 func interact() -> void:
 	if _objects.focus_id < 0:
+		var shrine := ShrineSite.nearest(me.global_position) if me != null else null
+		if shrine != null:
+			net.use_shrine.rpc_id(1, shrine.key())
 		return
 	if _objects.focus_is_chest:
 		net.open_object.rpc_id(1, _objects.focus_id)

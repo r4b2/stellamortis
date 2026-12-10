@@ -42,6 +42,8 @@ static var junk: Array[StringName] = []
 static var known := {}
 ## Personal map pins (CharacterSave.pins_of form), kept in the character file like `junk`.
 static var pins := {}
+## The shrine each world's respawn is at (CharacterSave.shrines_of form), kept like `pins`.
+static var shrines := {}
 ## 16 random hex characters made on the first run ([player] id): the ID the server and graves
 ## know this installation by, until a character file brings its own.
 static var player_id := ""
