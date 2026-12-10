@@ -20,7 +20,7 @@ M58 (gear tier 1, recipes, resource nodes). File level detail below (2026-12-10)
 
 ## Code as it is (what the tasks hook into)
 
-Detailed on 2026-12-10 by M58's last task, against main at M58 (v0.47, protocol 52). The code wins where it differs.
+Detailed on 2026-12-10 by M58's last task, against main at M58 (v0.47, protocol 52). Re-checked on 2026-12-11 against main at M53 (v0.48, protocol 53; M53, M56, M57, M58 built): the corrections are folded in below and listed under "Re-check". The code wins where it differs.
 
 - Realms: `RealmDef` (`sim/realm_def.gd`, `data/realms/barrowlands.tres`): `id`, `center`, `radius`, `gravity`, `seed_salt`, `biome` (read by nothing yet), `arrival`, `north_pole`, `weather`, `boss_flag`, `water_level`, and the height shape (`moor_*`, `hill_*`, `ridge_*`). `Layout.realms()` loads only Barrowlands: append `myrkfen` (order is part of saves: `ResourceNodes` keys carry the realm's index, `Spawner`/`Encounter` go by it), give it a `center` far enough that the two `reach()` never overlap. `Layout.gravity_zones()` already makes one zone per realm from `RealmDef.gravity`.
 - Gate: `Layout.portals()` is empty (`_portals`, cleared with the seed); `Portal` has `needs_flag`, `realm`, `to`, `facing`, `up`; `Layout.portal_at`, `arrival_point`; `Arena.add_seeded_portals` and `add_arrival_solids` build what `portals()` returns; `SimPlayer._use_portal` (rolled back, bumps `respawns`). Add the Barrowlands gate "To Myrkfen" (`needs_flag` `warden_fallen`) and the way back at Myrkfen's arrival, from `Layout.arrival_spot` like `station_post`, clear of the stations (±10 m right) and the shrine (14 m right).
@@ -31,6 +31,16 @@ Detailed on 2026-12-10 by M58's last task, against main at M58 (v0.47, protocol 
 - Pool and bosses: `World.POOL` 20, `Spawner.FIRST_SLOT` 1 with `assert(Layout.realms().size() <= Spawner.FIRST_SLOT)` in `World._add_pool`: a second realm needs `FIRST_SLOT` 2, which leaves 18 spawner slots (the load test held only 20 slots in M21: measure again). `Encounter` is per realm already (`World.encounters`, `Encounter.of(node, realm_id)`), `BossSite.at(realm, seed)` is pure; the jotun is a new `Behavior` with its own static class like `Warden`.
 - Gathering (M58): `NodeDef` (`data/nodes/`), `ResourceNodes`, `Gathering` (server hits, felled diff, regrowth), `Recipe` (`data/recipes/`, `Recipe.IDS` append only, `needs_flag`), `Crafting`, stations only at the Barrowlands arrival (`Layout.STATIONS`). Tier 2 recipes use `needs_flag` `jotun_fallen` or `warden_fallen`; tier 2 tools are `ItemDef.tool_tier` 3 for nodes of tier 3.
 - Levels and perks (M57): `Levels.cap` is 10 plus 10 per world flag; perk tree tier 2 is more `Perk`s in the existing trees with a level requirement.
+
+### Re-check (2026-12-11, v0.48, protocol 53)
+
+- `sim_player.gd` is at 991 lines and `game_client.gd` at 986: the wading rule, the area check and any portal rule go in helpers (one call each in `SimPlayer.step`/`_defend`).
+- Gates: nobody fills `Layout._portals`; `Layout.set_world_seed` clears it. Build the gate pair there (after the seed is set), so every peer and every test that sets a seed has them; tests that add their own gate behind the arrival (`scatter_collision_test`) must use the real one. `SimPlayer._use_portal` runs for every action but DEAD: a DOWNED player (M56) must not pass (`Downed.fallen`).
+- Bosses: `World._add_pool`, `World._post_bosses` and `Encounter.restore_cleared` hard-code the kind `&"warden"`: a realm names its boss kind (`RealmDef.boss_kind`). `Behavior.BOSS_WARDEN` is tested as "is a boss" in `Enemy.phase_2`/`_start_unaware`, `Downed.struck`, `EnemyView` and `BotBrain`: make that one helper (`EnemyDef.is_boss()`) before adding the jotun's behavior.
+- Water shaping: `Field.water_line` drops under the lowest ground around the arrival and the boss disc. On a wet realm a low arrival or a boss site on a bog floor would dry the whole realm, and nothing bounds the depth. Myrkfen needs three shape numbers on `RealmDef` that are off for the Barrowlands (its `Terrain.fingerprint` must not move): a floor (ground never lies deeper than that under `water_level`), a rise that keeps the arrival above water, and a lift that makes the boss disc an island.
+- Scatter: `ScatterShape.of_kind` loads `data/scatter/<kind>.tres` for every `Scatter.Kind` (a non-solid kind has `solid = false`), and `TerrainView` generates every kind for every realm (a second realm doubles the client's kit work at load). `_candidates` drops every point under the water line: bog iron in the water needs a Myrkfen exception. Reeds are ground cover (`GroundCover`, view only), not scatter.
+- Enemy state: `net_combat` is `_pack_state()` then `_pack_bolts()`, and `_unpack_bolts` reads the rest. Area slots go after the bolts (`_unpack_bolts` returns its length), with `Wire.PackedVectors`/`PackedCounters` serializers like the bolts.
+- Scenarios reach Myrkfen with `--spawn` at a Myrkfen camp (no world flag needed); the gate itself is covered by tests.
 
 ## Tasks (file level)
 
