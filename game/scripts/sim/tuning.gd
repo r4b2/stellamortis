@@ -61,6 +61,20 @@ static var _data: Tuning
 @export var drink_windup := 0.6
 @export var drink_time := 1.2
 @export var drink_move := 0.4
+## M56 downed (Downed): at zero health with a standing ally within downed_ally_range metres a
+## player goes down for downed_time seconds (times revive_shrink per revive since the last
+## respawn or rest, never under revive_floor of it), crawling at downed_move of the walk speed.
+## An ally holding the use key within revive_range for revive_time lifts it with revive_health
+## of its max health and revive_grace seconds in which enemy hits pass.
+@export var downed_ally_range := 40.0
+@export var downed_time := 30.0
+@export var downed_move := 0.25
+@export var revive_range := 2.0
+@export var revive_time := 4.0
+@export var revive_health := 0.35
+@export var revive_grace := 2.0
+@export var revive_shrink := 0.8
+@export var revive_floor := 0.4
 ## M49 sneak: walking speed crouched (no sprint), the share of an enemy's hearing a crouched or a
 ## sprinting move makes, and the speed under which a player makes no sound.
 @export var crouch_speed := 2.2

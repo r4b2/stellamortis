@@ -217,7 +217,7 @@ func test_far_side_does_not_jitter() -> void:
 	assert_float(results[far][1]).is_less(JITTER)
 
 
-## A hillside steeper than the walk limit is not climbed as stairs (SimPlayer._step_up).
+## A hillside steeper than the walk limit is not climbed as stairs (StepUp.try).
 func test_steep_slope_is_not_climbed() -> void:
 	var steepest := Vector3.UP
 	var worst := 0.0

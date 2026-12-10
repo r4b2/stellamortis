@@ -10,9 +10,9 @@ extends CharacterBody3D
 ## input arrives late, the server resimulates this player and the dodge still counts.
 
 ## Append only (a u8 on the wire). JUMP_ATTACK, CHARGE and SKILL are M48's moves; ATTACK,
-## JUMP_ATTACK and SKILL swing `attack` (swinging()).
+## JUMP_ATTACK and SKILL swing `attack` (swinging()). DOWNED is M56's (Downed).
 enum Action {
-	NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT, JUMP_ATTACK, CHARGE, SKILL, DRINK
+	NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT, JUMP_ATTACK, CHARGE, SKILL, DRINK, DOWNED
 }
 ## The weapon set in use (M47): SWORD is set 1 (main and off hand), CROSSBOW set 2 (the ranged
 ## cell, which holds any weapon). The names stay from M3, when the sets were those two weapons.
@@ -91,6 +91,8 @@ const STATE := [
 	"status_left",
 	"flask_charges",
 	"flask_max",
+	"revives",
+	"revive_progress",
 ]
 const MOTION := ["up", "ref_forward", "facing", "grounded", "crouched", "action_dir"]
 const COMBAT := [
@@ -121,6 +123,8 @@ const COMBAT := [
 	"status_left",
 	"flask_charges",
 	"flask_max",
+	"revives",
+	"revive_progress",
 ]
 ## A player bolt's types when the crossbow has none of its own.
 const BOLT_SHARES: Dictionary[int, float] = {Combat.DamageType.PIERCE: 1.0}
@@ -192,6 +196,10 @@ var status_left := Status.fresh()
 ## M52 (Flask): charges left, and the worn flask's charges (server-set, GEAR).
 var flask_charges := 3
 var flask_max := 3
+## M56 (Downed): revives since the last respawn or rest, and ticks this player held USE over a
+## downed one.
+var revives := 0
+var revive_progress := 0
 ## Item indices (Items.IDS) of the worn main hand, off hand and crossbow, the armor total and
 ## the burden (Loadout). The starting kit until the server says otherwise.
 var main_hand := 0
@@ -323,6 +331,7 @@ func step(
 		weapon = wanted_weapon as Weapon
 		queued = Queued.NOTHING
 	_advance_action(buttons, wish, look_forward, t, yaw, pitch)
+	Downed.revive(self, buttons, wish, t)
 	Sneak.update(self, pressed)
 	var aiming := weapon_type().ranged and buttons & PlayerControls.Buttons.BLOCK != 0
 
@@ -349,6 +358,8 @@ func step(
 			)
 		Action.DRINK:
 			horizontal_target = wish * t.walk_speed * t.drink_move
+		Action.DOWNED:
+			horizontal_target = Downed.crawl(self, wish, t)
 		Action.DRAW, Action.SHOOT:
 			horizontal_target = wish * t.aim_speed
 			facing = look_forward
@@ -420,7 +431,7 @@ func step(
 	var probe := (
 		horizontal_target if horizontal_target.length() > horizontal.length() else horizontal
 	)
-	if was_grounded and vertical.dot(up) <= 0.0 and _step_up(start, probe * delta):
+	if was_grounded and vertical.dot(up) <= 0.0 and StepUp.try(self, start, probe * delta):
 		velocity = horizontal
 		grounded = true
 
@@ -647,6 +658,7 @@ func _advance_action(
 ## - SKILL runs its def, then its `next` at once (no stamina, no cooldown); a roll cancels the
 ##   recovery of the last part.
 ## - DRINK (M52, Flask): the rules are Flask.start and Flask.keep.
+## - DOWNED (M56): the rules are in Downed (fall, keep, struck, revive).
 ## - A hit staggers every action but a `stance` window (in_stance), a block (_take_hit) and a
 ##   flinch under the armor's poise (Loadout.poise; a drink always); death ends every action.
 func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pitch: float) -> bool:
@@ -713,6 +725,8 @@ func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pi
 			busy = buttons & PlayerControls.Buttons.BLOCK != 0 and queued == Queued.NOTHING
 		Action.DRINK:
 			busy = Flask.keep(self, t)
+		Action.DOWNED:
+			busy = Downed.keep(self, t)
 		_:
 			busy = false
 	if not busy and action != Action.NONE:
@@ -772,6 +786,8 @@ func _defend(t: Tuning) -> void:
 
 
 func _take(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
+	if Downed.struck(self, enemy):
+		return
 	var health_before := health
 	var blocking := action == Action.BLOCK
 	_take_hit(enemy, def, t)
@@ -816,8 +832,7 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 			_set_action(Action.STAGGER, Combat.ticks(t.hurt_time))
 	velocity += _tangent(global_position - enemy.global_position, up) * def.knockback * push
 	if health <= 0.0:
-		health = 0.0
-		_set_action(Action.DEAD)
+		Downed.fall(self)
 
 
 ## The current swing's hits: each enemy at most once per swing, in its area `offset` ahead; a
@@ -900,6 +915,7 @@ func _respawn(_t: Tuning) -> void:
 	stamina = max_stamina()
 	Status.clear(status_meter, status_left)
 	flask_charges = flask_max
+	revives = 0
 	velocity = Vector3.ZERO
 	# The shrine it last rested at (M52), else the arrival ring.
 	var spawn := Shrines.respawn_point(self)
@@ -940,41 +956,6 @@ static func up_turn(
 	if axis.length_squared() < 0.000001:
 		axis = fallback
 	return Quaternion(axis.normalized(), angle * weight)
-
-
-## Walks up a step the slide stopped at: from where the tick began, lifts by STEP_HEIGHT, moves
-## the tick's horizontal motion, drops back onto a floor. Takes that only if it gets further
-## than the slide did. Uses test_move only, so it replays the same in rollback.
-func _step_up(start: Transform3D, motion: Vector3) -> bool:
-	var wanted := motion.length()
-	if wanted < 0.001:
-		return false
-	var slid := global_position - start.origin
-	slid -= up * slid.dot(up)
-	if slid.length() > wanted * 0.9:
-		return false
-	var hit := KinematicCollision3D.new()
-	var at := start
-	var lift := up * STEP_HEIGHT
-	if test_move(at, lift, hit):
-		lift = hit.get_travel()
-	at.origin += lift
-	var forward := motion
-	if test_move(at, motion, hit):
-		forward = hit.get_travel()
-	at.origin += forward
-	if not test_move(at, -lift - up * 0.05, hit):
-		return false
-	if hit.get_normal().dot(up) < cos(floor_max_angle):
-		return false
-	at.origin += hit.get_travel()
-	var moved := at.origin - start.origin
-	var rise := moved.dot(up)
-	moved -= up * rise
-	if rise < 0.02 or moved.length() <= slid.length() + 0.01:
-		return false
-	global_transform = at
-	return true
 
 
 func _orient() -> void:

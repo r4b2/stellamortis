@@ -248,7 +248,8 @@ static func enemy_hit(
 	}
 	note("parry" if parried else "hit", fields)
 	if health_before > 0.0 and player.health <= 0.0:
-		note("death", {"who": player.peer_id, "attack": fields["attack"], "enemy": enemy.index})
+		var what := "downed" if player.action == SimPlayer.Action.DOWNED else "death"
+		note(what, {"who": player.peer_id, "attack": fields["attack"], "enemy": enemy.index})
 
 
 ## Event log: this player's hit on an enemy, and its kill when the hit was the last.

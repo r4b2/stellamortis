@@ -65,7 +65,8 @@ var pins := {}
 var lines: Array[Dictionary] = []
 
 var _peers := {}
-var _dead := {}
+## The last DEAD or DOWNED action seen per peer (announce).
+var _fallen := {}
 var _fighting := {}
 var _limiter := Limiter.new()
 var _check := 0.0
@@ -180,7 +181,7 @@ func join(peer_id: int) -> void:
 func leave(peer_id: int) -> void:
 	_peers.erase(peer_id)
 	emotes.erase(peer_id)
-	_dead.erase(peer_id)
+	_fallen.erase(peer_id)
 	_limiter.forget("%d:" % peer_id)
 
 
@@ -270,17 +271,28 @@ func say(who: String, text: String, now_ms := Time.get_ticks_msec(), except := 0
 			_send(id, &"said", [who, text])
 
 
-## System lines for what just happened: a player fell (once per death), a boss fight was won.
+## System lines for what just happened: a player went down, was lifted or fell (once each), a
+## boss fight was won.
 func announce() -> void:
 	for id: int in _peers:
 		var player := _player(id)
-		var dead := player != null and player.action == SimPlayer.Action.DEAD
-		if dead and not _dead.has(id):
-			say("", "%s fell" % names.get(id, "A player"))
-		if dead:
-			_dead[id] = true
+		var who: String = names.get(id, "A player")
+		var was: int = _fallen.get(id, SimPlayer.Action.NONE)
+		var now := (
+			player.action if player != null and Downed.fallen(player) else SimPlayer.Action.NONE
+		)
+		if now == was:
+			continue
+		if now == SimPlayer.Action.DOWNED:
+			say("", "%s is down" % who)
+		elif now == SimPlayer.Action.DEAD:
+			say("", "%s fell" % who)
+		elif was == SimPlayer.Action.DOWNED:
+			say("", "%s was lifted" % who)
+		if now == SimPlayer.Action.NONE:
+			_fallen.erase(id)
 		else:
-			_dead.erase(id)
+			_fallen[id] = now
 	for fight in encounters:
 		if fight.phase == Encounter.Phase.BOSS:
 			_fighting[fight] = true

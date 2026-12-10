@@ -124,7 +124,7 @@ static func buildup(def: AttackDef, item_index: int) -> Dictionary[int, float]:
 
 ## A player takes buildup (scale: what a block lets through), times its worn resistance.
 static func hit_player(p: SimPlayer, points: Dictionary[int, float], scale := 1.0) -> void:
-	if scale <= 0.0 or p.action == SimPlayer.Action.DEAD:
+	if scale <= 0.0 or Downed.fallen(p):
 		return
 	var t := Tuning.data()
 	for kind: int in points:
@@ -148,13 +148,14 @@ static func hit_enemy(e: Enemy, points: Dictionary[int, float], damage: float) -
 				_hurt_enemy(e, burst(e.max_health, t))
 
 
-## A living player's statuses run one tick (SimPlayer.step).
+## A standing player's statuses run one tick (SimPlayer.step).
 static func tick_player(p: SimPlayer, t: Tuning) -> void:
-	if p.action == SimPlayer.Action.DEAD:
+	if Downed.fallen(p):
 		return
 	var damage := tick(p.status_meter, p.status_left, t)
 	if damage > 0.0 and _hurt_player(p, damage) and EventLog.server:
-		EventLog.note("death", {"who": p.peer_id, "attack": "status", "enemy": -1})
+		var what := "death" if p.action == SimPlayer.Action.DEAD else "downed"
+		EventLog.note(what, {"who": p.peer_id, "attack": "status", "enemy": -1})
 
 
 ## A living enemy's statuses run one tick (Enemy._rollback_tick).
@@ -164,13 +165,12 @@ static func tick_enemy(e: Enemy, t: Tuning) -> void:
 		EventLog.note("kill", {"by": 0, "enemy": e.index, "kind": Combat.ENEMY_KINDS[e.kind]})
 
 
-## Damage outside a hit; true when it killed.
+## Damage outside a hit; true when it felled (Downed.fall: DOWNED or DEAD).
 static func _hurt_player(p: SimPlayer, damage: float) -> bool:
 	p.health -= damage
-	if p.health > 0.0 or p.action == SimPlayer.Action.DEAD:
+	if p.health > 0.0 or Downed.fallen(p):
 		return false
-	p.health = 0.0
-	p._set_action(SimPlayer.Action.DEAD)
+	Downed.fall(p)
 	return true
 
 

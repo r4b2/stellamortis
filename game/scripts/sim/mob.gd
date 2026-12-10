@@ -119,7 +119,7 @@ static func sense(enemy: Enemy) -> void:
 	var reach := maxf(def.sight, def.hearing * t.sprint_noise)
 	for node in enemy.get_tree().get_nodes_in_group(SimPlayer.GROUP):
 		var player := node as SimPlayer
-		if player.action == SimPlayer.Action.DEAD:
+		if Downed.fallen(player):
 			continue
 		var distance := player.global_position.distance_to(enemy.global_position)
 		if distance > reach:

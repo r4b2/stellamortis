@@ -346,4 +346,4 @@ func _living_players() -> Array[SimPlayer]:
 
 
 static func _alive(player: SimPlayer) -> bool:
-	return player != null and player.action != SimPlayer.Action.DEAD
+	return player != null and not Downed.fallen(player)

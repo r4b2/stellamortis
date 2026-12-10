@@ -151,7 +151,7 @@ func apply(peer_id: int, op: int, a: int, b: int) -> bool:
 func _use(peer_id: int, inv: Inventory, cell: int) -> bool:
 	var stack := inv.at(cell)
 	var player := world.player(peer_id)
-	if stack == null or player.action == SimPlayer.Action.DEAD:
+	if stack == null or Downed.fallen(player):
 		return false
 	var def := Items.by_id(stack.id)
 	if def.kind != ItemDef.Kind.CONSUMABLE:
@@ -265,10 +265,11 @@ func _apply_heals(tick: int) -> void:
 		for i in range(list.size() - 1, -1, -1):
 			if list[i][0] < tick - 60:
 				list.remove_at(i)
-			elif list[i][0] == tick and player != null:
+			elif list[i][0] == tick and player != null and not Downed.fallen(player):
 				player.health = minf(player.health + list[i][1], player.max_health())
 				if list[i][2]:
 					player.flask_charges = player.flask_max
+					player.revives = 0
 					Status.clear(player.status_meter, player.status_left)
 
 
@@ -278,7 +279,7 @@ func _apply_moves(tick: int) -> void:
 		var player := world.player(peer_id)
 		if entry[0] < tick - 60:
 			_moves.erase(peer_id)
-		elif entry[0] == tick and player != null:
+		elif entry[0] == tick and player != null and not Downed.fallen(player):
 			var feet: Vector3 = entry[1]
 			player.velocity = Vector3.ZERO
 			player._ensure_ground(feet)

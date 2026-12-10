@@ -163,6 +163,17 @@ func test_a_wipe_resets_the_fight() -> void:
 	assert_int(_fight().phase).is_equal(Encounter.Phase.IDLE)
 
 
+## M56: a downed player waiting for a lift keeps the fight, and the Warden turns to the ally.
+func test_a_downed_player_keeps_the_fight() -> void:
+	await _raise()
+	var ally := _add_player(_ground(20.0))
+	Downed.fall(_players[0])
+	assert_int(_players[0].action).is_equal(SimPlayer.Action.DOWNED)
+	assert_object(_boss().nearest_player(80.0)).is_same(ally)
+	await _run(3)
+	assert_int(_fight().phase).is_equal(Encounter.Phase.BOSS)
+
+
 func test_the_kill_sets_the_flag_for_good() -> void:
 	await _raise()
 	assert_bool(Encounter.flag_set(_world, &"warden_fallen")).is_false()

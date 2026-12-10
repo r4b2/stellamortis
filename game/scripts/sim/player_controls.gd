@@ -16,6 +16,8 @@ enum Buttons {
 	CROUCH = 128,
 	## M52: drink from the flask (Flask).
 	DRINK = 256,
+	## M56: held beside a downed ally lifts it (Downed.revive); the interact key.
+	USE = 512,
 }
 
 ## The input properties netfox sends.

@@ -569,7 +569,7 @@ func nearest_player(within: float) -> SimPlayer:
 	var best_distance := within
 	for node in get_tree().get_nodes_in_group(SimPlayer.GROUP):
 		var player := node as SimPlayer
-		if player.action == SimPlayer.Action.DEAD:
+		if Downed.fallen(player):
 			continue
 		var distance := player.global_position.distance_to(global_position)
 		if distance < best_distance:

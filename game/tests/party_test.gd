@@ -190,6 +190,23 @@ func test_a_late_joiner_gets_the_last_kept_lines_in_order() -> void:
 	assert_int(said[0][0]).is_equal(PEER + 1)
 
 
+## M56: down, lifted, and down then fallen, each said once.
+func test_down_and_lifted_are_announced() -> void:
+	_party.names = {PEER: "Ask"}
+	_sent.clear()
+	_player.action = SimPlayer.Action.DOWNED
+	_party.announce()
+	_party.announce()
+	_player.action = SimPlayer.Action.NONE
+	_party.announce()
+	_player.action = SimPlayer.Action.DOWNED
+	_party.announce()
+	_player.action = SimPlayer.Action.DEAD
+	_party.announce()
+	var texts := _said().map(func(m: Array) -> String: return m[2][1])
+	assert_array(texts).is_equal(["Ask is down", "Ask was lifted", "Ask is down", "Ask fell"])
+
+
 func test_a_death_is_announced_once_and_a_boss_fall_once() -> void:
 	_party.names = {PEER: "Ask"}
 	var fight := auto_free(Encounter.new()) as Encounter

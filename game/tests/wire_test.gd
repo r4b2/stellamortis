@@ -54,6 +54,9 @@ func test_player_state_round_trips_and_fits_a_packet() -> void:
 	player.bolt_hits[1] = (1 << 21) | (1 << 30) | 5
 	player.bolt_pierce[1] = 2
 	player.crouched = true
+	player.action = SimPlayer.Action.DOWNED
+	player.revives = 200
+	player.revive_progress = 119
 	_round_trip(player, SimPlayer.STATE)
 	var size := _encoded_size(player, SimPlayer.SYNCED)
 	# Headroom for netfox's tick, identity reference and size prefix.
@@ -63,6 +66,9 @@ func test_player_state_round_trips_and_fits_a_packet() -> void:
 	assert_int(other.burden).is_equal(3)
 	assert_int(other.roll_burden).is_equal(2)
 	assert_int(other.skill_cooldown).is_equal(540)
+	assert_int(other.action).is_equal(SimPlayer.Action.DOWNED)
+	assert_int(other.revives).is_equal(200)
+	assert_int(other.revive_progress).is_equal(119)
 	var bolts := auto_free(SimPlayer.new()) as SimPlayer
 	Wire.unpack(bolts, SimPlayer.BOLTS, Wire.pack(player, SimPlayer.BOLTS))
 	assert_int(bolts.bolt_hits[1]).is_equal((1 << 21) | (1 << 30) | 5)
