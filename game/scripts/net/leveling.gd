@@ -143,7 +143,7 @@ func spend(peer_id: int, id: StringName) -> bool:
 ## for Levels.respec_share of the level's need from the progress XP.
 func respec(peer_id: int) -> bool:
 	var player := world.player(peer_id)
-	if player == null or player.action == SimPlayer.Action.DEAD or perks(peer_id).is_empty():
+	if player == null or Downed.fallen(player) or perks(peer_id).is_empty():
 		return false
 	var levels := Levels.data()
 	var shrine := ShrineSite.all(Layout.start_realm(), world.world_seed)[0]

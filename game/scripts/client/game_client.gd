@@ -720,9 +720,8 @@ func _process(delta: float) -> void:
 	if _marks.update(delta, get_tree(), me.peer_id if me != null else 0):
 		Sounds.ui(self, &"downed")
 	if bot and me != null and Downed.fallen(me) and me.respawns != _helped:
-		# Where a bot fell shows for the party and in the play-test reports (event "ping").
 		_helped = me.respawns
-		ping()
+		ping()  # where a bot fell: the party and the play-test reports (event "ping") see it
 	if (_snap_log or EventLog.collect) and me != null:
 		_log_snaps()
 	if me != null:

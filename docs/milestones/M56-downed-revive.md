@@ -1,6 +1,6 @@
 # M56 Downed and revive
 
-Status: Built (2026-12-10, v0.45.0), play-test pending.
+Status: Built (2026-12-10, v0.46.0), play-test pending.
 
 ## Goal
 
