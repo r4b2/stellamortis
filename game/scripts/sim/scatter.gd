@@ -31,7 +31,9 @@ enum Kind {
 	BOULDER,
 	OUTCROP,
 	STANDING_STONE,
-	MOUND
+	MOUND,
+	## M52: an old shrine at each ShrineSite (after the random points, like the boss ring).
+	SHRINE,
 }
 enum Species { PINE, SPRUCE, BIRCH, OAK, DEAD_TREE }
 enum Age { YOUNG, GROWN, OLD }
@@ -145,6 +147,7 @@ static func points(realm: RealmDef, world_seed: int, chunk: Vector3i) -> Array[P
 				)
 	var found := _spaced(mine, around)
 	found.append_array(_ring(realm, field, chunk))
+	found.append_array(_shrines(realm, chunk, shrines))
 	return found
 
 
@@ -311,6 +314,24 @@ static func _ring(realm: RealmDef, field: Terrain.Field, chunk: Vector3i) -> Arr
 		point.position = field.surface(stones[n])
 		point.yaw = TAU * n / stones.size() + PI / 2.0
 		point.size = 0.75
+		point.rank = 0.0
+		found.append(point)
+	return found
+
+
+## The shrines (ShrineSite) that fall in this chunk, solid on every peer like the boss ring.
+static func _shrines(realm: RealmDef, chunk: Vector3i, shrines: Array[ShrineSite]) -> Array[Point]:
+	var found: Array[Point] = []
+	for site in shrines:
+		if Terrain.chunk_at(realm, site.direction) != chunk:
+			continue
+		var point := Point.new()
+		point.kind = Kind.SHRINE
+		point.up = site.direction
+		point.position = site.position - realm.center
+		point.yaw = TAU * site.index / ShrineSite.COUNT
+		# Scale 1.0 (0.8 + 0.5 size): the shape and the model as made.
+		point.size = 0.4
 		point.rank = 0.0
 		found.append(point)
 	return found

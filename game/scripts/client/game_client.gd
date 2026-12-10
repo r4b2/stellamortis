@@ -137,6 +137,7 @@ var _bot_gear_step := 0
 var _brain: BotBrain
 ## Pings and pins heard (M54).
 var _marks := Marks.new()
+var _shrines_view := ShrinesView.new()
 ## Bot: the death (SimPlayer.respawns) it last pinged "help" for.
 var _helped := -1
 ## --emote: seconds the own player has stood still so far.
@@ -256,6 +257,11 @@ func _ready() -> void:
 	_hud.chat_box.bind(net)
 	_hud.chat_box.closed.connect(_grab)
 	_world.shrines.listen(net)
+	_shrines_view.world = _world
+	_shrines_view.hud = _hud
+	_shrines_view.map = _map
+	_shrines_view.net = net
+	add_child(_shrines_view)
 	_world.shrines.rested_here.connect(
 		func(key: String) -> void:
 			Settings.shrines[str(_world.world_seed)] = key
@@ -468,6 +474,7 @@ func _make_brain() -> BotBrain:
 	brain.me = me
 	brain.drops = _objects.spots
 	brain.heal = _bot_heal
+	brain.rest = func(key: String) -> void: net.use_shrine.rpc_id(1, key)
 	return brain
 
 
@@ -676,7 +683,8 @@ func _process(delta: float) -> void:
 	_hud.minimap.map_open = _map.visible
 	_hud.compass.visible = not _map.visible
 	var covered := _pause.visible or _map.visible or _panel.visible
-	_hud.prompt = _objects.prompt if not covered else ""
+	var prompt := _objects.prompt if _objects.prompt != "" else _shrines_view.prompt
+	_hud.prompt = prompt if not covered else ""
 	_hud.prompt_color = _objects.prompt_color
 	_watch_silence()
 	_start_emote()

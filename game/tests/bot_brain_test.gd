@@ -279,3 +279,21 @@ func test_a_good_bot_backs_off_while_burning() -> void:
 	player.status_left[Status.Kind.BURN] = 0
 	player.status_left[Status.Kind.FROST] = 30
 	assert_bool(good._recovering(view, 1.0)).is_false()
+
+
+## M52: low on health a bot drinks the flask while it has charges, then eats a bandage.
+func test_a_hurt_bot_drinks_before_it_eats() -> void:
+	var player := auto_free(SimPlayer.new()) as SimPlayer
+	var view := BotBrain.Seen.new()
+	view.health = 10.0
+	view.stamina = 100.0
+	var good := BotBrain.new(_skill("good"), &"camp", 1)
+	good.me = player
+	var eaten := [0]
+	good.heal = func() -> void: eaten[0] += 1
+	assert_bool(good._recovering(view, 1.0)).is_true()
+	assert_bool(good._taps.has(B.DRINK)).is_true()
+	assert_int(eaten[0]).is_equal(0)
+	player.flask_charges = 0
+	good._recovering(view, 5.0)
+	assert_int(eaten[0]).is_equal(1)

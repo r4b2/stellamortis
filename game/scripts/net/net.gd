@@ -22,6 +22,7 @@ signal pin_add_requested(peer_id: int, at: Vector3, icon: int, label: String)
 signal pin_remove_requested(peer_id: int, id: int)
 signal say_requested(peer_id: int, text: String)
 signal shrine_use_requested(peer_id: int, key: String)
+signal travel_requested(peer_id: int, key: String)
 # Client side.
 signal rejected(reason: String)
 signal ponged(sent_ms: int)
@@ -50,6 +51,8 @@ signal said_received(who: String, text: String)
 signal shrine_lit_received(key: String)
 signal shrines_received(lit: Array, rested: String)
 signal rested_received(key: String)
+signal resting_received(peer_id: int, on: bool)
+signal travelling_received(key: String)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
@@ -290,6 +293,24 @@ func shrines(lit: Array, rested_key: String) -> void:
 @rpc("authority", "reliable")
 func rested(key: String) -> void:
 	rested_received.emit(key)
+
+
+## A player started (true) or broke (false) a rest, to everyone (its view rests).
+@rpc("authority", "reliable")
+func resting(peer_id: int, on: bool) -> void:
+	resting_received.emit(peer_id, on)
+
+
+## A client at a lit shrine asks to travel to the lit shrine `key` (the map in travel mode).
+@rpc("any_peer", "reliable")
+func travel(key: String) -> void:
+	travel_requested.emit(multiplayer.get_remote_sender_id(), key)
+
+
+## The own player travels to `key` in Shrines.TRAVEL_TICKS: stream the ground there now.
+@rpc("authority", "reliable")
+func travelling(key: String) -> void:
+	travelling_received.emit(key)
 
 
 ## ENet slows a connection down (and drops its unreliable packets, which is all of netfox's state

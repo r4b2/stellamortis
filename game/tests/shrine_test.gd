@@ -97,13 +97,30 @@ func test_the_first_stands_beside_the_arrival() -> void:
 	assert_bool(_shrines.is_lit(_site(1).key())).is_false()
 
 
-func test_scatter_keeps_the_disc_clear() -> void:
+func test_scatter_keeps_the_disc_clear_around_the_shrine_stone() -> void:
 	for index in [0, 1, 2]:
 		var site := _site(index)
 		var chunk := Terrain.chunk_at(_realm(), site.direction)
+		var stones := 0
 		for point in Scatter.points(_realm(), SEED, chunk):
+			if point.kind == Scatter.Kind.SHRINE:
+				stones += 1
+				assert_vector(point.position + _realm().center).is_equal_approx(
+					site.position, Vector3.ONE * 0.01
+				)
+				continue
 			var meters := site.distance(point.up)
 			assert_float(meters).is_greater_equal(ShrineSite.CLEAR + point.body - 0.01)
+		# Solid on every peer (TerrainChunks builds bodies from the points), with room to stand.
+		assert_int(stones).is_equal(1)
+		var shape := ScatterShape.of_kind(Scatter.Kind.SHRINE)
+		var reach := shape.footprint(shape.size) + SimPlayer.RADIUS
+		assert_float(reach).is_less(Layout.SPAWN_RADIUS)
+		assert_float(reach).is_less(ShrineSite.REACH)
+	# The camps' fit test leaves the shrines out (the stream must not change).
+	var solids := Spawner.Solids.new(_realm(), SEED)
+	for solid in solids._solids(Terrain.chunk_at(_realm(), _site(1).direction)):
+		assert_object(solid.shape).is_not_same(ScatterShape.of_kind(Scatter.Kind.SHRINE))
 
 
 func test_camps_keep_away() -> void:
@@ -126,6 +143,7 @@ func test_use_lights_and_rests() -> void:
 	assert_bool(_shrines.use(PEER, site.key())).is_true()
 	assert_bool(_shrines.is_lit(site.key())).is_true()
 	assert_array(_sent).contains([[PEER, &"shrine_lit", [site.key()]]])
+	assert_array(_sent).contains([[PEER, &"resting", [PEER, true]]])
 	# A second press while resting does nothing.
 	assert_bool(_shrines.use(PEER, site.key())).is_false()
 	_shrines.advance(Shrines.REST_SECONDS - 0.5)
@@ -164,6 +182,7 @@ func test_a_hit_or_a_step_breaks_the_rest() -> void:
 	_shrines.advance(Shrines.REST_SECONDS + 1.0)
 	assert_bool(_shrines.rested.has(PEER)).is_false()
 	assert_array(_sent).contains([[PEER, &"notice", ["Rest broken"]]])
+	assert_array(_sent).contains([[PEER, &"resting", [PEER, false]]])
 	_stand(site.position)
 	assert_bool(_shrines.use(PEER, site.key())).is_true()
 	_player.velocity = SimPlayer._tangent(Vector3.FORWARD, site.direction) * 3.0
@@ -227,3 +246,63 @@ func test_a_client_follows_the_servers_messages() -> void:
 	assert_bool(client.is_lit(_site(2).key())).is_true()
 	assert_str(String(client.rested[me])).is_equal(_site(2).key())
 	assert_array(heard).is_equal([_site(2).key()])
+
+
+func test_travel_between_lit_shrines_of_a_realm() -> void:
+	var home := _site(0)
+	var far := _site(2)
+	_stand(home.position + SimPlayer._tangent(Vector3.FORWARD, home.direction) * 2.0)
+	# Unlit, the same shrine, a stranger, a key of nowhere: refused.
+	assert_bool(_shrines.travel(PEER, far.key())).is_false()
+	assert_bool(_shrines.travel(PEER, home.key())).is_false()
+	assert_bool(_shrines.travel(PEER + 1, far.key())).is_false()
+	assert_bool(_shrines.travel(PEER, "nowhere:1")).is_false()
+	_shrines.lit[far.key()] = true
+	# Away from a lit shrine: refused.
+	_stand(_site(3).position)
+	assert_bool(_shrines.travel(PEER, far.key())).is_false()
+	_stand(home.position + SimPlayer._tangent(Vector3.FORWARD, home.direction) * 2.0)
+	assert_bool(_shrines.travel(PEER, far.key())).is_true()
+	assert_array(_sent).contains([[PEER, &"travelling", [far.key()]]])
+
+
+## The move a travel queues lands at its tick like a gate: feet there, respawns bumped, still.
+func test_a_queued_move_lands_at_its_tick() -> void:
+	var world := auto_free(World.new(false)) as World
+	add_child(world)
+	var body := SimPlayer.new()
+	body.name = "Player3"
+	body.peer_id = 3
+	world.players.add_child(body)
+	var inventories := auto_free(Inventories.new()) as Inventories
+	inventories.net = auto_free(Net.new()) as Net
+	inventories.world = world
+	add_child(inventories)
+	inventories.add_peer(3)
+	var feet := _site(0).spawn_spot(3)
+	inventories.move(3, feet, 2)
+	var tick := NetworkTime.tick + 2
+	inventories._apply_gear(tick - 1)
+	assert_int(body.respawns).is_equal(0)
+	body.velocity = Vector3.ONE
+	inventories._apply_gear(tick)
+	assert_float(body.global_position.distance_to(feet)).is_less(0.01)
+	assert_int(body.respawns).is_equal(1)
+	assert_vector(body.velocity).is_equal(Vector3.ZERO)
+	# A resimulated tick restores older state; the move is made again.
+	body.global_position = Vector3.ZERO
+	inventories._apply_gear(tick)
+	assert_float(body.global_position.distance_to(feet)).is_less(0.01)
+
+
+func test_views_rest_with_the_rest_emote() -> void:
+	assert_str(String(Party.EMOTES[ShrinesView.rest_emote()][0])).is_equal("rest")
+	var net := auto_free(Net.new()) as Net
+	var client := auto_free(Shrines.new()) as Shrines
+	add_child(client)
+	client.listen(net)
+	var changes: Array = []
+	client.rest_changed.connect(func(id: int, on: bool) -> void: changes.append([id, on]))
+	net.resting_received.emit(4, true)
+	net.resting_received.emit(4, false)
+	assert_array(changes).is_equal([[4, true], [4, false]])

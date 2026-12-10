@@ -10,12 +10,16 @@ extends Node
 signal relayed(peer_id: int, method: StringName, args: Array)
 ## Client: the own player finished a rest at this shrine (the character file keeps it).
 signal rested_here(key: String)
+## Client: a player started (true) or broke (false) a rest (ShrinesView poses it).
+signal rest_changed(peer_id: int, on: bool)
 
 const GROUP := &"shrines"
 ## Seconds a rest takes; moving, acting, dying or a hit breaks it.
 const REST_SECONDS := 3.0
 ## Meters of reach the server allows over ShrineSite.REACH (the client's view of its body lags).
 const REACH_SLACK := 1.0
+## Ticks between the travel answer and the move: the client streams the ground there first.
+const TRAVEL_TICKS := 15
 
 var net: Net
 ## The players node of the World (children "Player<peer id>").
@@ -78,6 +82,16 @@ func listen(to: Net) -> void:
 			rested[multiplayer.get_unique_id()] = key
 			rested_here.emit(key)
 	)
+	to.resting_received.connect(
+		func(peer_id: int, on: bool) -> void: rest_changed.emit(peer_id, on)
+	)
+	to.travelling_received.connect(
+		func(key: String) -> void:
+			var site := ShrineSite.by_key(key)
+			var chunks := get_tree().get_first_node_in_group(TerrainChunks.GROUP) as TerrainChunks
+			if site != null and chunks != null:
+				chunks.ensure_around(site.spawn_spot(multiplayer.get_unique_id()))
+	)
 
 
 ## Server: a player joins with the shrine its character last rested at in this world ("" for
@@ -112,7 +126,29 @@ func use(peer_id: int, key: String) -> bool:
 			_send(id, &"shrine_lit", [key])
 		_send(peer_id, &"notice", ["Shrine lit"])
 	resting[peer_id] = [key, REST_SECONDS]
-	_send(peer_id, &"notice", ["Resting..."])
+	for id: int in _peers:
+		_send(id, &"resting", [peer_id, true])
+	return true
+
+
+## Server: a peer at a lit shrine travels to the lit shrine `key` of the same realm (the map in
+## travel mode, during or after a rest). Told first, moved TRAVEL_TICKS later.
+func travel(peer_id: int, key: String) -> bool:
+	var to := ShrineSite.by_key(key)
+	var player := _player(peer_id)
+	if to == null or player == null or not _peers.has(peer_id) or not is_lit(key):
+		return false
+	if player.action == SimPlayer.Action.DEAD or not Party.player_holds(player):
+		return false
+	var from := ShrineSite.nearest(player.global_position, ShrineSite.REACH + REACH_SLACK)
+	if from == null or from == to or from.realm != to.realm or not is_lit(from.key()):
+		return false
+	resting.erase(peer_id)
+	_send(peer_id, &"travelling", [key])
+	if inventories != null:
+		inventories.move(peer_id, to.spawn_spot(peer_id), TRAVEL_TICKS)
+	if EventLog.server:
+		EventLog.emit_now("travel", {"peer": peer_id, "shrine": key})
 	return true
 
 
@@ -132,6 +168,8 @@ func advance(delta: float) -> void:
 		):
 			resting.erase(peer_id)
 			_send(peer_id, &"notice", ["Rest broken"])
+			for id: int in _peers:
+				_send(id, &"resting", [peer_id, false])
 			continue
 		rest[1] = float(rest[1]) - delta
 		if float(rest[1]) > 0.0:
@@ -141,7 +179,9 @@ func advance(delta: float) -> void:
 		if inventories != null:
 			inventories.rest(peer_id)
 		_send(peer_id, &"rested", [rest[0]])
-		_send(peer_id, &"notice", ["Rested: you will wake here"])
+		_send(peer_id, &"notice", ["Rested: you will wake here (M: travel)"])
+		if EventLog.server:
+			EventLog.emit_now("rest", {"peer": peer_id, "shrine": rest[0]})
 
 
 func _process(delta: float) -> void:

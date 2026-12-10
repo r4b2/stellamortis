@@ -1,6 +1,6 @@
 # M52 Shrines and flask
 
-Status: Planned (detailed to file level 2026-12-10).
+Status: Built (2026-12-10, v0.44.0), play-test pending.
 
 ## Goal
 
@@ -59,6 +59,8 @@ Files:
 - Tests `tests/flask_test.gd`: a drink heals and spends a charge, a hit in the wind-up cancels it, no charges no drink, rest and respawn refill, rollback replays the drink (resimulated ticks give the same health); `tests/combat_test.gd` still passes.
 - `python tools/run_load_test.py` (rolled back state changed), numbers in the commit; `python tools/playtest.py --suite`.
 
+As built (where it differs): M49 landed first, so the bit is `DRINK` 256 (u16 input) and the rules live in `Flask` (`sim/flask.gd`: `start`, `keep`, `in_windup`) with one-line calls from `_advance_action`/`_keep_acting` (`sim_player.gd` is at the lint limit; `_take`'s event log moved to `EventLog.enemy_hit`). Any hit staggers a drink (also under the armor's poise). Tuning in seconds: `drink_windup` 0.6, `drink_time` 1.2, `drink_move` 0.4, `flask_heal` 45. The item kind is `ItemDef.Kind.FLASK`; `Inventory.Cell.FLASK` is 42 (`CELLS` 43) and `Inventory.for_character` gives a pre-M52 character a flask once. A rest goes through `Inventories.rest` (the heal queue with a rest flag: full health, `flask_charges = flask_max`, `Status.clear`), and a rest breaks on a hit (`invulnerable`), no longer on any lost health. The load test and the suite were left to the coordinator.
+
 ### 3. Travel, views, bots, close (Sonnet)
 
 Files:
@@ -70,6 +72,8 @@ Files:
 - HUD flask: charges beside the health bar (`Hud`), the drink key in the controls hint.
 - Bots: `BotBrain` drinks under a health share and rests at a lit shrine in reach when hurt; `tools/playtest.py` counts drinks and rests; the suite.
 - Close: `README.md` controls (R drink, E rest), `docs/PLAYTEST.md` items, `docs/PLAN.md` §6 status and §8, `CLAUDE.md` "Where we are", `VERSION` minor +1, the next brief detailed. Screenshots of a lit and an unlit shrine (`--debug-shrine`: spawn beside shrine 1).
+
+As built: `ShrineKind` (`meshgen/kinds/shrine.gd`, `prop_large`: stepped base, pillar with a rune band, stone fire bowl, `FLAME_AT`), `Scatter.Kind.SHRINE` points from `Scatter._shrines` (after `_ring`), `data/scatter/shrine.tres`; `Spawner.Solids` leaves the shrine solids out so `_fits` and the camp stream stay as before. `ShrinesView` (`client/shrines_view.gd`, a child of `GameClient`): fires (a `torch_flame`, `Arena.flicker` light, `AmbientEffects.torch_embers`, the torch loop) shown while lit, the prompt ("E  light the shrine" / "E  rest at the shrine", after drops and chests), the rest emote on `Shrines.rest_changed` (from `Net.resting`, sent to every joined peer at a rest's start and break), `Hud.rest` (a bar under the prompt), `MapPanel.travel` (at a lit shrine) and `MapPanel.grave` (the own last death spot, client only). Travel: `Net.travel(key)` → `Shrines.travel` (joined, alive, holding still within reach of a lit shrine of the same realm, the target lit and another) answers `Net.travelling(key)` (the client streams the ground there with `TerrainChunks.ensure_around`) and queues `Inventories.move(peer, spot, Shrines.TRAVEL_TICKS)` (15 ticks later, at its tick like a heal: `place`, `respawns` +1, action NONE). The HUD shows "FLASK n/m" beside the health bar. Bots: `BotBrain` drinks before eating a bandage in RECOVER, and with no foe under `REST_HEALTH` 0.7 walks to a lit shrine within `REST_REACH` 30 m and rests (state `REST`); event log `rest` and `travel` (server, `emit_now`) and `drink` (rolled back note), counted in `tools/playtest.py` reports. `--debug-shrine[=lit]` spawns 6 m before shrine 1 of the first realm, facing it.
 
 ## Out of scope
 

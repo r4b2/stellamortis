@@ -15,6 +15,8 @@ signal pin_wanted(at: Vector3, icon: int, label: String, shared: bool)
 signal pin_dropped(shared: bool, key: int)
 ## The editor closed (placed or cancelled): the map may close if M is no longer held.
 signal editor_closed
+## M52: a click on a lit shrine in travel mode (`travel`).
+signal travel_wanted(key: String)
 
 const IMAGE_SIZE := Vector2i(1024, 512)
 ## The view is this many meters across at the most zoomed in; the full realm at the other end.
@@ -33,6 +35,10 @@ const GATE := Color(0.45, 0.8, 0.95)
 const SITE := Color(0.75, 0.25, 0.85)
 const FRIEND := Color(0.6, 0.9, 0.6)
 const OWN := Color.WHITE
+## M52: lit shrines (ember) and unlit ones (dim stone), the own grave (bone).
+const SHRINE_LIT := Color(1.0, 0.55, 0.2)
+const SHRINE_DARK := Color(0.55, 0.52, 0.48)
+const GRAVE := Color(0.86, 0.84, 0.78)
 const HOVER_RADIUS := 10.0
 const RING_WAKE := Color(0.95, 0.85, 0.3, 0.8)
 const RING_SLEEP := Color(0.4, 0.7, 0.95, 0.6)
@@ -51,6 +57,10 @@ var span := 600.0
 var cleared := {}
 ## Pings and pins (M54).
 var marks: Marks
+## M52: the own player stands at a lit shrine: a click on another lit one travels there.
+var travel := false
+## M52: where the own player died last (its grave), ZERO for none.
+var grave := Vector3.ZERO
 ## The pin editor is open: the map stays open and takes the keyboard.
 var editing: bool:
 	get:
@@ -75,6 +85,8 @@ var _editor: PinEditor
 var _pin_at := Vector3.ZERO
 ## Pins drawn this frame: [screen position, shared, key].
 var _pin_hits: Array = []
+## Lit shrines drawn this frame: [screen position, key].
+var _shrine_hits: Array = []
 
 
 ## One realm's height image being built on the WorkerThreadPool, a task per image row.
@@ -212,6 +224,12 @@ func _gui_input(event: InputEvent) -> void:
 			factor = ZOOM_STEP
 		if factor > 0.0:
 			span = clampf(span * factor, MIN_SPAN, _full_span())
+		elif (
+			button.button_index == MOUSE_BUTTON_LEFT
+			and travel
+			and _shrine_at(button.position) != ""
+		):
+			travel_wanted.emit(_shrine_at(button.position))
 		elif button.button_index == MOUSE_BUTTON_LEFT and not editing and _inside(button.position):
 			var direction := unproject(
 				_center, _north, button.position - _frame().get_center(), _zoom()
@@ -322,6 +340,7 @@ func _draw() -> void:
 	_draw_camps(font)
 	_draw_gates(font)
 	_draw_site(font)
+	_draw_shrines(font)
 	_draw_enemies()
 	_draw_players(font)
 	_draw_marks(font)
@@ -388,6 +407,42 @@ func _draw_site(font: Font) -> void:
 	draw_arc(p, radius, 0.0, TAU, 24, color, 2.0)
 	draw_string(font, p + Vector2(radius + 4.0, 5), "boss site", 0, -1, 15, color)
 	_hits.append([p, "boss site, the Warden has fallen" if fallen else "boss site"])
+
+
+## The realm's shrines (M52): lit ones in ember (ringed in travel mode), unlit ones dim; the own
+## grave.
+func _draw_shrines(font: Font) -> void:
+	_shrine_hits.clear()
+	for site in ShrineSite.all(_realm, world.world_seed):
+		var p := _screen(site.position)
+		if not _inside(p):
+			continue
+		var lit := world.shrines.is_lit(site.key())
+		var color := SHRINE_LIT if lit else SHRINE_DARK
+		var flame := PackedVector2Array([p + Vector2(0, -8), p + Vector2(5, 4), p + Vector2(-5, 4)])
+		draw_colored_polygon(flame, color)
+		draw_line(p + Vector2(-6, 6), p + Vector2(6, 6), color, 2.0)
+		if lit:
+			_shrine_hits.append([p, site.key()])
+			if travel and site.position.distance_to(me.global_position) > ShrineSite.REACH * 3.0:
+				draw_arc(p, 11.0, 0.0, TAU, 20, color, 1.5)
+		var text := "lit shrine" if lit else "unlit shrine"
+		_hits.append([p, text + (", click: travel" if travel and lit else "")])
+	if grave != Vector3.ZERO and Layout.realm_at(grave) == _realm:
+		var p := _screen(grave)
+		if _inside(p):
+			draw_line(p + Vector2(0, -8), p + Vector2(0, 7), GRAVE, 2.0)
+			draw_line(p + Vector2(-5, -3), p + Vector2(5, -3), GRAVE, 2.0)
+			draw_string(font, p + Vector2(9, 5), "your grave", 0, -1, 15, GRAVE)
+			_hits.append([p, "your grave (where you fell last)"])
+
+
+## The key of the lit shrine drawn under a screen point, "" for none.
+func _shrine_at(p: Vector2) -> String:
+	for hit: Array in _shrine_hits:
+		if p.distance_to(hit[0]) < HOVER_RADIUS:
+			return hit[1]
+	return ""
 
 
 func _draw_enemies() -> void:
@@ -485,6 +540,8 @@ func _draw_legend(font: Font) -> void:
 	draw_string(font, top, "N", 0, -1, 20, OWN)
 	draw_string(font, at, "%d m across" % roundi(minf(span, _full_span())), 0, -1, 16, OWN)
 	var rows := [[OWN, "you"], [FRIEND, "player"], [GATE, "gate"], [SITE, "boss site"]]
+	rows.append([SHRINE_LIT, "lit shrine (at one: click to travel)"])
+	rows.append([SHRINE_DARK, "unlit shrine"])
 	rows.append([Marks.SHARED, "shared pin (click: new pin)"])
 	rows.append([Marks.PERSONAL, "your pin (right click: remove)"])
 	for id: StringName in KIND_COLORS:

@@ -56,6 +56,9 @@ var debug_bag := false
 ## Debug (--debug-wield=ITEM): joining players wield ITEM (set 1, or set 2 when it shoots), for
 ## screenshots of a weapon's moves (M48).
 var debug_wield: StringName = &""
+## Debug (--debug-shrine[=lit]): players spawn 6 m before the first realm's shrine 1, facing it;
+## "lit" lights it first (screenshots of M52).
+var debug_shrine := ""
 ## Debug (--debug-marks): shared pins around the arrival and pings every 6 s (screenshots).
 var debug_marks := false
 ## Debug (--debug-chat): a few chat lines from "debug" at join (screenshots).
@@ -229,6 +232,11 @@ func start(port: int) -> void:
 		func(id: int, key: String) -> void:
 			if _heard.has(id):
 				_world.shrines.use(id, key)
+	)
+	net.travel_requested.connect(
+		func(id: int, key: String) -> void:
+			if _heard.has(id):
+				_world.shrines.travel(id, key)
 	)
 	net.open_object_requested.connect(
 		func(id: int, object_id: int) -> void:
@@ -476,6 +484,11 @@ func _on_hello(
 		if not _names.has(id):
 			return
 	# The shrine this character last rested at in this world (M52), when it is lit here.
+	var debug_site: ShrineSite = null
+	if debug_shrine != "":
+		debug_site = ShrineSite.all(Layout.start_realm(), world_seed)[1]
+		if debug_shrine == "lit":
+			_world.shrines.lit[debug_site.key()] = true
 	var shrine: Variant = CharacterSave.shrines_of(character.get("shrines")).get(str(world_seed))
 	_world.shrines.join(id, shrine if shrine is String else "")
 	var at := Shrines.spawn_of(_world.shrines, id)
@@ -486,6 +499,10 @@ func _on_hello(
 		at = spawn_at
 	if spawn_at_boss:
 		at = _world.encounter.site.ring_spot(id)
+	if debug_site != null:
+		var ahead := SimPlayer._tangent(Vector3.BACK, debug_site.direction)
+		var toward := (debug_site.position - ahead * 6.0 - debug_site.realm.center).normalized()
+		at = Terrain.surface(debug_site.realm, world_seed, toward) + toward * Layout.ARRIVAL_LIFT
 	# The ground under the spawn stands before the body does (a debug spawn may be elsewhere).
 	_world.chunks.ensure_around(at)
 	# What cannot be read as an inventory starts as a new character (kit plus spares).

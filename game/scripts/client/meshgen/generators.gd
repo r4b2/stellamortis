@@ -122,6 +122,7 @@ static func _builtins() -> void:
 	register("ring_stone", "prop_large", RingStoneKind.build)
 	register("gate_arch", "prop_large", GateArchKind.build)
 	register("brazier", "prop_large", BrazierKind.build)
+	register("shrine", "prop_large", ShrineKind.build)
 	register("torch", "prop_small", TorchKind.build)
 	register("torch_flame", "prop_small", TorchFlameKind.build)
 	register("chest", "prop_small", ChestKind.build)

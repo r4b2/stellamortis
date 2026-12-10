@@ -9,13 +9,16 @@ const HINT := (
 	"Sword: LMB attack   Q heavy (hold: charge; after a block: counter)   F weapon skill\n"
 	+ "RMB shield (just before a hit: parry)   attack in the air: jump attack\n"
 	+ "Crossbow: RMB aim   hold LMB to draw, release to shoot\n"
-	+ "1 / 2 / wheel weapon   Ctrl / C roll   Shift sprint   Space jump   E pick up / open\n"
+	+ "1 / 2 / wheel weapon   Ctrl / C roll   Shift sprint   Space jump   R drink flask\n"
+	+ "E pick up / open / light or rest at a shrine (then M: travel)   Z crouch\n"
 	+ "G emotes   MMB ping   Esc menu   F3 debug   F4 graphics"
 )
 const TEXT := Menus.PARCHMENT
 const HEALTH := Color(0.62, 0.12, 0.1)
 const STAMINA := Color(0.6, 0.55, 0.32)
 const BOSS := Color(0.5, 0.08, 0.07)
+## M52: the flask's charges beside the health bar, and the rest bar.
+const FLASK := Color(1.0, 0.6, 0.25)
 
 var player: SimPlayer
 ## The lobby room code friends join with, "" when not hosting through the lobby.
@@ -25,6 +28,8 @@ var warning := ""
 ## What is in reach to pick up or open (ObjectsView), "" for nothing, in `prompt_color`.
 var prompt := ""
 var prompt_color := TEXT
+## M52: how far the own rest is (0 to 1), below 0 for none (ShrinesView).
+var rest := -1.0
 var hotbar: Hotbar
 var weapon_bar: WeaponBar
 var minimap: Minimap
@@ -37,6 +42,8 @@ var status_bars: StatusBars
 ## hits of those types pop tinted.
 var worn_resist: Dictionary[int, float] = {}
 var _health: ProgressBar
+var _flask: Label
+var _rest: ProgressBar
 var _stamina: ProgressBar
 var _dead: Label
 var _crosshair: Crosshair
@@ -66,7 +73,14 @@ func _ready() -> void:
 	root.add_child(box)
 	_health = _bar(HEALTH, 300)
 	_stamina = _bar(STAMINA, 240)
-	box.add_child(_health)
+	var health_row := HBoxContainer.new()
+	health_row.add_theme_constant_override("separation", 10)
+	box.add_child(health_row)
+	health_row.add_child(_health)
+	_flask = Label.new()
+	_flask.add_theme_font_size_override("font_size", 15)
+	_flask.add_theme_color_override("font_color", FLASK)
+	health_row.add_child(_flask)
 	box.add_child(_stamina)
 	status_bars = StatusBars.new()
 	box.add_child(status_bars)
@@ -146,6 +160,13 @@ func _ready() -> void:
 	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_prompt)
+	_rest = _bar(FLASK, 220)
+	_rest.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 176
+	)
+	_rest.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_rest.max_value = 1.0
+	root.add_child(_rest)
 	hotbar = Hotbar.new()
 	hotbar.set_anchors_and_offsets_preset(
 		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16
@@ -221,6 +242,11 @@ func _process(delta: float) -> void:
 	var t := Tuning.data()
 	_health.max_value = player.max_health()
 	_health.value = player.health
+	_flask.text = "FLASK %d/%d" % [player.flask_charges, player.flask_max]
+	_flask.visible = player.flask_max > 0
+	_flask.modulate.a = 1.0 if player.flask_charges > 0 else 0.4
+	_rest.visible = rest >= 0.0
+	_rest.value = rest
 	_show_damage()
 	_stamina.max_value = t.max_stamina
 	_stamina.value = player.stamina
@@ -257,7 +283,7 @@ func _show_damage() -> void:
 	label.add_theme_color_override("font_color", color)
 	var bar := _health.get_global_rect()
 	label.position = Vector2(bar.end.x + 12.0 + randf_range(0.0, 16.0), bar.position.y - 14.0)
-	_health.get_parent().get_parent().add_child(label)
+	_dead.get_parent().add_child(label)
 	var tween := label.create_tween().set_parallel()
 	tween.tween_property(label, "position:y", label.position.y - 36.0, 0.9)
 	tween.tween_property(label, "modulate:a", 0.0, 0.6).set_delay(0.4)

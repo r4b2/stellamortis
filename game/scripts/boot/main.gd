@@ -19,6 +19,8 @@ extends Node
 ##                                  line, sent to each player at join (solo passes it on)
 ##     [--debug-status=KIND]        debug: every body keeps bleed, burn, frost or poison running,
 ##                                  the other meters half full (solo passes it on)
+##     [--debug-shrine[=lit]]       debug: spawn 6 m before shrine 1 of the first realm, facing
+##                                  it; =lit lights it (solo passes it on)
 ##     [--encounter=boss]           debug: spawn inside the boss site's ring, the Warden rises
 ##                                  (a solo client passes it on)
 ##     [--seed=N] [--world=NAME]    the world's seed (random without) and name (solo and host
@@ -142,6 +144,8 @@ func _ready() -> void:
 		server.debug_bag = _args.has("debug-bag")
 		server.debug_wield = StringName(_args.get("debug-wield", ""))
 		server.debug_marks = _args.has("debug-marks")
+		if _args.has("debug-shrine"):
+			server.debug_shrine = "lit" if _args["debug-shrine"] == "lit" else "dark"
 		server.debug_chat = _args.has("debug-chat")
 		server.debug_status = Status.NAMES.find(StringName(_args.get("debug-status", "")))
 		server.lobby_url = _args.get("lobby", "")
@@ -349,6 +353,7 @@ func _debug_args() -> PackedStringArray:
 		"debug-chat",
 		"debug-wield",
 		"debug-status",
+		"debug-shrine",
 	]:
 		if _args.has(key):
 			passed.append("--%s=%s" % [key, _args[key]])

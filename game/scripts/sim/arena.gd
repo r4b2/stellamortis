@@ -136,6 +136,11 @@ func _process(_delta: float) -> void:
 		)
 
 
+## Makes a light flicker like the torches (ShrinesView's fires).
+func flicker(light: OmniLight3D) -> void:
+	_torches.append(light)
+
+
 # --- Pieces --------------------------------------------------------------------------------
 
 

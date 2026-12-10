@@ -1,6 +1,6 @@
 # M56 Downed and revive
 
-Status: Planned (detailed to file level 2026-12-10, after M55; M52 is not built yet: re-check the flask and shrine rules before task 1).
+Status: Planned (detailed to file level 2026-12-10, after M55; re-checked against M52 on 2026-12-10).
 
 ## Goal
 
@@ -21,6 +21,8 @@ M24 (bots measure what it does to boss difficulty). After M52 (flask) so revive 
 ## Tasks
 
 Where things live today (2026-12-10, after M55; M48 and M52 change `sim_player.gd` beside it, so re-read it first). `SimPlayer.Action` is `NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT` (append `DOWNED` last: the enum is a u8 on the wire and `Action` values are compared by number nowhere else, but check `wire.gd` and `tests/wire_test.gd`). The hit path is `SimPlayer._take_hit`: at the end `health <= 0.0` sets `health = 0` and `_set_action(Action.DEAD)`; `_keep_acting` runs `Action.DEAD` for `Tuning.death_time` and then `_respawn(t)` (health and stamina refilled, `place(Layout.spawn_point)`, `respawns += 1`). Enemies pick targets through `Enemy.nearest_player(range)` (`sim/enemy.gd`, skips `DEAD`), `Mob._target` and `Warden` use it; `Encounter._living_within(meters)` counts players not `DEAD` (the raise and reset rules); `Spawner` counts non-dead players to wake camps (`spawner.gd` near `_living`). Deaths are noted by `EventLog.note("death", ...)` in `_defend`; graves come from `Graves` keyed on `respawns`; `Party.announce()` (M55) says "NAME fell" when `action` becomes `DEAD`. The use key is `interact` (E; `GameClient.interact()` picks objects), the HUD's `Hud.notice`/`_dead` label show the death text, `Marks`/`WorldMarkers`/`Compass.markers(..., extra)` (M54) draw markers for other players.
+
+After M52 (2026-12-10, v0.44.0; read these where they differ from the paragraph above): `SimPlayer.Action` is `NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT, JUMP_ATTACK, CHARGE, SKILL, DRINK`: append `DOWNED` after `DRINK`. `_respawn` places at `Shrines.respawn_point(self)` (the last rested shrine, else the arrival ring) and fills the flask (`flask_charges = flask_max`); a bleed-out goes through it unchanged. A drink starts only from `_advance_action`'s free branch (`Flask.start`), so a `DOWNED` that keeps `_keep_acting` busy never drinks; a revive keeps the flask charges as they were. Any hit staggers a `DRINK`; the downed path replaces the `health <= 0` lines at the end of `_take_hit`, and the death event is now `EventLog.enemy_hit` (`net/event_log.gd`), which notes "death" when health reaches 0: note "downed" there instead when the player goes down. Shrines: `Shrines.use` and `Shrines.travel` need `Party.player_holds` (action `NONE`), so a downed player can neither rest nor travel; `Shrines.advance` breaks a rest on a hit (`invulnerable > 0`) or when the player stops holding still, which covers going down. Input bits are taken up to `DRINK` 256: `Buttons.USE` is 512 (or 1024 if M53's `THROW` lands first); the input stays a u16. `sim_player.gd` is at 991 lines: the downed and revive rules go into a helper beside `Flask`/`Sneak` (e.g. `sim/downed.gd`) with one-line calls. Protocol 49.
 
 ### 1. Downed in the sim (Opus)
 

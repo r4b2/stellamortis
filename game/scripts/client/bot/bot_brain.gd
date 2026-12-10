@@ -11,10 +11,11 @@ extends RefCounted
 ## What it does, in this order: dead: nothing; a telegraph it chose to answer: EVADE (a roll, a
 ## parry or a block, timed from the enemy's windup); an enemy it wants within reach of its eyes:
 ## ENGAGE (melee combos, or draws of the crossbow in the ranged role), or RECOVER when stamina or
-## health ran low (backs away, eats a bandage); else the BODY run to where it died, LOOT, FOLLOW
-## the party, or TRAVEL to the goal (a camp cleared is left alone).
+## health ran low (backs away, drinks the flask, else eats a bandage); else the BODY run to where
+## it died, REST at a lit shrine near when hurt (M52), LOOT, FOLLOW the party, or TRAVEL to the
+## goal (a camp cleared is left alone).
 
-enum State { TRAVEL, ENGAGE, EVADE, RECOVER, LOOT, BODY, FOLLOW }
+enum State { TRAVEL, ENGAGE, EVADE, RECOVER, LOOT, BODY, FOLLOW, REST }
 enum Evade { NONE, ROLL, PARRY, BLOCK }
 enum Slip { NONE, PANIC, INTO, WRONG_WAY }
 
@@ -23,6 +24,10 @@ const TICK := 1.0 / Combat.TICKRATE
 ## the bolt's: a bot lands far fewer bolts than blows (M46: a solo expert that switched against
 ## the Warden's slash 0.75 dealt 800 in 240 s and never won, against a 45 s win with the sword).
 const CROSSBOW_WHEN_BLADE_BELOW := 0.5
+## M52: with no foe about, under this share of max health, a bot walks to a lit shrine within
+## REST_REACH meters and rests there.
+const REST_HEALTH := 0.7
+const REST_REACH := 30.0
 
 ## The bot's state this frame (tests and logs read it), and what it has killed.
 var state := State.TRAVEL
@@ -42,6 +47,8 @@ var goal_point: Variant = null
 ## Returns where the objects it could take lie (an Array of Vector3), and eats what heals.
 var drops: Callable
 var heal: Callable
+## M52: asks the server to use the shrine of a key (Net.use_shrine).
+var rest: Callable
 
 var _rng := RandomNumberGenerator.new()
 var _queue: Array[Seen] = []
@@ -71,6 +78,7 @@ var _recover_until := 0.0
 var _armed := true
 var _stamina_low := false
 var _next_heal := 0.0
+var _next_rest := 0.0
 var _drawing := false
 var _draw_end := 0.0
 var _draw_rest := 0.0
@@ -394,6 +402,8 @@ func _idle(view: Seen, now: float) -> void:
 		state = State.BODY
 		if _go(view, _death_point) < 2.5:
 			_body_until = -1.0
+	elif _rests(view, now):
+		state = State.REST
 	elif near.is_finite():
 		state = State.LOOT
 		if _go(view, near, false) < 1.5:
@@ -410,6 +420,23 @@ func _idle(view: Seen, now: float) -> void:
 		state = State.TRAVEL
 		if goal_point == null:
 			_wander(now)
+
+
+## M52: hurt with a lit shrine near: walks there and rests (standing still for the rest).
+func _rests(view: Seen, now: float) -> bool:
+	if not rest.is_valid() or view.health >= REST_HEALTH * me.max_health():
+		return false
+	var site := ShrineSite.nearest(me.global_position, REST_REACH)
+	var shrines := me.get_tree().get_first_node_in_group(Shrines.GROUP) as Shrines
+	if site == null or shrines == null or not shrines.is_lit(site.key()):
+		return false
+	if _go(view, site.position) > ShrineSite.REACH - 1.0:
+		return true
+	_wish = Vector3.ZERO
+	if now >= _next_rest and Party.player_holds(me):
+		_next_rest = now + Shrines.REST_SECONDS + 1.0
+		rest.call(site.key())
+	return true
 
 
 func _follow(view: Seen) -> void:
@@ -496,9 +523,12 @@ func _recovering(view: Seen, now: float) -> bool:
 		if _armed:
 			_armed = false
 			_recover_until = now + skill.recover_seconds
-		if heal.is_valid() and now >= _next_heal:
+		if now >= _next_heal:
 			_next_heal = now + 2.5
-			heal.call()
+			if me.flask_charges > 0:
+				_tap(PlayerControls.Buttons.DRINK, now)
+			elif heal.is_valid():
+				heal.call()
 	else:
 		_armed = true
 	if view.stamina < skill.stamina_reserve * 0.6:

@@ -165,7 +165,13 @@ class Solids:
 
 	func _solids(chunk: Vector3i) -> Array[ScatterShape.Solid]:
 		if not _by_chunk.has(chunk):
-			_by_chunk[chunk] = ScatterShape.solids(Scatter.points(realm, world_seed, chunk))
+			# Without the shrines (M52): camps near one are dropped after the draw anyway, and a
+			# shrine refusing a camp in _fits would shift the random stream.
+			var points: Array[Scatter.Point] = []
+			for point in Scatter.points(realm, world_seed, chunk):
+				if point.kind != Scatter.Kind.SHRINE:
+					points.append(point)
+			_by_chunk[chunk] = ScatterShape.solids(points)
 		return _by_chunk[chunk]
 
 

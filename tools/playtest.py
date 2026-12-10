@@ -233,7 +233,10 @@ def analyse(scenario, out, info):
     ping_kinds = ["look", "enemy", "loot", "help"]  # Party.Mark (M54): bots ping "help" where they die
     pings = {}
     statuses = {}  # M50: effects started, "player burn", "enemy bleed", ...
+    flask = {"drink": 0, "rest": 0, "travel": 0}  # M52: flask drinks, finished rests, travels
     for e in ev:
+        if e.get("e") in flask:
+            flask[e["e"]] += 1
         if e.get("e") == "status":
             key = ("enemy " if e.get("enemy", -1) >= 0 else "player ") + e["status"]
             statuses[key] = statuses.get(key, 0) + 1
@@ -303,7 +306,7 @@ def analyse(scenario, out, info):
         if "ttk" in boss:
             scalars["ttk"] = boss["ttk"]
     return {"scalars": scalars, "per_skill": per_skill, "taken_by_attack": taken_by_attack, "kills": kills,
-            "deaths": deaths, "pings": pings, "statuses": statuses, "net": net, "lag_classes": lag_table, "state_pairs_checked": checked,
+            "deaths": deaths, "pings": pings, "statuses": statuses, "flask": flask, "net": net, "lag_classes": lag_table, "state_pairs_checked": checked,
             "ended": info["ended"], "exit_codes": info["codes"], "stamina_empty": None}
 
 
@@ -383,7 +386,7 @@ def write_report(scenario, name, runs, results, out):
     for a, v in sorted(last["taken_by_attack"].items(), key=lambda kv: -kv[1]["damage"]):
         md.append(f"| {a} | {v['hits']} | {v['damage']:.0f} | {v['deaths']} |")
     md += ["", f"Deaths per player: {last['deaths']}. Pings: {last.get('pings', {})}. Kills: {last['kills']}. "
-           f"Statuses started: {last.get('statuses', {})}. "
+           f"Statuses started: {last.get('statuses', {})}. Drinks, rests, travels: {last.get('flask', {})}. "
            "Dodge success and stamina-empty time are not in the log yet (open item of M24).",
            "", "## Network (last run)", "", json.dumps({k: round(v, 2) for k, v in last["net"].items()}), "",
            "| lag class | bots | corrections/min per bot | mean m | max m | ping ms |", "|---|---|---|---|---|---|"]

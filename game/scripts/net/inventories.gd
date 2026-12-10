@@ -32,6 +32,8 @@ var _rate := {}
 ## Peer id -> [[tick, health, rest], ...]: heals still to be written at their tick (see
 ## _apply_gear); a rest (M52) also fills the flask and clears statuses.
 var _heals := {}
+## Peer id -> [tick, feet]: a travel between shrines (M52) puts the body there at that tick.
+var _moves := {}
 
 
 func _ready() -> void:
@@ -67,6 +69,7 @@ func remove_peer(peer_id: int) -> void:
 	_stats.erase(peer_id)
 	_rate.erase(peer_id)
 	_heals.erase(peer_id)
+	_moves.erase(peer_id)
 
 
 func inventory(peer_id: int) -> Inventory:
@@ -172,6 +175,12 @@ func rest(peer_id: int) -> void:
 	heal(peer_id, INF, true)
 
 
+## Puts a player's feet at a point `delay` ticks from now, the way a gate does (views snap on
+## `respawns`); rollback replays it like a heal.
+func move(peer_id: int, feet: Vector3, delay: int) -> void:
+	_moves[peer_id] = [NetworkTime.tick + delay, feet]
+
+
 func _on_intent(peer_id: int, op: int, a: int, b: int) -> void:
 	var now := floori(Time.get_ticks_msec() / 1000.0)
 	var rate: Array = _rate.get(peer_id, [now, 0])
@@ -199,6 +208,7 @@ func _loadout_ints(inv: Inventory) -> Array[int]:
 ## inventory says. A few integer compares per player.
 func _apply_gear(tick: int) -> void:
 	_apply_heals(tick)
+	_apply_moves(tick)
 	for peer_id: int in _gear:
 		var player := world.player(peer_id)
 		if player == null:
@@ -238,3 +248,19 @@ func _apply_heals(tick: int) -> void:
 				if list[i][2]:
 					player.flask_charges = player.flask_max
 					Status.clear(player.status_meter, player.status_left)
+
+
+func _apply_moves(tick: int) -> void:
+	for peer_id: int in _moves.keys():
+		var entry: Array = _moves[peer_id]
+		var player := world.player(peer_id)
+		if entry[0] < tick - 60:
+			_moves.erase(peer_id)
+		elif entry[0] == tick and player != null:
+			var feet: Vector3 = entry[1]
+			player.velocity = Vector3.ZERO
+			player._ensure_ground(feet)
+			player.place(feet, Vector3.BACK)
+			player.respawns += 1
+			player.queued = SimPlayer.Queued.NOTHING
+			player._set_action(SimPlayer.Action.NONE)
