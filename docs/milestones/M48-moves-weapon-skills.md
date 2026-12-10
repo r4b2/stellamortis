@@ -48,6 +48,8 @@ Tests: `tests/moves_test.gd` per type: every type's skill resolves and its coold
 
 Done when: checks green, a screenshot of every skill mid-move (`--bot-plan` or a scripted bot), play-test items written.
 
+Built 2026-12-10: jump, counter and skill attacks of every type in `data/attacks/` (`<type>_jump`, `<type>_counter`, `<type>_skill`, `greatsword_sweep` after the stance; first numbers), `WeaponType.skill_name`, charges on every melee type; bows and crossbows have only the skill. `PlayerView` poses the skill like an attack, the jump attack in the air then `Jump_Land` over the landing, the charge holds the heavy's windup where it paused; a `skill` swoosh (`tools/make_sounds.py`), `twang` for skill shots. `WeaponBar.show_skill` (the mark after set 2: F, or the seconds left), `ItemTooltip` "Skill" row. The settings panel lists no keys at all, so the skill key went into the HUD's hint (`Hud.HINT`) instead. Screenshots: `--debug-wield=ITEM` (players wield ITEM; solo passes it on) with `--bot --bot-plan=skill` (or `skill_ranged` for set 2), which presses the skill at 12, 24 and 36 s: `--seed=1234 --look=25,-8 --delay=35.8 --frames=10`.
+
 ### 3. Bots and close (Sonnet)
 
 Files: `client/bot/bot_skill.gd` (`uses_skill`, `uses_charge`, `uses_counter`), `data/bots/*.tres`, `client/bot/bot_brain.gd` (a skill when the foe is open and the cooldown is 0, a counter after its own block, charge against a staggered foe), `tools/scenarios/*.json` expectations, `docs/PLAYTEST.md`, the milestone close (`docs/milestones/README.md`) and M49's brief to file level.

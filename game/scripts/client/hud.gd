@@ -6,7 +6,8 @@ extends CanvasLayer
 ## blood colors: grim and quiet, not a toy.
 
 const HINT := (
-	"Sword: LMB attack   Q heavy   RMB shield (just before a hit: parry)\n"
+	"Sword: LMB attack   Q heavy (hold: charge; after a block: counter)   F weapon skill\n"
+	+ "RMB shield (just before a hit: parry)   attack in the air: jump attack\n"
 	+ "Crossbow: RMB aim   hold LMB to draw, release to shoot\n"
 	+ "1 / 2 / wheel weapon   Ctrl / C roll   Shift sprint   Space jump   E pick up / open\n"
 	+ "G emotes   MMB ping   Esc menu   F3 debug   F4 graphics"
@@ -223,6 +224,7 @@ func _process(delta: float) -> void:
 	_dead.visible = player.action == SimPlayer.Action.DEAD
 	var crossbow := player.weapon_type().ranged
 	weapon_bar.set_active(player.weapon)
+	weapon_bar.show_skill(player.weapon_type().skill != &"", player.skill_cooldown)
 	_crosshair.visible = crossbow and player.action != SimPlayer.Action.DEAD
 	var draw := 0.0
 	if player.action == SimPlayer.Action.DRAW:

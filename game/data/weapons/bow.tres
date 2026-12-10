@@ -13,3 +13,5 @@ shot_stamina = 0.7
 idle_clip = &"Pistol_Idle"
 block_clip = &"Pistol_Aim_Neutral"
 block_hold = -1.0
+skill = &"bow_skill"
+skill_name = "Three arrows"

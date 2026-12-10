@@ -9,6 +9,8 @@ extends Node
 ##                                  (else only the host's; a solo client passes it on)
 ##     [--debug-loot[=open]]        debug: a row of items ahead of each player; =open also opens
 ##                                  the elite chests (a solo client passes it on)
+##     [--debug-wield=ITEM]         debug: players wield ITEM (set 2 when it shoots; solo passes
+##                                  it on; screenshots of a weapon's moves)
 ##     [--debug-bag]                debug: a mixed bag and part of the gear worn at join (solo
 ##                                  passes it on)
 ##     [--debug-marks]              debug: three shared map pins around the arrival and pings on
@@ -27,10 +29,11 @@ extends Node
 ##   --lobby=URL                    lobby for --host and --join (LobbyClient.DEFAULT_URL)
 ##     [--relay-only]               debug: connect through the TURN relay only
 ##   --bot [--expect=N]             headless test client (see GameClient._check_bot)
-##     [--bot-plan=shoot|combo|combo_walk]   shoot: fire the crossbow where --look points;
-##                                  combo: chain sword combos there (combo_walk: while walking
-##                                  and sweeping the camera); STELLAMORTIS_SNAP_LOG=1 prints
-##                                  the own player's rollback jumps
+##     [--bot-plan=shoot|combo|combo_walk|skill|skill_ranged]   shoot: fire the crossbow where
+##                                  --look points; combo: chain sword combos there (combo_walk:
+##                                  while walking and sweeping the camera); skill: the weapon
+##                                  skill at 12, 24, 36 s (skill_ranged: of set 2, aimed);
+##                                  STELLAMORTIS_SNAP_LOG=1 prints the own player's rollback jumps
 ##     [--bot-skill=novice|average|good|expert]   play like a person of that skill (data/bots/)
 ##       instead of a plan: [--bot-goal=camp|boss|roam|dummy|follow] (default camp)
 ##       [--bot-seed=N] (its randomness) [--bot-role=ranged] (the crossbow instead of the sword)
@@ -127,6 +130,7 @@ func _ready() -> void:
 		if _args.has("debug-loot") and server.debug_loot == "":
 			server.debug_loot = "pile"
 		server.debug_bag = _args.has("debug-bag")
+		server.debug_wield = StringName(_args.get("debug-wield", ""))
 		server.debug_marks = _args.has("debug-marks")
 		server.debug_chat = _args.has("debug-chat")
 		server.lobby_url = _args.get("lobby", "")
@@ -331,6 +335,7 @@ func _debug_args() -> PackedStringArray:
 		"debug-bag",
 		"debug-marks",
 		"debug-chat",
+		"debug-wield",
 	]:
 		if _args.has(key):
 			passed.append("--%s=%s" % [key, _args[key]])

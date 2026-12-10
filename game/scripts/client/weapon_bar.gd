@@ -2,10 +2,17 @@ class_name WeaponBar
 extends HBoxContainer
 ## Weapon sets 1 and 2 beside the hotbar (M42): set 1 is the main and off hand, set 2 the ranged
 ## cell's weapon (M47: any type), with the bolt count when it shoots. A two-handed main greys the
-## off hand. The active set (`SimPlayer.weapon`) is lit. Only shown, like the hotbar.
+## off hand. The active set (`SimPlayer.weapon`) is lit. Only shown, like the hotbar. M48: the
+## skill mark after the sets shows the skill key when the weapon in use has a skill that is ready,
+## the seconds left while it cools down.
+
+const SKILL_KEY := "F"
+const READY := Menus.PARCHMENT
+const COOLING := Color(0.5, 0.5, 0.52)
 
 ## Slots in order: main hand, off hand, ranged.
 var slots: Array[ItemSlot] = []
+var skill_mark: Label
 
 
 func _init() -> void:
@@ -24,6 +31,12 @@ func _init() -> void:
 			gap.custom_minimum_size.x = 8.0
 			add_child(gap)
 		add_child(slot)
+	skill_mark = Label.new()
+	skill_mark.custom_minimum_size = Vector2(28.0, 44.0)
+	skill_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	skill_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	skill_mark.add_theme_font_size_override("font_size", 18)
+	add_child(skill_mark)
 
 
 func show_inventory(inventory: Inventory) -> void:
@@ -36,6 +49,14 @@ func show_inventory(inventory: Inventory) -> void:
 	if ranged != null and Combat.weapon_type(Items.index(ranged.id)).ranged:
 		ranged = ranged.copy(bolts.count if bolts != null else 1)
 	slots[2].show_stack(ranged)
+
+
+## The skill mark: hidden without a skill, the key when ready, else whole seconds left.
+func show_skill(has_skill: bool, cooldown_ticks: int) -> void:
+	skill_mark.visible = has_skill
+	var ready := cooldown_ticks <= 0
+	skill_mark.text = SKILL_KEY if ready else "%d" % ceili(cooldown_ticks / float(Combat.TICKRATE))
+	skill_mark.add_theme_color_override("font_color", READY if ready else COOLING)
 
 
 ## Lights set `weapon` (a SimPlayer.Weapon).

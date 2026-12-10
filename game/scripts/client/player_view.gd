@@ -139,7 +139,7 @@ func _taken(lost: float, blocked: bool) -> void:
 func _dealt() -> void:
 	var fresh := player.swing_hits & ~_counted_hits
 	_counted_hits = player.swing_hits
-	if fresh == 0 or player.action != SimPlayer.Action.ATTACK:
+	if fresh == 0 or not player.swinging():
 		return
 	var damage := Combat.player_attack(player.attack).damage
 	_hold = maxf(_hold, HitEffects.stop_time(damage))
@@ -171,19 +171,25 @@ func _sounds(delta: float) -> void:
 	var fresh := (
 		action != _heard_action
 		or time < _heard_time
-		or (action == SimPlayer.Action.ATTACK and player.attack != _heard_attack)
+		or (player.swinging() and player.attack != _heard_attack)
 	)
 	var a := SimPlayer.Action
-	if action == a.ATTACK:
-		var windup := Combat.player_attack(player.attack).windup_ticks()
+	if player.swinging():
+		var def := Combat.player_attack(player.attack)
+		var windup := def.windup_ticks()
 		if (fresh and time >= windup) or (not fresh and _heard_time < windup and time >= windup):
 			var heavy := Combat.player_attacks()[player.attack] == player.weapon_type().heavy
-			Sounds.play(self, &"swing_heavy" if heavy else &"swing")
+			if def.bolts > 0:
+				Sounds.play(self, &"twang")
+			elif def.melee():
+				Sounds.play(self, &"swing_heavy" if heavy or player.charge > 0.0 else &"swing")
+			if action == a.SKILL:
+				Sounds.play(self, &"skill", -3.0)
 	elif fresh:
 		match action:
 			a.ROLL:
 				Sounds.play(self, &"cloth", 2.0)
-			a.BLOCK:
+			a.BLOCK, a.CHARGE:
 				Sounds.play(self, &"cloth", -6.0)
 			a.DRAW:
 				Sounds.play(self, &"draw_bow")
@@ -242,9 +248,16 @@ func _pose() -> void:
 	var t := Tuning.data()
 	var time := player.action_time + NetworkTime.tick_factor
 	match player.action:
-		SimPlayer.Action.ATTACK:
+		SimPlayer.Action.ATTACK, SimPlayer.Action.SKILL:
 			var def := Combat.player_attack(player.attack)
 			_model.play_timed(def.animation, time / def.total_ticks(), def.total_ticks() / 30.0)
+		SimPlayer.Action.JUMP_ATTACK:
+			_jump_attack(time)
+		SimPlayer.Action.CHARGE:
+			# The heavy's windup held where the charge paused it (SimPlayer CHARGE).
+			var def := Combat.player_attack(player.attack)
+			var held := Combat.ticks(t.charge_tap) / float(def.total_ticks())
+			_model.play_timed(def.animation, held, def.total_ticks() / 30.0)
 		SimPlayer.Action.ROLL:
 			# The clip travels for ROLL_CLIP_TRAVEL of its length and then stands up in place;
 			# the body travels for SimPlayer.ROLL_TRAVEL of the roll. Each part of the clip is
@@ -294,6 +307,25 @@ func _pose() -> void:
 			_model.play_timed(&"Death01", time / 36.0, 1.2)
 		_:
 			_locomotion(t)
+
+
+## A jump attack: the swing in the air, then the falling pose until it lands, then Jump_Land
+## stretched over the landing recovery (action_length is its end once landed).
+func _jump_attack(time: float) -> void:
+	var def := Combat.player_attack(player.attack)
+	var total := def.total_ticks()
+	if player.action_length == 0:
+		if time < total:
+			_model.play_timed(def.animation, time / total, total / 30.0)
+		else:
+			_model.loop(&"Jump")
+		return
+	var landing := maxi(Combat.ticks(def.landing), 1)
+	var since := time - (player.action_length - landing)
+	if since < 0.0:
+		_model.play_timed(def.animation, minf(time / total, 1.0), total / 30.0)
+	else:
+		_model.play_timed(&"Jump_Land", since / landing, landing / 30.0)
 
 
 ## Holding a pose (shield up, crossbow drawn): the upper body keeps it, the legs walk when the

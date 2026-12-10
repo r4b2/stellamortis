@@ -13,6 +13,8 @@ extends Resource
 @export var jump: StringName = &""
 @export var counter: StringName = &""
 @export var skill: StringName = &""
+## The skill's name in tooltips.
+@export var skill_name := ""
 ## Seconds of holding the heavy to a full charge (0: the heavy does not charge), and the damage
 ## and flinch multipliers at a full charge.
 @export var charge_time := 0.0

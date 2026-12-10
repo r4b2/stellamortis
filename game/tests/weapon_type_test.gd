@@ -266,3 +266,15 @@ func test_every_weapon_looks_as_long_as_it_reaches() -> void:
 		)
 	# Every type has an item.
 	assert_int(types.size()).is_equal(Combat.WEAPON_TYPES.size())
+
+
+## M48: jump, counter and skill attacks (and the skill's follow-up) are in the table.
+func test_the_moves_are_in_the_attack_table() -> void:
+	var table := Combat.player_attacks()
+	for id: StringName in Combat.WEAPON_TYPES:
+		var type := Combat.weapon_type_by_id(id)
+		for move: StringName in [type.jump, type.counter, type.skill]:
+			if move != &"":
+				assert_bool(table.has(move)).override_failure_message(String(move)).is_true()
+	assert_bool(table.has(&"greatsword_sweep")).is_true()
+	assert_int(table.size()).is_less(256)

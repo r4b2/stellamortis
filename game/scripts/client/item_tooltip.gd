@@ -160,13 +160,24 @@ static func weapon_rows(def: ItemDef) -> Array[Dictionary]:
 	if type.ranged:
 		var draw := Tuning.data().draw_time * type.draw_scale
 		result.append({"name": "Draw", "value": "%.1f s" % draw, "diff": "", "better": false})
+		result.append_array(_skill_row(type))
 		return result
 	var swing := Combat.attack(type.light)
 	var reach := "%.1f m" % swing.reach
 	var speed := "%.2f s" % (swing.windup + swing.active + swing.recover)
 	result.append({"name": "Reach", "value": reach, "diff": "", "better": false})
 	result.append({"name": "Swing", "value": speed, "diff": "", "better": false})
+	result.append_array(_skill_row(type))
 	return result
+
+
+## M48: the type's weapon skill and its cooldown ("Skill  Lunge, 6 s"), none without one.
+static func _skill_row(type: WeaponType) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	if type.skill != &"":
+		var value := "%s, %d s" % [type.skill_name, roundi(Combat.attack(type.skill).cooldown)]
+		rows.append({"name": "Skill", "value": value, "diff": "", "better": false})
+	return rows
 
 
 ## M46: a weapon's damage types ("Types  slash 70% · spirit 30%"; without its own, what its

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AttackDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/attack_def.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+windup = 0.3
+active = 0.18
+recover = 0.25
+damage = 55.0
+types = Dictionary[int, float]({0: 0.7, 1: 0.3})
+stamina = 26.0
+reach = 2.8
+arc_degrees = 130.0
+lunge = 2.0
+knockback = 14.0
+flinch = 0.7
+landing = 0.6
+animation = &"Sword_Attack"

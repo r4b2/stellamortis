@@ -53,6 +53,9 @@ var spawn_at_boss := false
 var debug_loot := ""
 ## Debug (--debug-bag): joining players get a mixed bag and the gear is worn in part.
 var debug_bag := false
+## Debug (--debug-wield=ITEM): joining players wield ITEM (set 1, or set 2 when it shoots), for
+## screenshots of a weapon's moves (M48).
+var debug_wield: StringName = &""
 ## Debug (--debug-marks): shared pins around the arrival and pings every 6 s (screenshots).
 var debug_marks := false
 ## Debug (--debug-chat): a few chat lines from "debug" at join (screenshots).
@@ -467,6 +470,12 @@ func _on_hello(
 	var inventory := Inventory.for_character(character)
 	if debug_bag:
 		inventory = _debug_inventory()
+	if debug_wield != &"" and Items.by_id(debug_wield) != null:
+		var ranged := Items.by_id(debug_wield).slot == ItemDef.Slot.RANGED
+		var cell := Inventory.Cell.RANGED if ranged else Inventory.Cell.MAIN
+		inventory.cells[cell] = Inventory.Stack.new(debug_wield, 1)
+		if Combat.weapon_type(Items.index(debug_wield)).two_handed and not ranged:
+			inventory.cells[Inventory.Cell.OFF] = null
 	_inventories.add_peer(id, inventory, CharacterSave.clean_id(player_id))
 	_world.spawn_player(id, _names[id], at, clampi(pick, -1, Gear.PLAYER_BODIES.size() - 1))
 	net.inventory_snapshot.rpc_id(id, _inventories.snapshot(id))

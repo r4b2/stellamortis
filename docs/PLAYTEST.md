@@ -405,6 +405,16 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 3 (two hands): a greatsword, the seaxes, the bow or the crossbow in the main hand greys the off hand cell in the inventory and the weapon bar; blocking without a shield raises the weapon (`Sword_Block` held at 0.4 s), standing and walking.
 - [ ] Task 3 (tooltip): a weapon's tooltip shows its type ("Greatsword, two-handed"), reach and swing time (bows and crossbows: draw time); do the numbers help to choose?
 
+## M48 Moves and weapon skills
+
+- [ ] Task 1 (jump attack): jump and press LMB or Q in the air: the jump attack swings and lands into a short recovery (a roll gets out of it). Does it feel worth jumping for? Walking off a small ledge and attacking also makes it a jump attack: does that ever surprise?
+- [ ] Task 1 (charge): hold Q: after 0.2 s the heavy stops in its windup and charges (you walk slowly, stamina does not come back); release or wait for the cap (sword 1.2 s): it hits up to 1.8 times as hard and staggers longer. A tap is the plain heavy, as before. Is the charge readable (no sound or glow at full charge yet)?
+- [ ] Task 1 (counter): block a hit (not a parry) and press Q within 0.6 s: a quick counter that staggers hard. Does the window feel fair? A parry gives the riposte instead, never the counter.
+- [ ] Task 1 (skill key): F (or mouse button 5) uses the weapon skill: the sword lunges far ahead; the mark beside the weapon bar shows F when ready and the seconds left while cooling (6 s). F still marks junk inside the inventory panel and never fires the skill there.
+- [ ] Task 2 (skills): try every type's skill at the dummies and a camp: axe spinning cleave (all around), mace ground slam (all around, a step ahead), spear charging thrust (a long lunge), greatsword iron stance (takes a hit without flinching, then a wide sweep), seaxes shadow step (through the enemy to its back), bow three arrows (a fan), crossbow piercing bolt (through two enemies). Does each feel like its weapon, and are the cooldowns (5 to 10 s) and stamina costs right? Numbers are first guesses.
+- [ ] Task 2 (clips): the moves borrow UAL clips: the lunge, thrust and step `Sword_Dash`, the spin `Sword_Regular_Combo` (no real spin), the slam and jump attacks `Sword_Attack`, the stance `Sword_Block`, landing `Jump_Land`, the bow and crossbow skills `Pistol_Shoot`. Which look wrong?
+- [ ] Task 2 (sound and tooltip): a skill plays a swoosh under its swing; tooltips show the skill's name and cooldown ("Skill  Lunge, 6 s").
+
 ## M54 Emotes, pings and map pins
 
 - [ ] Task 1 (wheel): hold G, move the mouse onto an emote, release: it plays at once; releasing in the middle plays nothing; while the wheel is open the player does not walk or swing, and the mouse is captured again after.

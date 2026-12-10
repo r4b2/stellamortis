@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AttackDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/attack_def.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+windup = 0.5
+active = 0.05
+recover = 0.5
+damage = 55.0
+stamina = 26.0
+reach = 0.0
+lunge = 0.0
+bolts = 1
+bolt_speed = 60.0
+cooldown = 9.0
+pierce = 2
+animation = &"Pistol_Shoot"

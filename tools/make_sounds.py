@@ -160,6 +160,21 @@ def whoom(seed: int) -> list[float]:
     return out
 
 
+def swoosh(seed: int) -> list[float]:
+    """A short rising air rush under a low thump: a weapon skill (M48)."""
+    rng = random.Random(seed)
+    band = Filter()
+    out = []
+    length = 0.45
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        p = t / length
+        _, b, _ = band.step(rng.uniform(-1, 1), 400 + 2600 * p, 2.2)
+        thump = math.sin(2 * math.pi * 70 * t) * math.exp(-t * 18)
+        out.append((0.8 * b + 0.5 * thump) * envelope(t, length, 0.02, 0.25))
+    return out
+
+
 def wind(seed: int, length: float, cutoff: float, gusts: float) -> list[float]:
     """Loopable wind: low passed noise with slow gusts (whole cycles over the loop)."""
     rng = random.Random(seed)
@@ -376,6 +391,7 @@ def main() -> None:
     write("loot_rare", chime(190, [880.0, 1318.5], 1.0))
     write("loot_epic", chime(191, [784.0, 1174.7, 1568.0], 1.4))
     write("loot_legendary", chime(192, [587.3, 880.0, 1174.7, 1760.0], 2.2, 146.8))
+    write("skill", swoosh(200))
 
 
 if __name__ == "__main__":

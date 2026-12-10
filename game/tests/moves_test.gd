@@ -268,3 +268,64 @@ func test_a_piercing_shot_hits_each_enemy_in_line_once() -> void:
 	assert_float(_lost(far)).is_equal_approx(_lost(near), 0.01)
 	assert_float(_lost(behind)).is_equal(0.0)
 	assert_int(_player.bolt_hits[0]).is_equal((1 << 2) | (1 << 3))
+
+
+## Task 2: every type has a skill with a name and a cooldown; melee types have a jump attack, a
+## counter and a charge, ranged ones none of them. All are in the attack table.
+func test_every_type_has_its_moves() -> void:
+	for id: StringName in Combat.WEAPON_TYPES:
+		var type := Combat.weapon_type_by_id(id)
+		var why := String(id)
+		assert_str(String(type.skill)).override_failure_message(why).is_not_empty()
+		assert_str(type.skill_name).override_failure_message(why).is_not_empty()
+		assert_float(Combat.attack(type.skill).cooldown).override_failure_message(why).is_greater(0)
+		var moves: Array[StringName] = [type.skill, type.jump, type.counter]
+		for move in moves:
+			if move != &"":
+				assert_int(Combat.player_attack_index(move)).is_greater_equal(0)
+		assert_bool(type.jump == &"").override_failure_message(why).is_equal(type.ranged)
+		assert_bool(type.counter == &"").override_failure_message(why).is_equal(type.ranged)
+		assert_bool(type.charge_time > 0.0).override_failure_message(why).is_equal(not type.ranged)
+		if not type.ranged:
+			assert_float(type.charge_damage).override_failure_message(why).is_greater(1.0)
+			assert_float(Combat.attack(type.jump).landing).is_greater(0.0)
+
+
+func test_the_greatsword_stance_goes_on_into_its_sweep() -> void:
+	_player.main_hand = Items.index(&"greatsword")
+	var stance := Combat.attack(&"greatsword_skill")
+	assert_bool(stance.stance).is_true()
+	await _run(1, B.SKILL)
+	assert_bool(_player.in_stance()).is_true()
+	await _run(stance.active_end_ticks())
+	assert_int(_player.action).is_equal(SimPlayer.Action.SKILL)
+	assert_str(_attack_id()).is_equal("greatsword_sweep")
+	assert_bool(_player.in_stance()).is_false()
+
+
+func test_the_daggers_step_through_a_dummy() -> void:
+	_player.main_hand = Items.index(&"daggers_seax")
+	_face(_passive)
+	await _run(1, B.SKILL)
+	await _run(30)
+	assert_float(_player.global_position.z).is_less(_passive.global_position.z - 0.8)
+	assert_float(_lost(_passive)).is_greater(0.0)
+
+
+func test_the_bow_skill_looses_three_arrows() -> void:
+	_player.ranged = Items.index(&"bow_yew")
+	_player.weapon = SimPlayer.Weapon.CROSSBOW
+	await _run(1, B.SKILL)
+	await _run(Combat.attack(&"bow_skill").windup_ticks() + 1)
+	var flying := 0
+	for life in _player.bolt_life:
+		flying += 1 if life > 0 else 0
+	assert_int(flying).is_equal(3)
+
+
+func test_the_mace_slam_hits_all_around_ahead() -> void:
+	_player.main_hand = Items.index(&"mace_iron")
+	_face(_passive, 3.0)
+	await _run(1, B.SKILL)
+	await _run(30)
+	assert_float(_lost(_passive)).is_greater(0.0)

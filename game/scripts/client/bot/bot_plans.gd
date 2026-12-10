@@ -22,6 +22,18 @@ static func fill(
 		var heavy := beat % 40 >= 30
 		controls.buttons = (b.HEAVY if heavy else b.ATTACK) if beat % 2 == 0 else 0
 		return
+	if plan == "skill" or plan == "skill_ranged":
+		# M48 screenshots: looks where --look points and presses the weapon skill at 12, 24, 36 s
+		# (longer than any cooldown) with set 1, or set 2 aimed (skill_ranged).
+		var ranged := plan == "skill_ranged"
+		controls.move = Vector2.ZERO
+		controls.yaw = yaw
+		controls.pitch = pitch
+		controls.weapon = SimPlayer.Weapon.CROSSBOW if ranged else SimPlayer.Weapon.SWORD
+		controls.buttons = b.SKILL if fmod(seconds, 12.0) < 0.25 and seconds > 1.0 else 0
+		if ranged:
+			controls.buttons |= b.BLOCK
+		return
 	if plan == "shoot":
 		controls.move = Vector2.ZERO
 		controls.yaw = yaw

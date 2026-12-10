@@ -45,6 +45,7 @@ static var library := {
 	&"draw_bow": [KENNEY + "creak1.ogg"],
 	&"load": [KENNEY + "metalClick.ogg"],
 	&"twang": [SYNTH + "twang.wav"],
+	&"skill": [SYNTH + "skill.wav"],
 	&"telegraph": [SYNTH + "telegraph.wav"],
 	&"telegraph_giant": [SYNTH + "telegraph_giant.wav"],
 	&"ember": [SYNTH + "ember.wav"],

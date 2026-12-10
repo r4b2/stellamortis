@@ -62,7 +62,9 @@ func test_a_weapon_is_not_longer_than_its_attack_reaches() -> void:
 			continue
 		var reach := 99.0
 		for id in Combat.weapon_type(Items.index(def.id)).attacks():
-			reach = minf(reach, Combat.attack(id).reach)
+			# Swings only: the greatsword's stance (M48) hits nothing.
+			if Combat.attack(id).melee():
+				reach = minf(reach, Combat.attack(id).reach)
 		var length := GearKit.length(def.look, def.look_params)
 		assert_float(length).is_between(0.25, reach)
 	assert_float(GreatswordKind.total({})).is_between(1.2, 1.6)

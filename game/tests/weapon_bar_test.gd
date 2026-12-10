@@ -45,3 +45,16 @@ func test_set_two_shows_any_weapon_and_two_hands_grey_the_off_hand() -> void:
 	inv.cells[Inventory.Cell.MAIN] = Inventory.Stack.new(&"greatsword", 1)
 	bar.show_inventory(inv)
 	assert_float(bar.slots[1].modulate.a).is_less(1.0)
+
+
+## M48: the skill mark shows the key when ready, the seconds left while cooling, nothing without
+## a skill.
+func test_the_skill_mark_shows_the_cooldown() -> void:
+	var bar := _bar(Inventory.starting_kit())
+	bar.show_skill(true, 0)
+	assert_bool(bar.skill_mark.visible).is_true()
+	assert_str(bar.skill_mark.text).is_equal(WeaponBar.SKILL_KEY)
+	bar.show_skill(true, Combat.ticks(4.5))
+	assert_str(bar.skill_mark.text).is_equal("5")
+	bar.show_skill(false, 0)
+	assert_bool(bar.skill_mark.visible).is_false()
