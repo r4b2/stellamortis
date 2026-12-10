@@ -21,6 +21,8 @@ const SITE_TORCH_RADIUS := 14.5
 const SITE_DOOR_RADIUS := 21.0
 const SITE_MOUND := Vector3(7.5, 3.4, 7.5)
 const TORCH_LIGHT := Color(1.0, 0.62, 0.32)
+## M58: the stations' solid boxes (Recipe.STATIONS order), long side across the way in.
+const STATION_SOLIDS: Array[Vector3] = [Vector3(1.9, 0.95, 0.85), Vector3(1.9, 1.1, 1.0)]
 
 ## Clients: which place is drawn (show_place), for views to hide what is in another one.
 static var shown := StringName(Layout.start_realm().id)
@@ -82,6 +84,9 @@ func add_arrival_solids() -> void:
 	var parent := places[StringName(start.id)] as Node3D
 	for stone in _arrival_stones(start):
 		_solid(parent, stone, STONE_SOLID, Vector3(0, STONE_SOLID.y * 0.5, 0))
+	for i in Recipe.STATIONS.size():
+		var size := STATION_SOLIDS[i]
+		_solid(parent, station_frame(i), size, Vector3(0, size.y * 0.5, 0))
 	for portal in Layout.portals():
 		var gate := Transform3D(SimPlayer.frame(portal.up, Vector3.FORWARD), portal.position)
 		var place := places[Layout.place_at(portal.position)] as Node3D
@@ -194,6 +199,33 @@ func _arrival_look(realm: RealmDef) -> void:
 		parent.add_child(root)
 		_part(root, &"wood", Vector3(0.14, 1.7, 0.14), Vector3(0, 0.85, 0))
 		_torch(root, Vector3(0, 1.45, 0.07), Vector3.BACK, false)
+	_station_looks(parent)
+
+
+## Where a station stands (Layout.station_post), its front toward the arrival.
+static func station_frame(i: int) -> Transform3D:
+	var spot := Layout.station_post(i)
+	return Transform3D(_frame_at(spot), spot[0])
+
+
+## M58: the workbench, and the smithy (an anvil beside a glowing forge).
+func _station_looks(parent: Node3D) -> void:
+	var bench := Node3D.new()
+	bench.transform = station_frame(0)
+	parent.add_child(bench)
+	_gen(bench, "workbench", 1)
+	var smithy := Node3D.new()
+	smithy.transform = station_frame(1)
+	parent.add_child(smithy)
+	_gen(smithy, "anvil", 1, Vector3(-0.5, 0, 0), Basis(Vector3.UP, PI / 2.0))
+	_gen(smithy, "brazier", 1, Vector3(0.5, 0, 0))
+	smithy.add_child(AmbientEffects.torch_embers(Vector3(0.5, 1.0, 0)))
+	var light := OmniLight3D.new()
+	light.light_color = TORCH_LIGHT
+	light.omni_range = 7.0
+	light.position = Vector3(0.5, 1.4, 0.3)
+	smithy.add_child(light)
+	_torches.append(light)
 
 
 ## The barrow ring: torch posts between the standing stones (which TerrainView draws, solid
@@ -337,7 +369,7 @@ func _arrival_stones(realm: RealmDef) -> Array[Transform3D]:
 
 
 ## A basis standing along spot's up, looking at the ring's center.
-func _frame_at(spot: Array) -> Basis:
+static func _frame_at(spot: Array) -> Basis:
 	var center := Layout.arrival_spot(Layout.start_realm(), 0.0, 0.0)
 	var up: Vector3 = spot[1]
 	var inward := (center[0] as Vector3) - (spot[0] as Vector3)

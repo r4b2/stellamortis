@@ -12,6 +12,9 @@ extends RefCounted
 ## or also swings back.
 const DUMMIES := [[8.0, -4.0, true], [8.0, 4.0, false]]
 const SPAWN_RADIUS := 3.0
+## M58: the crafting stations (Recipe.STATIONS order: workbench, smithy) beside the arrival,
+## [meters ahead, meters right], outside the ring of stones.
+const STATIONS := [[1.0, -10.0], [1.0, 10.0]]
 ## Arrivals on a realm's ground start this far above it (the capsule settles).
 const ARRIVAL_LIFT := 0.1
 ## The name of the place a point is in when no realm reaches it (place_at).
@@ -61,6 +64,12 @@ static func portals() -> Array[Portal]:
 ## Training dummy i's post on the first realm's ground, beside its arrival: [feet, up].
 static func dummy_post(i: int) -> Array:
 	var offset: Array = DUMMIES[i]
+	return arrival_spot(start_realm(), float(offset[0]), float(offset[1]))
+
+
+## Where a crafting station stands (Recipe.STATIONS index): [feet, up], facing the arrival.
+static func station_post(i: int) -> Array:
+	var offset: Array = STATIONS[i]
 	return arrival_spot(start_realm(), float(offset[0]), float(offset[1]))
 
 

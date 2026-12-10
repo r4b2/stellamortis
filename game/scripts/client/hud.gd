@@ -44,6 +44,8 @@ var chat_box: ChatBox
 var status_bars: StatusBars
 ## The character panel (M57, K).
 var character: CharacterPanel
+## M58: the crafting station's panel (CraftingView opens it).
+var station: StationPanel
 ## Flat damage off per type from the own worn gear (Stats.resist of the client's copy):
 ## hits of those types pop tinted.
 var worn_resist: Dictionary[int, float] = {}
@@ -228,6 +230,13 @@ func _ready() -> void:
 	root.add_child(_banner)
 	character = CharacterPanel.new()
 	root.add_child(character)
+	station = StationPanel.new()
+	root.add_child(station)
+
+
+## Whether a full panel of the HUD (character, station) covers the game.
+func covering() -> bool:
+	return character.visible or station.visible
 
 
 func _bar(color: Color, width: float) -> ProgressBar:

@@ -212,6 +212,16 @@ func start(port: int) -> void:
 	_world.gathering.server = true
 	WorldSave.restore_nodes(saved, _world.gathering)
 	NetworkRollback.after_process_tick.connect(_world.gathering.after_tick)
+	var crafting := Crafting.new()
+	crafting.world = _world
+	crafting.inventories = _inventories
+	crafting.notice.connect(func(id: int, text: String) -> void: net.notice.rpc_id(id, text))
+	add_child(crafting)
+	net.craft_requested.connect(
+		func(id: int, recipe_id: String) -> void:
+			if _heard.has(id):
+				crafting.craft(id, StringName(recipe_id))
+	)
 	if debug_marks:
 		_debug_marks()
 	if debug_status >= 0:

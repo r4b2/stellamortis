@@ -238,11 +238,14 @@ def analyse(scenario, out, info):
     statuses = {}  # M50: effects started, "player burn", "enemy bleed", ...
     flask = {"drink": 0, "rest": 0, "travel": 0}  # M52: flask drinks, finished rests, travels
     lifts = {"downed": 0, "revive": 0}  # M56: players gone down, revives
+    crafts = {"fell": 0, "craft": 0}  # M58: nodes felled, recipes made
     for e in ev:
         if e.get("e") in flask:
             flask[e["e"]] += 1
         if e.get("e") in lifts:
             lifts[e["e"]] += 1
+        if e.get("e") in crafts:
+            crafts[e["e"]] += 1
         if e.get("e") == "status":
             key = ("enemy " if e.get("enemy", -1) >= 0 else "player ") + e["status"]
             statuses[key] = statuses.get(key, 0) + 1
@@ -299,6 +302,7 @@ def analyse(scenario, out, info):
     scalars = {
         "seconds": info["seconds"], "hits": player_hits, "move_hits": move_hits, "broken_hits": broken_hits, "deaths": sum(deaths.values()),
         "downs": lifts["downed"], "revives": lifts["revive"],
+        "felled": crafts["fell"], "crafted": crafts["craft"],
         "statuses": sum(statuses.values()),
         "levels": sum(1 for e in ev if e.get("e") == "level"),  # M57: level-ups of the players
         "statuses_player": sum(v for k, v in statuses.items() if k.startswith("player ")),
@@ -356,6 +360,8 @@ def check_expectations(expect, runs):
                                          f"statuses on enemies (worst run) {min(sc('statuses_enemy')):.0f} >= {v}"),
         "downs_min": lambda v: (min(sc("downs")) >= v, f"downs (worst run) {min(sc('downs')):.0f} >= {v}"),
         "revives_min": lambda v: (min(sc("revives")) >= v, f"revives (worst run) {min(sc('revives')):.0f} >= {v}"),
+        "felled_min": lambda v: (min(sc("felled")) >= v, f"nodes felled (worst run) {min(sc('felled')):.0f} >= {v}"),
+        "crafted_min": lambda v: (min(sc("crafted")) >= v, f"recipes made (worst run) {min(sc('crafted')):.0f} >= {v}"),
         "kills_min": lambda v: (min(sc("kills")) >= v, f"kills (worst run) {min(sc('kills')):.0f} >= {v}"),
         "snap_max_m": lambda v: (max(sc("snap_max_m")) <= v, f"largest correction {max(sc('snap_max_m')):.2f} m <= {v}"),
         "win_rate_min": lambda v: (mean(sc("win")) >= v, f"win rate {mean(sc('win')):.2f} >= {v}"),

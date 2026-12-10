@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Recipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"legs_scrap"
+station = &"smithy"
+inputs = Dictionary[StringName, int]({&"iron_scrap": 7, &"hide": 1})
+output = &"legs_scrap"
+count = 1

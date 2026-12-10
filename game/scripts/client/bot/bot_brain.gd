@@ -13,10 +13,11 @@ extends RefCounted
 ## LIFT (M56: walks there and holds USE); an enemy it wants within reach of its eyes:
 ## ENGAGE (melee combos, or draws of the crossbow in the ranged role), or RECOVER when stamina or
 ## health ran low (backs away, drinks the flask, else eats a bandage); else the BODY run to where
-## it died, REST at a lit shrine near when hurt (M52), LOOT, FOLLOW the party, or TRAVEL to the
-## goal (a camp cleared is left alone).
+## it died, REST at a lit shrine near when hurt (M52), LOOT, FOLLOW the party, GATHER (M58, goal
+## `gather`: fells the nearest tree its tool can, takes the wood to the workbench and makes what
+## it can afford there), or TRAVEL to the goal (a camp cleared is left alone).
 
-enum State { TRAVEL, ENGAGE, EVADE, RECOVER, LOOT, BODY, FOLLOW, REST, LIFT }
+enum State { TRAVEL, ENGAGE, EVADE, RECOVER, LOOT, BODY, FOLLOW, REST, LIFT, GATHER }
 enum Evade { NONE, ROLL, PARRY, BLOCK }
 enum Slip { NONE, PANIC, INTO, WRONG_WAY }
 
@@ -29,6 +30,11 @@ const CROSSBOW_WHEN_BLADE_BELOW := 0.5
 ## REST_REACH meters and rests there.
 const REST_HEALTH := 0.7
 const REST_REACH := 30.0
+## M58: a gathering bot looks for trees this far, chops this often (s), and makes these recipes
+## at the workbench, the first it can afford, before it goes back to the trees.
+const GATHER_REACH := 90.0
+const CHOP_EVERY := 0.9
+const GATHER_RECIPES: Array[StringName] = [&"shield_wood"]
 
 ## The bot's state this frame (tests and logs read it), and what it has killed.
 var state := State.TRAVEL
@@ -50,6 +56,9 @@ var drops: Callable
 var heal: Callable
 ## M52: asks the server to use the shrine of a key (Net.use_shrine).
 var rest: Callable
+## M58: asks the server to make a recipe (Net.craft), and returns the own inventory copy.
+var craft: Callable
+var bag: Callable
 
 var _rng := RandomNumberGenerator.new()
 var _queue: Array[Seen] = []
@@ -94,6 +103,38 @@ var _following := false
 var _loot_at := Vector3.INF
 var _loot_since := 0.0
 var _ignored: Array[Vector3] = []
+var _chop_at := 0.0
+var _craft_at := 0.0
+## The tree it is felling: [chunk key, index, world position], or [] for none.
+var _tree: Array = []
+var _tree_until := 0.0
+
+
+## A brain for a bot client (GameClient with --bot-skill): its skill file, goal and seed, and the
+## client's ways to see drops, heal, rest and craft.
+static func for_client(client: GameClient) -> BotBrain:
+	var skill_file := load("res://data/bots/%s.tres" % client.bot_skill) as BotSkill
+	if skill_file == null:
+		push_error("No bot skill %s in res://data/bots/" % client.bot_skill)
+		client.get_tree().quit(2)
+	var brain := BotBrain.new(skill_file, StringName(client.bot_goal), client.bot_seed)
+	brain.me = client.me
+	brain.drops = client._objects.spots
+	brain.heal = func() -> void: _eat_bandage(client)
+	brain.rest = func(key: String) -> void: client.net.use_shrine.rpc_id(1, key)
+	brain.craft = func(id: StringName) -> void: client.net.craft.rpc_id(1, String(id))
+	brain.bag = func() -> Inventory: return client.inventory
+	return brain
+
+
+## Eats the first bandage in the bag (the bot's answer to low health).
+static func _eat_bandage(client: GameClient) -> void:
+	for cell in Inventory.BAG_SIZE:
+		var stack := client.inventory.at(cell)
+		var def := Items.by_id(stack.id) if stack else null
+		if def != null and def.kind == ItemDef.Kind.CONSUMABLE and def.heal > 0.0:
+			client.send_intent(Net.Op.USE, cell)
+			return
 
 
 func _init(bot_skill: BotSkill, bot_goal: StringName, seed_value: int) -> void:
@@ -416,11 +457,15 @@ func _idle(view: Seen, now: float) -> void:
 		state = State.REST
 	elif near.is_finite():
 		state = State.LOOT
-		if _go(view, near, false) < 1.5:
+		# A gatherer walks onto its wood (materials come by themselves within Looting.AUTO_REACH).
+		if _go(view, near, false) < (0.8 if goal == &"gather" else 1.5):
 			_wish = Vector3.ZERO
 	elif goal == &"follow" and view.leader != null:
 		state = State.FOLLOW
 		_follow(view)
+	elif goal == &"gather" and craft.is_valid():
+		state = State.GATHER
+		_gather(view, now)
 	elif goal == &"camp" and kills > 0 and now - _last_foe_at >= skill.camp_quiet:
 		state = State.TRAVEL
 	elif goal_point != null and _go(view, goal_point) < 3.0:
@@ -447,6 +492,65 @@ func _rests(view: Seen, now: float) -> bool:
 		_next_rest = now + Shrines.REST_SECONDS + 1.0
 		rest.call(site.key())
 	return true
+
+
+## M58: enough wood for a recipe: to the workbench and make it; else fell the nearest tree.
+func _gather(view: Seen, now: float) -> void:
+	var inventory: Inventory = bag.call()
+	for id in GATHER_RECIPES:
+		if Recipe.by_id(id).missing(inventory).is_empty():
+			var post: Array = Layout.station_post(Recipe.STATIONS.find(Recipe.by_id(id).station))
+			if _go(view, post[0]) > Recipe.REACH - 1.0:
+				return
+			_wish = Vector3.ZERO
+			if now >= _craft_at:
+				_craft_at = now + 3.0
+				craft.call(id)
+			return
+	if _tree.is_empty() or now >= _tree_until:
+		_tree = _nearest_tree()
+		_tree_until = now + 5.0
+	if _tree.is_empty():
+		_wander(now)
+		return
+	var chunks := me.get_tree().get_first_node_in_group(TerrainChunks.GROUP) as TerrainChunks
+	if (chunks.felled.get(_tree[0], {}) as Dictionary).has(_tree[1]):
+		_tree = []
+		return
+	var trunk: Vector3 = _tree[2]
+	if _go(view, trunk, false) > 1.9:
+		return
+	_wish = Vector3.ZERO
+	_look = _flat(trunk - me.global_position).normalized()
+	if now >= _chop_at and view.action == SimPlayer.Action.NONE:
+		_chop_at = now + CHOP_EVERY
+		_tap(PlayerControls.Buttons.ATTACK, now)
+
+
+## The nearest standing tree the main hand's tool fells, from the chunks this client has.
+func _nearest_tree() -> Array:
+	var tool := Items.def(me.main_hand)
+	var chunks := me.get_tree().get_first_node_in_group(TerrainChunks.GROUP) as TerrainChunks
+	var realm := Layout.realm_at(me.global_position)
+	if tool == null or chunks == null or realm == null:
+		return []
+	var best := []
+	var best_distance := GATHER_REACH
+	for key: Vector4i in chunks.points:
+		var gone: Dictionary = chunks.felled.get(key, {})
+		var list: Array = chunks.points[key]
+		for index in list.size():
+			var point: Scatter.Point = list[index]
+			if gone.has(index) or ResourceNodes.hit_of(point, tool, 1.0) <= 0.0:
+				continue
+			if point.kind >= Scatter.Kind.ROCK:
+				continue
+			var at := realm.center + point.position
+			var distance := at.distance_to(me.global_position)
+			if distance < best_distance:
+				best = [key, index, at]
+				best_distance = distance
+	return best
 
 
 func _follow(view: Seen) -> void:

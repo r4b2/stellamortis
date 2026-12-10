@@ -24,6 +24,7 @@ signal say_requested(peer_id: int, text: String)
 signal shrine_use_requested(peer_id: int, key: String)
 signal travel_requested(peer_id: int, key: String)
 signal perk_intent_received(peer_id: int, op: int, id: String)
+signal craft_requested(peer_id: int, recipe_id: String)
 # Client side.
 signal rejected(reason: String)
 signal ponged(sent_ms: int)
@@ -374,3 +375,9 @@ func node_regrown(key: Vector4i, index: int) -> void:
 @rpc("authority", "unreliable")
 func node_hit(key: Vector4i, index: int, bounced: bool) -> void:
 	node_hit_received.emit(key, index, bounced)
+
+
+## M58: a client at a station makes a recipe (Recipe id); Crafting.craft decides.
+@rpc("any_peer", "reliable")
+func craft(recipe_id: String) -> void:
+	craft_requested.emit(multiplayer.get_remote_sender_id(), recipe_id.left(64))

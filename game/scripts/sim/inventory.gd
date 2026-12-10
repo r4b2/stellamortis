@@ -221,6 +221,26 @@ func add_stack(stack: Stack) -> int:
 	return _put_in_bag(stack)
 
 
+## Takes `count` of an id out of the bag, last cells first (M58: crafting); false, taking
+## nothing, when the bag holds fewer.
+func take(id: StringName, count: int) -> bool:
+	if count < 0 or count_of(id) < count:
+		return false
+	var left := count
+	for cell in range(BAG_SIZE - 1, -1, -1):
+		var stack := cells[cell]
+		if left == 0:
+			break
+		if stack == null or stack.id != id:
+			continue
+		var taken := mini(left, stack.count)
+		stack.count -= taken
+		left -= taken
+		if stack.count <= 0:
+			cells[cell] = null
+	return true
+
+
 ## How many of an id the bag holds.
 func count_of(id: StringName) -> int:
 	var total := 0

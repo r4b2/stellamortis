@@ -38,6 +38,8 @@ const IDS: Array[StringName] = [
 	&"crafter_rest",
 	&"crafter_packhorse",
 	&"barrow_guard",
+	&"scrapiron",
+	&"bonehide",
 ]
 
 static var _defs := {}

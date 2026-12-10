@@ -142,6 +142,7 @@ var _brain: BotBrain
 ## Pings and pins heard (M54).
 var _marks := Marks.new()
 var _shrines_view := ShrinesView.new()
+var _crafting := CraftingView.new()
 ## Bot: the death (SimPlayer.respawns) it last pinged "help" for.
 var _helped := -1
 ## --emote: seconds the own player has stood still so far.
@@ -276,6 +277,8 @@ func _ready() -> void:
 	_shrines_view.map = _map
 	_shrines_view.net = net
 	add_child(_shrines_view)
+	_crafting.client = self
+	add_child(_crafting)
 	_world.shrines.rested_here.connect(
 		func(key: String) -> void:
 			Settings.shrines[str(_world.world_seed)] = key
@@ -471,7 +474,7 @@ func _on_player_spawned(player: SimPlayer) -> void:
 	me.stats = Stats.of(inventory, perks)
 	me.controls.reader = _bot_controls if bot else _read_controls
 	if bot and bot_skill != "":
-		_brain = _make_brain()
+		_brain = BotBrain.for_client(self)
 	_rig.target = me
 	if look is Vector2:
 		_rig.yaw = deg_to_rad((look as Vector2).x)
@@ -488,29 +491,6 @@ func _on_player_spawned(player: SimPlayer) -> void:
 		_map.span = INF if map_start == "full" else float(map_start)
 		_map.visible = true
 	entered.emit()
-
-
-func _make_brain() -> BotBrain:
-	var skill := load("res://data/bots/%s.tres" % bot_skill) as BotSkill
-	if skill == null:
-		push_error("No bot skill %s in res://data/bots/" % bot_skill)
-		get_tree().quit(2)
-	var brain := BotBrain.new(skill, StringName(bot_goal), bot_seed)
-	brain.me = me
-	brain.drops = _objects.spots
-	brain.heal = _bot_heal
-	brain.rest = func(key: String) -> void: net.use_shrine.rpc_id(1, key)
-	return brain
-
-
-## Eats the first bandage in the bag (the bot's answer to low health).
-func _bot_heal() -> void:
-	for cell in Inventory.BAG_SIZE:
-		var stack := inventory.at(cell)
-		var def := Items.by_id(stack.id) if stack else null
-		if def != null and def.kind == ItemDef.Kind.CONSUMABLE and def.heal > 0.0:
-			send_intent(Net.Op.USE, cell)
-			return
 
 
 ## A player plays an emote (Net.emoted): its view shows it until the player moves or acts.
@@ -632,10 +612,12 @@ func _close_inventory() -> void:
 	_grab()
 
 
-## E: takes the drop or opens the chest in reach, else lights or rests at the shrine in reach
-## (the server decides; a toast, a delta or a notice answers).
+## E: takes the drop or opens the chest in reach, else opens the station (M58) or lights or rests
+## at the shrine in reach (the server decides; a toast, a delta or a notice answers).
 func interact() -> void:
 	if _objects.focus_id < 0:
+		if _crafting.use():
+			return
 		var shrine := ShrineSite.nearest(me.global_position) if me != null else null
 		if shrine != null:
 			net.use_shrine.rpc_id(1, shrine.key())
@@ -668,7 +650,7 @@ func _read_controls(controls: PlayerControls) -> void:
 		(
 			_pause.visible
 			or _panel.visible
-			or _hud.character.visible
+			or _hud.covering()
 			or _hud.emote_wheel.visible
 			or _map.editing
 			or _hud.chat_box.typing
@@ -711,8 +693,10 @@ func _process(delta: float) -> void:
 	_hud.room = room
 	_hud.minimap.map_open = _map.visible
 	_hud.compass.visible = not _map.visible
-	var covered := _pause.visible or _map.visible or _panel.visible or _hud.character.visible
-	var prompt := _objects.prompt if _objects.prompt != "" else _shrines_view.prompt
+	var covered := _pause.visible or _map.visible or _panel.visible or _hud.covering()
+	var prompt := (
+		_objects.prompt if _objects.prompt != "" else _shrines_view.prompt + _crafting.prompt
+	)
 	_hud.prompt = prompt if not covered else ""
 	_hud.prompt_color = _objects.prompt_color
 	_watch_silence()

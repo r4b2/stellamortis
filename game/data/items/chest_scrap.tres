@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"chest_scrap"
+title = "Scrap-Iron Hauberk"
+kind = 3
+slot = 5
+stack = 1
+rarity = 0
+weight = 7.0
+defense = 4
+look = &"cuirass"
+look_params = { "role": "iron", "trim": "leather", "plates": 3 }
+set_id = &"scrapiron"

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_perk"]
+
+[resource]
+script = ExtResource("1_perk")
+id = &"scrapiron"
+title = "Scrap-Iron"
+text = "A smith's patchwork of plates: the parry window is 25% wider and slashes hurt 2 less."
+attributes = Dictionary[StringName, int]({&"parry_window": 25, &"resist_slash": 2})

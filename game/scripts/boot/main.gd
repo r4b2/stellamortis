@@ -45,7 +45,7 @@ extends Node
 ##                                  skill at 12, 24, 36 s (skill_ranged: of set 2, aimed);
 ##                                  STELLAMORTIS_SNAP_LOG=1 prints the own player's rollback jumps
 ##     [--bot-skill=novice|average|good|expert]   play like a person of that skill (data/bots/)
-##       instead of a plan: [--bot-goal=camp|boss|roam|dummy|follow] (default camp)
+##       instead of a plan: [--bot-goal=camp|boss|roam|dummy|follow|gather] (default camp)
 ##       [--bot-seed=N] (its randomness) [--bot-role=ranged] (the crossbow instead of the sword)
 ##     [--duration=SECS]
 ##   --solo                         solo: spawns a local --solo server and joins it
