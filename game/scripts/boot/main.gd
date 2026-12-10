@@ -70,6 +70,8 @@ extends Node
 ##   --debug-resist=TYPE:MULT[,...] the training dummies' resist table in this process only
 ##                                  (pierce:0 immune): its hit numbers show that outcome while a
 ##                                  solo server deals the real damage (screenshots of M46)
+##   --debug-poise                  every kind but the dummies breaks at the first hit and kneels
+##                                  600 s, in this process and the solo server (screenshots of M49)
 ##   --look=YAW,PITCH               start the camera there (degrees, yaw 0 looks along -Z)
 ##   --time=HOUR                    the view's time of day stands at HOUR (0 to 24; screenshots)
 ##   --weather=KIND[,STRENGTH]      the view's weather stands at KIND (Weather.KINDS) and STRENGTH
@@ -104,6 +106,12 @@ func _ready() -> void:
 	ItemIcons.warm(self)
 	if _args.has("debug-resist"):
 		_debug_resist(_args["debug-resist"])
+	if _args.has("debug-poise"):
+		for kind in Combat.ENEMY_KINDS.size():
+			var def := Combat.enemy_def(kind)
+			if def.poise_max > 0:
+				def.poise_max = 1
+				def.broken_time = 600.0
 	if _args.has("bench"):
 		var bench := Bench.new()
 		bench.players = int(_args["bench"])
@@ -331,6 +339,7 @@ func _debug_args() -> PackedStringArray:
 		"seed",
 		"world",
 		"debug-map",
+		"debug-poise",
 		"debug-loot",
 		"debug-bag",
 		"debug-marks",

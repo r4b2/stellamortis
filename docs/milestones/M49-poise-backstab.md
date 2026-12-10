@@ -1,6 +1,6 @@
 # M49 Poise break and backstab
 
-Status: Planned (detailed to file level 2026-12-10, when M48 closed).
+Status: Built (2026-12-10, v0.42.0), play-test pending.
 
 ## Goal
 
@@ -53,6 +53,12 @@ Tests: `tests/senses_test.gd` (new): an enemy does not see a player behind it, s
 Files: `client/enemy_view.gd` (`BROKEN` kneels: UAL has `Fixing_Kneeling` and `Crouch_Idle`; the awareness mark over the head, none when unaware, "?" suspicious, "!" alerted, palette colors), `client/hit_effects.gd` (a critical: longer hit stop, its own burst), `client/player_view.gd` (crouch: `Crouch_Idle`, `Crouch_Fwd`), sounds (a critical thud; footsteps quieter crouched), `client/bot/bot_brain.gd` (a heavy or a daggers light on a broken foe; bots stay standing), `data/bots/*.tres`, `tools/scenarios/*.json`, `docs/PLAYTEST.md`, the milestone close and M50's brief to file level.
 
 Done when: checks green, `python tools/playtest.py --suite` (the coordinator) passes, screenshots of a broken enemy and the marks.
+
+## As built
+
+- Task 1: `EnemyDef.poise_max`/`poise_delay`/`poise_regen`/`broken_time`/`critical`, `AttackDef.poise_damage`/`criticals`/`poise_hit()`, `Enemy.Action.BROKEN`, rolled back `poise_left` (the sixth varuint), `Enemy._break`/`_end_broken`/`_regen_poise` (whole points from `quiet_time` alone), `take_hit(..., poise_hit, critical)` (a guarded hit drains `guard_damage` of its poise; the breaking hit does not flinch or push; a flinch never ends `BROKEN`). The player's hit moved to `PlayerHits.melee` (`sim/player_hits.gd`); bolts drain `Tuning.bolt_poise` of their damage. Player poise: `Loadout.poise(armor, t)` = armor times `Tuning.armor_poise` (0.04 s per point); enemy attacks got `flinch` numbers for it (light ones 0.15 to 0.3, slams 0.8 to 1.0). `criticals` on `heavy`, every `*_heavy`, every `*_counter` and `daggers_1` to `4`.
+- Task 2: `Enemy.Awareness` (`UNAWARE`, `SUSPICIOUS`, `ALERTED`) in bits 2 and 3 of the flags byte; `Mob.sense` (every `Mob.SENSE_EVERY` 6th tick of an action), `Mob.sees`, `Mob.noise`; an alerted neighbour is pulled, not pushed (the listener checks alerted enemies within their `call_radius` on its own sense tick: no enemy changes another); a hit alerts; back at its post with no target an alerted mob calms to suspicious; dummies forget when they heal; the Warden starts alerted (`Enemy._start_unaware`). Crouch: `Buttons.CROUCH` 128 on Z, rolled back `crouched` in `MOTION`, `Sneak` (`sim/sneak.gd`: toggle, any action or a jump stands up, `Tuning.crouch_speed`). Backstab in `PlayerHits.backstab`: not alerted (unaware or suspicious, see `docs/PLAN.md` §8) and within `Tuning.backstab_arc` of its back; `Tuning.backstab` 2, `WeaponType.backstab` 3.5 for the daggers; the poise drain is the whole meter.
+- Task 3: `EnemyView` kneels (`Fixing_Kneeling`) while `BROKEN`, pops "BROKEN" or "BACKSTAB", a critical holds `HitEffects.STOP_CRITICAL`, bursts `HitEffects.Kind.CRITICAL`, pops "CRITICAL"; the awareness mark (`?` gold, `!` ember, none unaware or on the boss); `PlayerView` crouches (`Crouch_Idle`, `Crouch_Fwd`) with quieter steps; bots punish a broken foe at once with a heavy (a light where it criticals); `EventLog.player_hit` `broken`, `tools/playtest.py` `broken_hits` (and `broken_hits_min`, not used by a scenario yet); `--debug-poise` for screenshots.
 
 ## Out of scope
 

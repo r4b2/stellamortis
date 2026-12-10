@@ -128,6 +128,10 @@ var _clips := HUMAN_CLIPS
 var _hold := 0.0
 ## Seconds until the next ember burst of a burning body.
 var _ember_wait := 0.0
+## M49: the awareness mark over its head ("?" suspicious, "!" alerted, none unaware) and the
+## awareness last frame (a break of an enemy that had not noticed anyone is a backstab).
+var _mark: Label3D
+var _seen_awareness := Enemy.Awareness.UNAWARE
 
 
 func _init(of: Enemy) -> void:
@@ -135,6 +139,7 @@ func _init(of: Enemy) -> void:
 	name = "View"
 	_add_arc()
 	_add_bar()
+	_add_mark()
 	if not enemy.bolt_life.is_empty():
 		add_child(BoltsView.new(enemy, BoltsView.ENEMY_COLOR))
 	_rebuild()
@@ -428,6 +433,7 @@ func _process(delta: float) -> void:
 		_pose()
 	_burn(delta)
 	_sounds()
+	_show_mark()
 	if _well:
 		_show_well()
 
@@ -463,13 +469,20 @@ func _process_dummy() -> void:
 	var seconds := (enemy.action_time + NetworkTime.tick_factor) / Combat.TICKRATE
 	_dummy.visible = enemy.action != Enemy.Action.DOWN or seconds < LINGER
 	_sounds()
+	_show_mark()
 
 
 ## A hit seen in the health: hold the pose a moment (view only, never sim time), punch the model
 ## and throw blood, or sparks off the Warden's iron. Called once per drop; a respawn or reset
 ## refills health and never counts.
 func _hit(lost: float) -> void:
-	_hold = HitEffects.stop_time(lost)
+	var critical := _critical()
+	_hold = HitEffects.STOP_CRITICAL if critical else HitEffects.stop_time(lost)
+	if critical:
+		_pop_text("CRITICAL", _meaning(&"gold"), 72, 0.4)
+		Sounds.play(self, &"boom", -2.0, 0.8)
+		if visible:
+			HitEffects.burst(self, enemy.center(), enemy.up, HitEffects.Kind.CRITICAL)
 	_model.freeze()
 	_model.punch(0.03 + 0.05 * clampf(HitEffects.weight(lost), 0.0, 1.0), 0.15)
 	if not visible:
@@ -543,6 +556,11 @@ func _sounds() -> void:
 				Sounds.play(self, &"stomp")
 		a.RISE:
 			Sounds.play(self, &"stomp", 2.0)
+		a.BROKEN:
+			# M49: a break, or a backstab when it had noticed no one.
+			var stab := _seen_awareness != Enemy.Awareness.ALERTED
+			_pop_text("BACKSTAB" if stab else "BROKEN", _meaning(&"gold"))
+			Sounds.play(self, &"clang", -2.0, 0.6)
 	_heard_action = action
 
 
@@ -637,6 +655,9 @@ func _pose() -> void:
 		Enemy.Action.RISE:
 			var rise := Combat.ticks(enemy.def.rise_time)
 			_model.play_timed(_clips["down"], time / rise, enemy.def.rise_time, true)
+		Enemy.Action.BROKEN:
+			_model.glow(Color(0, 0, 0, 0))
+			_model.loop(&"Fixing_Kneeling")
 		_:
 			_idle_or_walk()
 
@@ -785,3 +806,44 @@ func _pop_text(text: String, color: Color, size := 64, rise := 0.0) -> void:
 	tween.tween_property(label, "position:y", label.position.y + 0.9, 0.8)
 	tween.tween_property(label, "modulate:a", 0.0, 0.8).set_delay(0.3)
 	tween.chain().tween_callback(label.queue_free)
+
+
+func _add_mark() -> void:
+	_mark = Label3D.new()
+	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_mark.no_depth_test = true
+	_mark.font_size = 96
+	_mark.pixel_size = 0.006
+	_mark.outline_size = 16
+	_mark.visible = false
+	add_child(_mark)
+
+
+## The awareness mark (M49): none unaware, "?" suspicious, "!" alerted; never on the boss (always
+## alerted) or a body that is down.
+func _show_mark() -> void:
+	var aware := enemy.awareness
+	_mark.visible = aware != Enemy.Awareness.UNAWARE and enemy.alive() and not _boss()
+	if _mark.visible:
+		_mark.text = "!" if aware == Enemy.Awareness.ALERTED else "?"
+		_mark.modulate = _meaning(&"ember" if aware == Enemy.Awareness.ALERTED else &"gold")
+		_mark.position.y = enemy.height + 0.85
+	_seen_awareness = aware
+
+
+## A hit on a broken enemy (last frame's action) by a swing that criticals: the sim dealt it
+## EnemyDef.critical times.
+func _critical() -> bool:
+	return (
+		_heard_action == Enemy.Action.BROKEN
+		and _hitter != null
+		and _hitter.swinging()
+		and Combat.player_attack(_hitter.attack).criticals
+	)
+
+
+## A meaning color of the realm's palette (docs/STYLE.md: gold, ember), opaque.
+static func _meaning(role: StringName) -> Color:
+	var color := Palette.of(Gear.REALM).color(role)
+	color.a = 1.0
+	return color

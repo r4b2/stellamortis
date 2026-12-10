@@ -198,6 +198,7 @@ def analyse(scenario, out, info):
     skill = {peer: party[i].get("skill") or "plan" for peer, i in bot_of.items()}
     stat = lambda: {"hits": 0, "dealt": 0.0, "taken": 0.0, "deaths": 0, "parries": 0, "blocks": 0, "rolls": 0}  # noqa: E731
     move_hits = 0  # M48: hits by skills, guard counters and jump attacks (ids end in MOVE_ENDS)
+    broken_hits = 0  # M49: hits that broke an enemy's poise or landed on a broken one
     per_skill = {}
     taken_by_attack = {}
     kills = {}
@@ -209,6 +210,7 @@ def analyse(scenario, out, info):
                 s["hits"] += 1
                 s["dealt"] += e["damage"]
                 move_hits += 1 if str(e.get("attack", "")).endswith(MOVE_ENDS) else 0
+                broken_hits += 1 if e.get("broken") else 0
             elif e["target"] in skill:
                 s = per_skill.setdefault(skill[e["target"]], stat())
                 s["taken"] += e["damage"]
@@ -279,7 +281,7 @@ def analyse(scenario, out, info):
     }
     player_hits = sum(s["hits"] for s in per_skill.values())
     scalars = {
-        "seconds": info["seconds"], "hits": player_hits, "move_hits": move_hits, "deaths": sum(deaths.values()),
+        "seconds": info["seconds"], "hits": player_hits, "move_hits": move_hits, "broken_hits": broken_hits, "deaths": sum(deaths.values()),
         "kills": sum(kills.values()), "dealt": sum(s["dealt"] for s in per_skill.values()),
         "taken": sum(s["taken"] for s in per_skill.values()), "desyncs": desyncs,
         "script_errors": script_errors(out, n), "snap_max_m": max((c["max_m"] for c in lag_table.values()), default=0.0),
@@ -323,6 +325,8 @@ def check_expectations(expect, runs):
         "hits_min": lambda v: (min(sc("hits")) >= v, f"player hits (worst run) {min(sc('hits')):.0f} >= {v}"),
         "move_hits_min": lambda v: (min(sc("move_hits")) >= v,
                                     f"skill, counter and jump hits (worst run) {min(sc('move_hits')):.0f} >= {v}"),
+        "broken_hits_min": lambda v: (min(sc("broken_hits")) >= v,
+                                      f"hits on broken enemies (worst run) {min(sc('broken_hits')):.0f} >= {v}"),
         "kills_min": lambda v: (min(sc("kills")) >= v, f"kills (worst run) {min(sc('kills')):.0f} >= {v}"),
         "snap_max_m": lambda v: (max(sc("snap_max_m")) <= v, f"largest correction {max(sc('snap_max_m')):.2f} m <= {v}"),
         "win_rate_min": lambda v: (mean(sc("win")) >= v, f"win rate {mean(sc('win')):.2f} >= {v}"),

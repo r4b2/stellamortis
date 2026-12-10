@@ -416,6 +416,17 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 2 (sound and tooltip): a skill plays a swoosh under its swing; tooltips show the skill's name and cooldown ("Skill  Lunge, 6 s").
 - [ ] Task 3 (bots): bot friends (average and up) use their skill early in a fight, good and expert ones counter after a block, experts charge a heavy on a staggered enemy. Does it look like a person playing, or spammy?
 
+## M49 Poise break and backstab
+
+- [ ] Task 1 (break): two or three heavies (sword) on a skeleton swordsman make it kneel for 2.5 s with "BROKEN" over it; lights drain it too. Is breaking too easy with a party, too hard alone? A frontal hit on the shield bearer drains only a little through its guard, the barrow elite needs more, the Warden breaks rarely and kneels 3 s; the dummies never break.
+- [ ] Task 1 (critical): a heavy, a guard counter or a seax light on a kneeling enemy is a critical: "CRITICAL", a longer hit stop, a white burst, a low boom (2 times the damage, 1.5 on the Warden). Does it feel like a payoff? A sword light on a kneeling enemy is a plain hit.
+- [ ] Task 1 (player poise): in helm, chain and barrow legs a berserker's hack and an archer's arrow no longer stagger you (the swordsman's chop still does); with no armor everything staggers as before. Does heavy armor feel sturdy without feeling unhittable?
+- [ ] Task 2 (senses): walk up to a camp from behind: nobody turns; a sprint is heard from about 12 m ("?" over the head, it turns toward you), a walk from 6 m, a crouch from 3 m, standing still not at all; seen in front within 16 m it is "!" and chases, and calls the others within 14 m. Are the marks readable and the ranges fair?
+- [ ] Task 2 (crouch): Z crouches and Z stands; crouched you walk slowly, cannot sprint, and a roll, a jump, an attack or a block stands you up. Is Z a good key (V is the inventory split)?
+- [ ] Task 2 (backstab): crouch up behind an unaware (or "?") skeleton and swing: "BACKSTAB", twice the damage (3.5 times with seaxes) and it kneels, so the next heavy is a critical. With six players someone is always seen: do backstabs still matter through the break?
+- [ ] Task 3 (look): the kneel (`Fixing_Kneeling`) and the crouch (`Crouch_Idle`, `Crouch_Fwd`) clips: do they read? Crouched steps are quieter.
+- [ ] Task 3 (bots): bot friends hit a kneeling enemy at once with a heavy (seax bots with lights). Does it look like a person?
+
 ## M54 Emotes, pings and map pins
 
 - [ ] Task 1 (wheel): hold G, move the mouse onto an emote, release: it plays at once; releasing in the middle plays nothing; while the wheel is open the player does not walk or swing, and the mouse is captured again after.

@@ -543,7 +543,11 @@ func _melee(view: Seen, now: float, foe: Foe) -> void:
 	var reach := Combat.in_arc(
 		me.center(), facing, me.up, light.reach, light.arc_degrees, foe.center, foe.radius
 	)
-	var riposte := skill.uses_riposte and foe.action == Enemy.Action.STAGGER and foe.parried
+	# A parry's riposte, or a broken foe (M49): no rest before the punish.
+	var riposte := (
+		(skill.uses_riposte and foe.action == Enemy.Action.STAGGER and foe.parried)
+		or foe.action == Enemy.Action.BROKEN
+	)
 	var into := _plan_slip(foe) == Slip.INTO
 	if not reach or view.stamina <= skill.stamina_reserve * 0.6:
 		return
@@ -606,7 +610,11 @@ func _wants_charge(foe: Foe) -> bool:
 
 
 func _wants_heavy(view: Seen, foe: Foe) -> bool:
-	var open := foe.action == Enemy.Action.STAGGER or foe.action == Enemy.Action.RECOVER
+	# M49: a broken foe takes criticals: a heavy, or the light where it criticals (the daggers').
+	var broken := foe.action == Enemy.Action.BROKEN
+	if broken and Combat.attack(_type().light).criticals:
+		return false
+	var open := foe.action == Enemy.Action.STAGGER or foe.action == Enemy.Action.RECOVER or broken
 	var cost := Combat.attack(_type().heavy).stamina
 	return skill.uses_heavy and open and view.stamina >= skill.stamina_reserve + cost
 

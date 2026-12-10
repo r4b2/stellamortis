@@ -4,7 +4,7 @@ extends RefCounted
 ## pool, and the numbers views use for hit stop and camera shake. Views call these when they see
 ## a hit in the state, never the sim. Headless processes draw nothing.
 
-enum Kind { BLOOD, SPARKS, WOOD, EMBERS, GLINT }
+enum Kind { BLOOD, SPARKS, WOOD, EMBERS, GLINT, CRITICAL }
 
 ## Damage that counts as a full-strength hit (a heavy swing).
 const HEAVY := 50.0
@@ -13,10 +13,19 @@ const BLADE_WEIGHT := 0.6
 ## Hit stop: how long a view holds its pose, seconds, for a hit of damage 0 and of HEAVY.
 const STOP_MIN := 0.035
 const STOP_MAX := 0.085
+## M49: the hit stop of a critical on a broken enemy.
+const STOP_CRITICAL := 0.16
 ## Camera shake (0..1 of CameraRig's trauma) for a hit of HEAVY.
 const SHAKE_HEAVY := 0.5
 ## Particles in one burst at HIGH graphics, per kind; the preset scales them.
-const COUNT := {Kind.BLOOD: 24, Kind.SPARKS: 18, Kind.WOOD: 10, Kind.EMBERS: 10, Kind.GLINT: 8}
+const COUNT := {
+	Kind.BLOOD: 24,
+	Kind.SPARKS: 18,
+	Kind.WOOD: 10,
+	Kind.EMBERS: 10,
+	Kind.GLINT: 8,
+	Kind.CRITICAL: 30
+}
 const COUNT_SCALE := [0.4, 0.7, 1.0, 1.5]
 ## Per kind: lifetime (s), speed min and max (m/s), gravity (m/s^2), size (m), color.
 const LOOK := {
@@ -27,6 +36,8 @@ const LOOK := {
 	Kind.EMBERS: [1.1, 0.3, 1.2, -1.5, 0.05, Color(1.0, 0.45, 0.1)],
 	# Loot landing: a few warm glints thrown up.
 	Kind.GLINT: [0.6, 1.0, 2.6, 5.0, 0.04, Color(1.0, 0.86, 0.5)],
+	# A critical (M49): a wide, fast spray of bone-white shards.
+	Kind.CRITICAL: [0.45, 4.0, 10.0, 7.0, 0.07, Color(0.95, 0.92, 0.82)],
 }
 const POOL := 8
 

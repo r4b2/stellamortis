@@ -247,6 +247,8 @@ static func player_hit(peer_id: int, enemy: Enemy, attack_id: StringName, damage
 			"damage": snappedf(damage, 0.01),
 			"blocked": false,
 			"parried": false,
+			# M49: the hit broke its poise or landed while it knelt.
+			"broken": enemy.action == Enemy.Action.BROKEN,
 		}
 	)
 	if not enemy.alive():

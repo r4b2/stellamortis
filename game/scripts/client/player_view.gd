@@ -227,21 +227,23 @@ func _footsteps(_delta: float) -> void:
 	if _stride < 1.7:
 		return
 	_stride = 0.0
+	# M49: crouched steps are quieter (as enemies hear them, Mob.noise).
+	var hush := -8.0 if player.crouched else 0.0
 	var realm := Layout.realm_at(feet)
 	if realm == null:
-		Sounds.play(self, &"step_stone", -8.0)
+		Sounds.play(self, &"step_stone", -8.0 + hush)
 		return
 	match AmbientEffects.footing(realm, Layout.current_seed(), feet):
 		AmbientEffects.Ground.WATER:
-			Sounds.play(self, &"splash", -6.0)
+			Sounds.play(self, &"splash", -6.0 + hush)
 			AmbientEffects.puff(self, feet, player.up, AmbientEffects.Puff.SPLASH)
 		AmbientEffects.Ground.STONE:
-			Sounds.play(self, &"step_stone", -9.0)
+			Sounds.play(self, &"step_stone", -9.0 + hush)
 		AmbientEffects.Ground.EARTH:
-			Sounds.play(self, &"step_grass", -8.0, 0.85)
+			Sounds.play(self, &"step_grass", -8.0 + hush, 0.85)
 			AmbientEffects.puff(self, feet, player.up, AmbientEffects.Puff.DUST)
 		_:
-			Sounds.play(self, &"step_grass", -8.0)
+			Sounds.play(self, &"step_grass", -8.0 + hush)
 
 
 func _pose() -> void:
@@ -351,6 +353,13 @@ func _locomotion(t: Tuning) -> void:
 	var scale := SimPlayer.move_scale_of(t, player.burden)
 	var walk := t.walk_speed * scale
 	var sprint := t.sprint_speed * scale
+	if player.crouched:
+		# M49: sneaking.
+		if speed < 0.4:
+			_model.loop(&"Crouch_Idle")
+		else:
+			_model.loop(&"Crouch_Fwd", speed / (t.crouch_speed * scale))
+		return
 	if speed < 0.4:
 		if _emote != 0 and _pose_emote():
 			return
