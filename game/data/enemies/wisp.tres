@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/enemy_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+status_resist = Dictionary[int, float]({0: 0.0, 3: 0.0})
+look = &"wisp"
+behavior = 2
+health = 22.0
+resist = Dictionary[int, float]({6: 2.0, 2: 1.0, 0: 0.8, 4: 1.5})
+speed = 4.6
+turn_rate = 10.0
+radius = 0.35
+height = 1.2
+poise = 1.0
+flinches = false
+notice = 22.0
+leash = 40.0
+rest = 0.0
+attacks = Array[StringName]([&"wisp_burst"])
+bursts = true
+sight = 20.0
+sight_arc = 360.0
+hearing = 10.0
+xp = 12

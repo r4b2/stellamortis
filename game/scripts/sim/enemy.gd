@@ -43,8 +43,17 @@ const STATE := [
 	"bolt_pos",
 	"bolt_vel",
 	"bolt_life",
+	"area_pos",
+	"area_life",
+	"area_attack",
 ]
 const BOLTS := ["bolt_pos", "bolt_vel", "bolt_life"]
+## M60: ground areas left by its attacks (AttackDef.area_time): fixed slots like the bolts.
+const AREAS := ["area_pos", "area_life", "area_attack"]
+## area_attack of an area its shot (shot_attack, not in def.attacks) left.
+const SHOT_AREA := 255
+## Ticks an area can last (area_life travels as a byte).
+const AREA_LIFE_MAX := 255
 const STATUS := ["status_meter", "status_left"]
 ## How close a bolt must pass a body's axis to hit it, on top of the body's radius.
 const BOLT_RADIUS := 0.2
@@ -108,6 +117,11 @@ var bolt_pos := PackedVector3Array()
 var bolt_vel := PackedVector3Array()
 ## Ticks left in flight, 0 for a free slot.
 var bolt_life := PackedInt32Array()
+## M60: where each area lies (on the ground), ticks it still lasts (0: free) and which attack
+## left it (an index into def.attacks, SHOT_AREA for the shot).
+var area_pos := PackedVector3Array()
+var area_life := PackedInt32Array()
+var area_attack := PackedInt32Array()
 
 ## The packed property netfox synchronizes (the synced list in networked()): every field, then
 ## the bolts in flight (_pack_bolts; a slot has room for the biggest kind's bolts, World.
@@ -117,12 +131,14 @@ var net_combat: PackedByteArray:
 	get:
 		if action == Action.HIDDEN:
 			return _hidden_net
-		return _pack_state() + _pack_bolts()
+		return _pack_state() + _pack_bolts() + GroundAreas.pack(self)
 	set(value):
 		if value.size() == 1:
 			action = value[0] as Action
 			return
-		_unpack_bolts(value.slice(_unpack_state(value)))
+		var at := _unpack_state(value)
+		at += _unpack_bolts(value.slice(at))
+		GroundAreas.unpack(self, value.slice(at))
 
 var _shape: CollisionShape3D
 var _probe := KinematicCollision3D.new()
@@ -273,11 +289,11 @@ func _pack_bolts() -> PackedByteArray:
 	return buffer.data_array
 
 
-## Reads what _pack_bolts wrote: bolts not in the bytes are over (their position and velocity
-## are not read until fired again).
-func _unpack_bolts(bytes: PackedByteArray) -> void:
+## Reads what _pack_bolts wrote and returns how many bytes it took: bolts not in the bytes are
+## over (their position and velocity are not read until fired again).
+func _unpack_bolts(bytes: PackedByteArray) -> int:
 	if bytes.is_empty():
-		return
+		return 0
 	bolt_life.fill(0)
 	var buffer := StreamPeerBuffer.new()
 	buffer.data_array = bytes
@@ -286,6 +302,7 @@ func _unpack_bolts(bytes: PackedByteArray) -> void:
 		bolt_pos[slot] = Vector3(buffer.get_float(), buffer.get_float(), buffer.get_float())
 		bolt_vel[slot] = Vector3(buffer.get_float(), buffer.get_float(), buffer.get_float())
 		bolt_life[slot] = buffer.get_u8()
+	return buffer.get_position()
 
 
 ## Server-owned, predicted on clients. Call before adding it to the tree, on every peer. Every
@@ -500,8 +517,8 @@ func reset(start: Action) -> void:
 	poise_left = def.poise_max
 	_start_unaware()
 	Status.clear(status_meter, status_left)
-	for i in bolt_life.size():
-		bolt_life[i] = 0
+	bolt_life.fill(0)
+	area_life.fill(0)
 	_set_action(start)
 	_sync_body()
 
@@ -589,6 +606,10 @@ func _advance_attack() -> bool:
 				_on_strike(swing)
 		Action.STRIKE:
 			if action_time >= Combat.ticks(swing.active):
+				if def.bursts:
+					# M60: health stays, Leveling pays no XP; true, so Mob starts nothing this tick.
+					_set_action(Action.DOWN)
+					return true
 				var follow := def.attacks.find(swing.next) if swing.next != &"" else -1
 				if follow >= 0 and alive():
 					_start_attack(follow)
@@ -641,19 +662,24 @@ func _on_strike(swing: AttackDef) -> void:
 		well_time = Combat.ticks(def.well_time)
 		return
 	if swing.bolts == 0:
+		if swing.area_time > 0.0:
+			GroundAreas.leave(self, global_position + facing * swing.offset, attack, swing)
 		return
 	var target := nearest_player(60.0)
 	if target:
-		_fire(swing, target.center())
+		_fire(swing, target.global_position if swing.lob > 0.0 else target.center())
 
 
-## Fires swing.bolts in a fan toward a point, aimed up to make up for the gravity on the way.
+## Fires swing.bolts in a fan toward a point, aimed up to make up for the gravity on the way. A
+## lob (M60) flies swing.lob seconds on a high arc that comes down on the point.
 func _fire(swing: AttackDef, at: Vector3) -> void:
 	var muzzle := center() + facing * (radius + 0.3)
 	var to := at - muzzle
-	var flight := to.length() / swing.bolt_speed
 	var gravity := Gravity.sample(muzzle)
-	var base := to.normalized() * swing.bolt_speed - gravity * (flight / 2.0)
+	var base := GroundAreas.lob(to, gravity, swing.lob)
+	if swing.lob <= 0.0:
+		var flight := to.length() / swing.bolt_speed
+		base = to.normalized() * swing.bolt_speed - gravity * (flight / 2.0)
 	for n in swing.bolts:
 		var slot := _free_bolt()
 		if slot < 0:
@@ -675,8 +701,9 @@ func _free_bolt() -> int:
 
 
 ## Moves its bolts one tick under the local gravity; walls end them (players end them in
-## their own tick, SimPlayer._defend).
+## their own tick, SimPlayer._defend). A shot with an area leaves it where it lands. Areas age.
 func _fly_bolts(delta: float) -> void:
+	GroundAreas.age(self)
 	for i in bolt_slots():
 		if bolt_life[i] <= 0:
 			continue
@@ -690,6 +717,8 @@ func _fly_bolts(delta: float) -> void:
 		if not wall.is_empty():
 			bolt_pos[i] = wall.position
 			bolt_life[i] = 0
+			if shot_def().area_time > 0.0:
+				GroundAreas.leave(self, wall.position, SHOT_AREA, shot_def())
 
 
 ## Turns up toward the local gravity's opposite and carries facing along.

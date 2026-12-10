@@ -152,8 +152,10 @@ func flags() -> Array[StringName]:
 ## a player enters the ring of its boss site (Encounter); the spawner has the rest.
 func _add_pool() -> void:
 	var bolts := 0
+	var areas := 0
 	for kind in Combat.ENEMY_KINDS.size():
 		bolts = maxi(bolts, Combat.enemy_def(kind).bolt_slots)
+		areas = maxi(areas, Combat.enemy_def(kind).area_slots)
 	var free := Combat.enemy_kind(&"free")
 	for i in POOL:
 		var slot := Enemy.new()
@@ -161,6 +163,7 @@ func _add_pool() -> void:
 		slot.index = Layout.DUMMIES.size() + i
 		slot.kind = free
 		slot.make_bolts(bolts)
+		GroundAreas.make(slot, areas)
 		slot.networked()
 		if visual:
 			slot.add_child(EnemyView.new(slot))

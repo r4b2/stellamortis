@@ -96,7 +96,8 @@ func drop(peer_id: int) -> int:
 ## to every living player who damaged it; a boss pays everyone in its realm.
 func on_kill(enemy: Enemy, boss: bool) -> void:
 	var amount := enemy.def.xp
-	if amount <= 0:
+	# M60: a wisp that burst on its own (health left) was not killed.
+	if amount <= 0 or (enemy.def.bursts and enemy.health > 0.0):
 		return
 	var realm := Layout.realm_at(enemy.global_position)
 	var radius := Levels.data().share_radius

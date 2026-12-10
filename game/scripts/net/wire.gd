@@ -122,6 +122,9 @@ static func _fill() -> void:
 		"bolt_hits": PackedMasks.new(),
 		"bolt_pierce": PackedCounters.new(),
 		"bolt_item": PackedCounters.new(),
+		"area_pos": PackedVectors.new(),
+		"area_life": PackedCounters.new(),
+		"area_attack": PackedCounters.new(),
 		"status_meter": Statuses.new(),
 		"status_left": Statuses.new(),
 		# Packed groups (pack/unpack).

@@ -1,8 +1,8 @@
 class_name DummyModel
 extends Node3D
-## A training dummy as a static generated mesh: what EnemyView poses in place of a CharacterModel
-## for a dummy. Hit feedback is a tint (`flash`, `glow`) and a sway around the foot; a fall tips
-## it over away from its front.
+## A training dummy (M60: or the wisp's core, FenLooks) as a static generated mesh: what
+## EnemyView poses in place of a CharacterModel for a dummy. Hit feedback is a tint (`flash`,
+## `glow`) and a sway around the foot; a fall tips it over away from its front.
 
 const SWAY_TIME := 0.35
 const FALL_ANGLE := PI / 2.0 - 0.1
@@ -14,8 +14,8 @@ var _flash_left := 0.0
 var _mesh: MeshInstance3D
 
 
-func _init(variant_seed: int) -> void:
-	_mesh = Gear.make(&"training_dummy", {}, variant_seed) as MeshInstance3D
+func _init(variant_seed: int, look := &"training_dummy") -> void:
+	_mesh = Gear.make(look, {}, variant_seed) as MeshInstance3D
 	_flash = StandardMaterial3D.new()
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

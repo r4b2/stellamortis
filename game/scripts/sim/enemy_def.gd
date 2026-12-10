@@ -70,6 +70,10 @@ enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN }
 @export var shot_attack: StringName = &""
 ## Bolt slots it needs (World gives a slot node that many).
 @export var bolt_slots := 0
+## M60: ground area slots it needs (AttackDef.area_time; World gives every slot the most).
+@export var area_slots := 0
+## M60: it bursts as its attack ends (the wisp): DOWN, and no XP.
+@export var bursts := false
 ## The loot table (res://data/loot/<id>.tres) it drops when it dies, empty for nothing.
 @export var loot: StringName = &""
 ## XP a kill pays to every nearby player and damager (M57; Levels). 0: none (dummies).

@@ -144,6 +144,8 @@ func _init(of: Enemy) -> void:
 	add_child(_status)
 	if not enemy.bolt_life.is_empty():
 		add_child(BoltsView.new(enemy, BoltsView.ENEMY_COLOR))
+	if not enemy.area_life.is_empty():
+		add_child(AreasView.new(enemy))
 	_rebuild()
 
 
@@ -178,11 +180,15 @@ func _rebuild() -> void:
 	_hold = 0.0
 	if enemy.def.look == &"free":
 		return
-	if enemy.def.look == &"dummy":
-		_dummy = DummyModel.new(enemy.index)
+	if enemy.def.look == &"dummy" or enemy.def.look == &"wisp":
+		var wisp := enemy.def.look == &"wisp"
+		_dummy = FenLooks.wisp(enemy.index) if wisp else DummyModel.new(enemy.index)
 		add_child(_dummy)
 	else:
-		_model = _make_model()
+		var fen := FenLooks.model(enemy)
+		_model = _make_model() if fen.is_empty() else fen[0]
+		if not fen.is_empty():
+			_clips = fen[1]
 		add_child(_model)
 	_bar.position.y = enemy.height + 0.5
 	_status.height = enemy.height
@@ -472,7 +478,8 @@ func _process_dummy() -> void:
 	_bar.visible = enemy.health < enemy.max_health and enemy.alive()
 	_pose()
 	var seconds := (enemy.action_time + NetworkTime.tick_factor) / Combat.TICKRATE
-	_dummy.visible = enemy.action != Enemy.Action.DOWN or seconds < LINGER
+	var lies := seconds < LINGER and not enemy.def.bursts
+	_dummy.visible = enemy.action != Enemy.Action.DOWN or lies
 	_sounds()
 	_show_mark()
 
@@ -570,6 +577,10 @@ func _sounds() -> void:
 					Sounds.play(self, &"swing")
 			else:
 				Sounds.play(self, &"ember")
+		a.DOWN when enemy.def.bursts:
+			Sounds.play(self, &"boom", 0.0, 1.3)
+			var core := enemy.global_position + enemy.up * FenLooks.WISP_HOVER
+			HitEffects.burst(self, core, enemy.up, HitEffects.Kind.FROST)
 		a.DOWN:
 			Sounds.play(self, &"fall")
 			if giant:

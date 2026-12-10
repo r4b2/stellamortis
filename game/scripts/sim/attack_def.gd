@@ -35,6 +35,19 @@ extends Resource
 ## Bolts: fan width in degrees and speed in m/s.
 @export var spread_degrees := 0.0
 @export var bolt_speed := 16.0
+## M60. Shots: seconds a lobbed shot flies on a high arc that comes down on the target's feet (0:
+## a flat bolt at bolt_speed).
+@export var lob := 0.0
+## M60: an area it leaves on the ground for area_time seconds (0: none), a shot where it lands, a
+## melee attack at its hit area's center as the strike begins. Players inside (feet within
+## area_radius) walk at area_slow and take area_dps (of its types) per second. A wave (area_wave
+## m/s) is a ring spreading from there instead, area_radius wide, that hits only walkers on the
+## ground (jump it). Enemies need EnemyDef.area_slots.
+@export var area_time := 0.0
+@export var area_radius := 0.0
+@export var area_slow := 1.0
+@export var area_dps := 0.0
+@export var area_wave := 0.0
 ## Speed (m/s, along the ground) the target is pushed away from the attacker, and for how long
 ## (seconds) a hit enemy flinches. A swing in progress is only interrupted by a flinch at least as
 ## long as its poise (Enemy.poise). Players hit by enemies take the knockback (a quarter if

@@ -54,6 +54,25 @@ const RECIPES := [
 ]
 ## Lone roamers: kind by weight.
 const ROAMERS := {&"swordsman": 55, &"archer": 20, &"berserker": 25}
+## M60: camps and roamers per realm id (RECIPES and ROAMERS are the Barrowlands'). Myrkfen mixes
+## the drowned, the bog wights and the wisps; every recipe names its kinds.
+const FEN_RECIPES := [
+	{
+		"weight": 35,
+		"kinds": [&"drowned", &"drowned", &"bog_wight", &"drowned", &"wisp", &"bog_wight"]
+	},
+	{"weight": 30, "kinds": [&"drowned", &"bog_wight", &"bog_wight", &"wisp", &"drowned", &"wisp"]},
+	{"weight": 20, "kinds": [&"wisp", &"wisp", &"drowned", &"wisp", &"bog_wight", &"wisp"]},
+	{
+		"weight": 15,
+		"kinds": [&"drowned", &"drowned", &"drowned", &"drowned", &"bog_wight", &"wisp"]
+	},
+]
+const FEN_ROAMERS := {&"drowned": 45, &"wisp": 35, &"bog_wight": 20}
+const CAMPS := {
+	"barrowlands": [RECIPES, ROAMERS],
+	"myrkfen": [FEN_RECIPES, FEN_ROAMERS],
+}
 ## The old plain mix.
 const ARCHER_SHARE := 0.25
 ## Candidates tried per camp or roamer wanted before giving up.
@@ -285,7 +304,9 @@ static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 			var first := found.size()
 			for position in members:
 				found.append(_point(realm, field, rng, position, camp))
-			_dress(found.slice(first), lone, hash(Vector3i(world_seed, realm.seed_salt, camp)))
+			_dress(
+				found.slice(first), lone, hash(Vector3i(world_seed, realm.seed_salt, camp)), realm
+			)
 			# A camp by a shrine (M52) is drawn and counted, then dropped: the stream, the camps
 			# after it and every camp id stay what they were before shrines.
 			if ShrineSite.near_any(shrines, direction, ShrineSite.CAMP_CLEAR + CAMP_RADIUS):
@@ -424,16 +445,19 @@ static func _point(
 
 ## Gives a camp's members their kinds: by recipe (or the roamer's pick), from a generator of its
 ## own so the layout above stays the same whatever the recipes are. A recipe camp faces one way.
-static func _dress(camp: Array[SpawnPoint], lone: bool, salt: int) -> void:
+static func _dress(camp: Array[SpawnPoint], lone: bool, salt: int, realm: RealmDef) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = salt
+	var table: Array = CAMPS.get(realm.id, CAMPS["barrowlands"])
+	var recipes: Array = table[0]
+	var roamers: Dictionary = table[1]
 	if lone:
-		camp[0].kind = Combat.enemy_kind(_weighted(rng, ROAMERS.keys(), ROAMERS.values()))
+		camp[0].kind = Combat.enemy_kind(_weighted(rng, roamers.keys(), roamers.values()))
 		return
 	var weights := []
-	for recipe: Dictionary in RECIPES:
+	for recipe: Dictionary in recipes:
 		weights.append(recipe.weight)
-	var kinds: Array = RECIPES[_weighted(rng, range(RECIPES.size()), weights)].kinds
+	var kinds: Array = recipes[_weighted(rng, range(recipes.size()), weights)].kinds
 	if kinds.is_empty():
 		return
 	var yaw := rng.randf() * TAU

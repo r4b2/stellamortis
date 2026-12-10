@@ -30,6 +30,10 @@ const KIND_COLORS := {
 	&"shield_bearer": Color(0.45, 0.6, 0.9),
 	&"berserker": Color(1.0, 0.5, 0.15),
 	&"barrow_elite": Color(0.6, 0.15, 0.35),
+	&"drowned": Color(0.35, 0.65, 0.55),
+	&"bog_wight": Color(0.55, 0.75, 0.25),
+	&"wisp": Color(0.75, 0.95, 1.0),
+	&"jotun": Color(0.75, 0.25, 0.85),
 }
 const GATE := Color(0.45, 0.8, 0.95)
 const SITE := Color(0.75, 0.25, 0.85)

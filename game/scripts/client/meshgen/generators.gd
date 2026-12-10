@@ -135,6 +135,7 @@ static func _builtins() -> void:
 	register("weapon_stand", "prop_small", WeaponStandKind.build)
 	register("banner", "prop_small", BannerKind.build)
 	register("training_dummy", "prop_small", TrainingDummyKind.build)
+	register("wisp_core", "prop_small", WispCoreKind.build)
 	for id in ["grave_slab", "grave_marker"]:
 		register(id, "prop_small", GraveKind.build.bind(id))
 	register("sword", "weapon_tool", SwordKind.build)

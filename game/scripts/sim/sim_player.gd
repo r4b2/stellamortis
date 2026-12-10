@@ -820,7 +820,7 @@ func _defend(t: Tuning) -> void:
 		_take(enemy, def, t)
 		return
 	if not dodging():
-		PlayerBolts.catch(self, t)
+		Mire.catch(self, t)
 
 
 func _take(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
