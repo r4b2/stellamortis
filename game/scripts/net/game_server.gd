@@ -211,6 +211,8 @@ func start(port: int) -> void:
 		_debug_marks()
 	if debug_status >= 0:
 		NetworkRollback.after_process_tick.connect(_debug_status)
+	if Downed.debug_alone:
+		NetworkRollback.after_process_tick.connect(_debug_downed)
 	if world_name != "":
 		var timer := Timer.new()
 		timer.wait_time = AUTOSAVE
@@ -705,6 +707,14 @@ func _awake_slots() -> int:
 	for i in World.POOL:
 		awake += int(_world.pool_slot(i).action != Enemy.Action.HIDDEN)
 	return awake
+
+
+## --debug-downed (M56): fells every standing player (screenshots of the downed look).
+func _debug_downed(_tick: int) -> void:
+	for node in get_tree().get_nodes_in_group(SimPlayer.GROUP):
+		var player := node as SimPlayer
+		if player.action == SimPlayer.Action.NONE and player.invulnerable == 0:
+			Downed.fall(player)
 
 
 ## --debug-status: after every rollback step (before netfox records it), like Inventories.

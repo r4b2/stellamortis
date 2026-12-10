@@ -1,6 +1,6 @@
 # M53 Throwables, bolt types and trinkets
 
-Status: Planned, detailed to file level (2026-12-10, after M50; re-checked against M49 and M52 on 2026-12-10).
+Status: Planned, detailed to file level (2026-12-10, after M50; re-checked against M49, M52 and M56 on 2026-12-10).
 
 ## Goal
 
@@ -24,6 +24,8 @@ Where things are after M50 (read before task 1; re-check against M49 and M52 whe
 Decision for the pitfall (lingering fire): no lingering area in rollback. A fire pot's burst applies a large burn buildup to every body in its radius (burn is the lingering hurt, already rolled back per body), and the flames on the ground are a view for `burn_time` seconds. A server-side area is not built.
 
 After M52 (2026-12-10, v0.44.0; read these where they differ from the paragraph above): input bits are taken up to `DRINK` 256, so `Buttons.THROW` is 512 (the input stays a u16); `ItemDef.Kind` ends with `FLASK` (append `THROWABLE` after it) and `Slot` with `FLASK`; `Inventory.Cell.FLASK` is 42 and `CELLS` 43 (the gear loops `range(Cell.MAIN, Cell.BOLTS + 1)` in `Loadout` and `Stats` leave the flask out on purpose: no weight, no attributes); `SimPlayer.GEAR` has six ints (`flask_max` last). The heal queue in `Inventories` holds `[tick, amount, rest]` (`heal(peer, amount, rest)`, `rest(peer)`): a cure entry fits as a fourth field or its own `_cures`, applied in `_apply_heals`. The "short use action" exists: `Action.DRINK` with its rules in `Flask` (`sim/flask.gd`: `start`, `keep`, `in_windup`); a cure that should take time can reuse that action with the item index it drinks (a new rolled back u8), but instant cures like the bandage are simpler and enough for this milestone. `FLASK_SPEED`: `Flask.keep`/`in_windup` read `Tuning.drink_windup`; scale it by a new `Stats.flask_speed` (server-set like `stats`, the owner from its copy). `SECOND_WIND` "once per rest": a finished rest is `Inventories.rest` (server, at a tick): the once-per-rest flag must be rolled back (a bool in `COMBAT`, cleared by the rest entry and by `_respawn`) or the second wind cannot be predicted. `sim_player.gd` is at 991 lines and `game_client.gd` at 969: keep new rules in helpers. Protocol 49.
+
+After M56 (2026-12-10, v0.45.0; read these where they differ from the paragraphs above): `Buttons.USE` took 512, so `Buttons.THROW` is 1024 (the input stays a u16). `SimPlayer.Action` ends with `DOWNED` (append `THROW` after it). A downed player is busy in `_keep_acting` (`Downed.keep`), so a throw, like a drink, starts only from `_advance_action`'s free branch and never while down; `Downed.fallen(p)` (DEAD or DOWNED) is the test for "out of the fight": use it where a cure or a trinket must not work on the fallen (`Inventories._use` and `_apply_heals` already skip them). A thrown pot's area that reaches a downed player passes it (only the Warden's hits finish one, `Downed.struck`). `SECOND_WIND` "once per rest": `revives` is reset by the same rest entry in `Inventories._apply_heals` and by `_respawn`, the same two places the second-wind flag clears. `sim_player.gd` is at 972 lines (`_step_up` moved to `StepUp`), `game_client.gd` at 971. Protocol 50.
 
 ### 1. Throwing and bursts (Opus)
 

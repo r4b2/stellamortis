@@ -125,6 +125,27 @@ func test_compass_takes_extra_entries_from_marks() -> void:
 	Settings.pins.erase("test")
 
 
+## M56: a downed ally is a DOWN ping with its clock while it is down; the own player is not.
+func test_a_downed_ally_is_a_down_ping() -> void:
+	var marks := Marks.new()
+	var ally := auto_free(SimPlayer.new()) as SimPlayer
+	ally.peer_id = 7
+	ally.player_name = "Bo"
+	add_child(ally)
+	ally.action = SimPlayer.Action.DOWNED
+	ally.action_length = Combat.ticks(20.0)
+	assert_bool(marks.update(0.1, get_tree(), 1)).is_true()
+	assert_int(marks.pings.size()).is_equal(1)
+	assert_str(Marks.ping_text(marks.pings[0])).is_equal("Bo down 20 s")
+	assert_bool(marks.update(0.1, get_tree(), 1)).is_false()
+	assert_bool(marks.update(0.1, get_tree(), 7)).is_false()
+	assert_array(marks.pings).is_empty()
+	ally.action = SimPlayer.Action.NONE
+	marks.update(0.1, get_tree(), 1)
+	assert_array(marks.pings).is_empty()
+	remove_child(ally)
+
+
 func test_edge_point_keeps_markers_on_screen() -> void:
 	var rect := Rect2(0, 0, 1000, 600)
 	var m := WorldMarkers.MARGIN

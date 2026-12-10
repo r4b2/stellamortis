@@ -1,6 +1,6 @@
 # M56 Downed and revive
 
-Status: Planned (detailed to file level 2026-12-10, after M55; re-checked against M52 and decided against the code on 2026-12-10).
+Status: Built (2026-12-10, v0.45.0), play-test pending.
 
 ## Goal
 

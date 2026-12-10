@@ -9,13 +9,14 @@ extends RefCounted
 ## All randomness comes from the bot's seed; the same observations give the same inputs.
 ##
 ## What it does, in this order: dead: nothing; a telegraph it chose to answer: EVADE (a roll, a
-## parry or a block, timed from the enemy's windup); an enemy it wants within reach of its eyes:
+## parry or a block, timed from the enemy's windup); a downed ally with no foe within lift_safe:
+## LIFT (M56: walks there and holds USE); an enemy it wants within reach of its eyes:
 ## ENGAGE (melee combos, or draws of the crossbow in the ranged role), or RECOVER when stamina or
 ## health ran low (backs away, drinks the flask, else eats a bandage); else the BODY run to where
 ## it died, REST at a lit shrine near when hurt (M52), LOOT, FOLLOW the party, or TRAVEL to the
 ## goal (a camp cleared is left alone).
 
-enum State { TRAVEL, ENGAGE, EVADE, RECOVER, LOOT, BODY, FOLLOW, REST }
+enum State { TRAVEL, ENGAGE, EVADE, RECOVER, LOOT, BODY, FOLLOW, REST, LIFT }
 enum Evade { NONE, ROLL, PARRY, BLOCK }
 enum Slip { NONE, PANIC, INTO, WRONG_WAY }
 
@@ -132,6 +133,8 @@ class Seen:
 	var foes: Array[Foe] = []
 	var drops: Array[Vector3] = []
 	var leader: Variant = null
+	## M56: the nearest downed ally, null for none.
+	var downed: Variant = null
 
 
 ## An enemy as seen: where, what it is doing and the attack it runs (the telegraph).
@@ -185,7 +188,11 @@ func _observe(now: float) -> void:
 	var lowest := 0
 	for node in tree.get_nodes_in_group(SimPlayer.GROUP):
 		var other := node as SimPlayer
-		if other != me and other.action != SimPlayer.Action.DEAD:
+		if other != me and other.action == SimPlayer.Action.DOWNED:
+			var far := INF if seen.downed == null else me.global_position.distance_to(seen.downed)
+			if me.global_position.distance_to(other.global_position) < far:
+				seen.downed = other.global_position
+		if other != me and not Downed.fallen(other):
 			if seen.leader == null or other.peer_id < lowest:
 				lowest = other.peer_id
 				seen.leader = other.global_position
@@ -368,7 +375,7 @@ func _attack_blocked(now: float, commit: float) -> bool:
 
 func _think(view: Seen, now: float, dt: float) -> void:
 	_track(view, now)
-	if _dead:
+	if _dead or view.action == SimPlayer.Action.DOWNED:
 		return
 	_update_bias(now, dt)
 	var foe := _pick(view)
@@ -377,6 +384,9 @@ func _think(view: Seen, now: float, dt: float) -> void:
 		_last_foe_at = now
 	if _evade(view, now):
 		state = State.EVADE
+	elif view.downed != null and not _foe_within(view, skill.lift_safe):
+		state = State.LIFT
+		_lift(view)
 	elif foe != null and _counters():
 		# M48: a heavy in the guard window after its own block took a hit.
 		state = State.ENGAGE
@@ -507,6 +517,21 @@ func _wants(foe: Foe) -> bool:
 		&"boss":
 			return foe.kind == &"warden"
 	return foe.kind != &"dummy"
+
+
+## M56: walks to the downed ally and holds USE beside it, still (a step breaks the hold).
+func _lift(view: Seen) -> void:
+	if _go(view, view.downed) > Tuning.data().revive_range - 0.7:
+		return
+	_wish = Vector3.ZERO
+	_held |= PlayerControls.Buttons.USE
+
+
+func _foe_within(view: Seen, meters: float) -> bool:
+	for foe in view.foes:
+		if foe.action != Enemy.Action.DOWN and foe.kind != &"dummy" and _dist(foe) <= meters:
+			return true
+	return false
 
 
 func _any_foe(view: Seen) -> bool:

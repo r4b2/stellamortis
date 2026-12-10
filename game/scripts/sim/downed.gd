@@ -15,6 +15,9 @@ extends RefCounted
 ##   player; its own revive_progress counts the ticks and resets on letting go, moving, acting or
 ##   a hit. At Tuning.revive_time the downed player stands (lift); the flask is left as it was.
 
+## Debug (--debug-downed): a player always has an ally, so one alone goes down and stays.
+static var debug_alone := false
+
 
 ## DEAD or DOWNED: out of the fight (no target, no statuses, no heals).
 static func fallen(p: SimPlayer) -> bool:
@@ -23,6 +26,8 @@ static func fallen(p: SimPlayer) -> bool:
 
 ## A standing player other than p within range of it.
 static func has_ally(p: SimPlayer, t: Tuning) -> bool:
+	if debug_alone:
+		return true
 	for node in p.get_tree().get_nodes_in_group(SimPlayer.GROUP):
 		var other := node as SimPlayer
 		if (

@@ -52,13 +52,16 @@ preset, F11 fullscreen.
 - No lock-on (Valheim style): attacks and the shield turn you to where the camera looks, rolls go
   where you move (no direction: where the camera looks).
 - Party: hold G for the emote wheel (release over an emote; moving ends it), the middle mouse
-  button pings what you look at (ground, enemy, loot; "help" when dead) for everyone. Hold M for
+  button pings what you look at (ground, enemy, loot; "help" when down or dead) for everyone. Hold M for
   the map: a click places a pin (shared with the world or your own), a right click removes one.
 - Healing and shrines: R drinks the flask (3 charges; a hit during the raise wastes nothing but
   stops it). Old shrines stand across the realm, one beside the arrival: E at a shrine lights it and
   rests for 3 s (moving or a hit breaks it), which heals, fills the flask, clears statuses and makes
   it the place you wake after a death. At a lit shrine, hold M and click another lit shrine to
   travel there. The map shows the shrines and where you fell last.
+- Downed and revive: in a party a fallen player goes down for 30 s instead of dying (crawl only);
+  a friend holding E beside them for 4 s lifts them with a third of their health. Bleeding out,
+  the Warden's blow, or the last friend falling means death.
 - Chat: Enter opens the chat box (type, Enter sends, Esc closes; the button beside the line picks
   an emoji, `:fire:` works too). Settings can turn it off.
 

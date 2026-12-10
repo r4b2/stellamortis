@@ -5,14 +5,17 @@ extends RefCounted
 ## seed). The compass, minimap, map and WorldMarkers draw from here. Client only.
 
 const PING_SECONDS := 8.0
-## By Party.Mark: what a ping says and its color (one color per meaning).
-const KIND_TITLES := ["look", "enemy", "loot", "help"]
+## By Party.Mark: what a ping says and its color (one color per meaning). DOWN is the client's
+## own (M56): a downed ally, a ping that lasts as long as its bleed-out clock (update).
+const KIND_TITLES := ["look", "enemy", "loot", "help", "down"]
 const KIND_COLORS := [
 	Color(0.86, 0.8, 0.68),
 	Color(0.95, 0.3, 0.22),
 	Color(0.95, 0.78, 0.3),
 	Color(1, 1, 1),
+	Color(0.78, 0.12, 0.16),
 ]
+const DOWN := 4
 ## By Party.PinIcon.
 const ICON_TITLES := ["mark", "camp", "loot", "danger", "home"]
 const SHARED := Color(0.95, 0.85, 0.6)
@@ -28,6 +31,8 @@ var world_seed := ""
 
 static func ping_text(ping: Dictionary) -> String:
 	var who: String = ping["name"]
+	if int(ping["kind"]) == DOWN:
+		return "%s down %d s" % [who, ceili(float(ping["left"]))]
 	var kind: String = KIND_TITLES[int(ping["kind"])]
 	return kind if who == "" else "%s: %s" % [who, kind]
 
@@ -94,7 +99,7 @@ func add_ping(peer_id: int, who: String, kind: int, at: Vector3, enemy: int) -> 
 		{
 			"peer": peer_id,
 			"name": who,
-			"kind": clampi(kind, 0, KIND_TITLES.size() - 1),
+			"kind": clampi(kind, 0, DOWN - 1),
 			"at": at,
 			"enemy": enemy,
 			"left": PING_SECONDS
@@ -102,8 +107,10 @@ func add_ping(peer_id: int, who: String, kind: int, at: Vector3, enemy: int) -> 
 	)
 
 
-## Ages the pings; an enemy ping follows its enemy while it is shown.
-func update(delta: float, tree: SceneTree) -> void:
+## Ages the pings; an enemy ping follows its enemy while it is shown. Downed players but
+## `me_peer` are DOWN pings with their clock (peer -id); true when one went down since the last
+## call.
+func update(delta: float, tree: SceneTree, me_peer := 0) -> bool:
 	for ping in pings:
 		ping["left"] = float(ping["left"]) - delta
 		if int(ping["enemy"]) < 0 or tree == null:
@@ -115,6 +122,38 @@ func update(delta: float, tree: SceneTree) -> void:
 					ping["at"] = enemy.global_position
 				break
 	pings = pings.filter(func(ping: Dictionary) -> bool: return float(ping["left"]) > 0.0)
+	return _downed(tree, me_peer)
+
+
+func _downed(tree: SceneTree, me_peer: int) -> bool:
+	var before := {}
+	for ping in pings:
+		if int(ping["kind"]) == DOWN:
+			before[ping["peer"]] = true
+	pings = pings.filter(func(ping: Dictionary) -> bool: return int(ping["kind"]) != DOWN)
+	if tree == null:
+		return false
+	var fresh := false
+	for node in tree.get_nodes_in_group(SimPlayer.GROUP):
+		var player := node as SimPlayer
+		if player.action != SimPlayer.Action.DOWNED or player.peer_id == me_peer:
+			continue
+		var left := (player.action_length - player.action_time) / float(Combat.TICKRATE)
+		(
+			pings
+			. append(
+				{
+					"peer": -player.peer_id,
+					"name": player.player_name,
+					"kind": DOWN,
+					"at": player.global_position,
+					"enemy": -1,
+					"left": maxf(left, 0.0),
+				}
+			)
+		)
+		fresh = fresh or not before.has(-player.peer_id)
+	return fresh
 
 
 ## Every pin of a realm as [pin, shared, key] (key: the shared id or the personal index).

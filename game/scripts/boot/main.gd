@@ -23,6 +23,8 @@ extends Node
 ##                                  the other meters half full (solo passes it on)
 ##     [--debug-shrine[=lit]]       debug: spawn 6 m before shrine 1 of the first realm, facing
 ##                                  it; =lit lights it (solo passes it on)
+##     [--debug-downed]             debug: every standing player goes down at once and never
+##                                  wipes alone (Downed.debug_alone; solo passes it on)
 ##     [--encounter=boss]           debug: spawn inside the boss site's ring, the Warden rises
 ##                                  (a solo client passes it on)
 ##     [--seed=N] [--world=NAME]    the world's seed (random without) and name (solo and host
@@ -109,6 +111,7 @@ var _presence: Presence
 
 func _ready() -> void:
 	_args = parse_args(OS.get_cmdline_user_args())
+	Downed.debug_alone = _args.has("debug-downed")
 	ItemIcons.warm(self)
 	if _args.has("debug-resist"):
 		_debug_resist(_args["debug-resist"])
@@ -359,6 +362,7 @@ func _debug_args() -> PackedStringArray:
 		"debug-wield",
 		"debug-status",
 		"debug-shrine",
+		"debug-downed",
 	]:
 		if _args.has(key):
 			passed.append("--%s=%s" % [key, _args[key]])

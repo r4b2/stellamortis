@@ -13,6 +13,8 @@ const WALK_CLIP_SPEED := 1.8
 ## Where in UAL1's Roll clip the feet plant (its root motion twin Roll_RM stops moving there);
 ## the rest of the clip stands up in place. tests/character_model_test.gd checks the number.
 const ROLL_CLIP_TRAVEL := 0.6
+## M56: where in Death01 a downed body stops falling (slumped, propped on an arm).
+const DOWNED_HOLD := 0.35
 
 var player: SimPlayer
 var _model: CharacterModel
@@ -218,7 +220,7 @@ func _sounds(delta: float) -> void:
 				Sounds.play(self, &"draw_bow")
 			a.SHOOT:
 				Sounds.play(self, &"twang")
-			a.DEAD:
+			a.DEAD, a.DOWNED:
 				Sounds.play(self, &"fall")
 	if _heard_weapon >= 0 and player.weapon != _heard_weapon:
 		var blade := not player.weapon_type().ranged
@@ -330,6 +332,14 @@ func _pose() -> void:
 			_model.play_timed(&"Hit_Chest", time / length, length / 30.0)
 		SimPlayer.Action.DEAD:
 			_model.play_timed(&"Death01", time / 36.0, 1.2)
+		SimPlayer.Action.DOWNED:
+			# M56: the death fall held on the knees, a low hunched crawl when moving (UAL has
+			# no crawl clip).
+			var crawl := t.walk_speed * t.downed_move
+			if _ground_speed() < 0.2:
+				_model.play_timed(&"Death01", minf(time / 36.0, DOWNED_HOLD), 1.2)
+			else:
+				_model.loop(&"Crouch_Fwd", _ground_speed() / crawl * 0.5)
 		_:
 			_locomotion(t)
 
@@ -384,6 +394,10 @@ func _locomotion(t: Tuning) -> void:
 			_model.loop(&"Crouch_Fwd", speed / (t.crouch_speed * scale))
 		return
 	if speed < 0.4:
+		if player.revive_progress > 0:
+			# M56: kneeling over a downed ally while lifting it.
+			_model.loop(&"Fixing_Kneeling")
+			return
 		if _emote != 0 and _pose_emote():
 			return
 		_model.loop(player.weapon_type().idle_clip)

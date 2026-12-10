@@ -11,6 +11,7 @@ const HINT := (
 	+ "Crossbow: RMB aim   hold LMB to draw, release to shoot\n"
 	+ "1 / 2 / wheel weapon   Ctrl / C roll   Shift sprint   Space jump   R drink flask\n"
 	+ "E pick up / open / light or rest at a shrine (then M: travel)   Z crouch\n"
+	+ "hold E by a downed ally: lift them\n"
 	+ "G emotes   MMB ping   K character   Esc menu   F3 debug   F4 graphics"
 )
 const TEXT := Menus.PARCHMENT
@@ -51,6 +52,8 @@ var _flask: Label
 var _rest: ProgressBar
 var _stamina: ProgressBar
 var _dead: Label
+## M56: the screen dims while the own player is down.
+var _dim: ColorRect
 var _crosshair: Crosshair
 var _goal: Label
 var _room: Label
@@ -75,6 +78,12 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = theme
 	add_child(root)
+	_dim = ColorRect.new()
+	_dim.color = Color(0.06, 0.0, 0.0, 0.55)
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dim.visible = false
+	root.add_child(_dim)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	box.position = Vector2(24, -84)
@@ -266,14 +275,20 @@ func _process(delta: float) -> void:
 	_flask.text = "FLASK %d/%d" % [player.flask_charges, player.flask_max]
 	_flask.visible = player.flask_max > 0
 	_flask.modulate.a = 1.0 if player.flask_charges > 0 else 0.4
-	_rest.visible = rest >= 0.0
-	_rest.value = rest
+	# The rest bar doubles as the lift bar (M56: holding E over a downed ally).
+	var lift := player.revive_progress / float(Combat.ticks(t.revive_time))
+	_rest.visible = rest >= 0.0 or player.revive_progress > 0
+	_rest.value = maxf(rest, lift)
 	_show_damage()
 	_stamina.max_value = player.max_stamina()
 	_stamina.value = player.stamina
 	status_bars.show_for(player.status_meter, player.status_left)
 	_show_level(delta)
-	_dead.visible = player.action == SimPlayer.Action.DEAD
+	var downed := player.action == SimPlayer.Action.DOWNED
+	_dim.visible = downed
+	_dead.visible = player.action == SimPlayer.Action.DEAD or downed
+	var left := (player.action_length - player.action_time) / float(Combat.TICKRATE)
+	_dead.text = "DOWN  %d" % ceili(maxf(left, 0.0)) if downed else "YOU DIED"
 	var crossbow := player.weapon_type().ranged
 	weapon_bar.set_active(player.weapon)
 	weapon_bar.show_skill(player.weapon_type().skill != &"", player.skill_cooldown)

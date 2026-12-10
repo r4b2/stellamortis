@@ -476,3 +476,12 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 3 (sets): wear the chain shirt and the iron shield: the tooltip shows "Set: Barrow-Guard 2/2" and the panel "active"; take one off and it goes. The Barrow-King's set needs three of the Warden's legendaries and the barrow greaves.
 - [ ] Task 4 (level-up): the banner "LEVEL N", a chime and a gold flash with embers on you, and friends see the flash on your body. Is it too much or too little?
 - [ ] Task 4 (graves look): is a grave stone easy to find where you fell, and does it read as yours?
+
+## M56 Downed and revive
+
+- [ ] Task 1 (down): with a friend within 40 m, lose all health: you slump to the ground instead of dying, the screen dims with "DOWN" and the seconds left (30 s), you can crawl slowly and do nothing else (no swing, roll, drink, bandage, chest or shrine). Alone you die as before. Is 30 s right, and is the crawl too slow or too fast?
+- [ ] Task 1 (lift): your friend stands still beside you and holds E: a bar fills over 4 s while they kneel; letting go, a step or a hit on them starts it over. You stand with about a third of your health and 2 s in which hits pass. Is 4 s too long in a fight?
+- [ ] Task 1 (danger): enemies leave a downed player alone and turn to the friend; the Warden's slam, sweep or bolts finish a downed player at once. If the last standing friend falls (or walks more than 40 m away), every downed player dies at once. Each lift in a row makes the next clock shorter (30, 24, 19 s ... never under 12 s), until a respawn or a rest at a shrine.
+- [ ] Task 2 (friend's view): a downed friend has a red marker with "NAME down n s" over them, on the compass, the minimap and the map, and a low horn sounds once when they go down; the chat says "NAME is down", "NAME was lifted" or "NAME fell". Is the horn heard in a fight, and is it too grim or too loud?
+- [ ] Task 2 (look): the downed lie slumped, propped on an arm, and crawl hunched (the rig has no crawl clip: does the slide look wrong?); the friend lifting kneels.
+- [ ] Task 2 (bots, party fights): bot friends run to a downed player and lift them when no enemy is within 8 m. Does the Warden become too easy for a party now?

@@ -2,7 +2,7 @@
 telegraph cue, embers, the portal hum and travel shimmer, the gravity well rumble, a jump pad
 whoom, and ambience loops (wind for the keep and the Barrows, torch crackle; M44: rain and a
 gale; M45: splashes underfoot; M46: hit layers for fire, frost, poison and spirit; M54: the
-ping, a small bell). Standard library
+ping, a small bell; M56: the downed horn). Standard library
 only; the output is checked in, so run this only to change a sound:
 
     python tools/make_sounds.py
@@ -357,6 +357,22 @@ def chime(seed: int, notes: list[float], length: float, drone: float = 0.0) -> l
     return out
 
 
+def horn(seed: int) -> list[float]:
+    """A short low horn call, two falling notes (M56): an ally is down."""
+    rng = random.Random(seed)
+    out = []
+    lowpass = Filter()
+    for note, (base, length) in enumerate([(196.0, 0.45), (146.8, 0.75)]):
+        for i in range(int(length * RATE)):
+            t = i / RATE
+            bend = 1.0 - 0.015 * min(1.0, t / 0.08)
+            x = sum(math.sin(2 * math.pi * base * k * bend * t) / k for k in range(1, 7))
+            x += rng.uniform(-1, 1) * 0.05
+            low, _, _ = lowpass.step(x, 900.0 + 400.0 * math.exp(-t * 6))
+            out.append(low * envelope(t, length, 0.04, 0.2) * (0.8 if note == 0 else 1.0))
+    return out
+
+
 def crossfade_loop(samples: list[float], seconds: float) -> list[float]:
     """Fades the tail into the head, so the loop point doesn't click."""
     n = int(seconds * RATE)
@@ -393,6 +409,7 @@ def main() -> None:
     write("loot_legendary", chime(192, [587.3, 880.0, 1174.7, 1760.0], 2.2, 146.8))
     write("skill", swoosh(200))
     write("level_up", chime(210, [392.0, 587.3, 784.0, 1174.7], 2.6, 98.0))
+    write("downed", horn(210))
 
 
 if __name__ == "__main__":

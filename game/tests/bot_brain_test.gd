@@ -297,3 +297,28 @@ func test_a_hurt_bot_drinks_before_it_eats() -> void:
 	player.flask_charges = 0
 	good._recovering(view, 5.0)
 	assert_int(eaten[0]).is_equal(1)
+
+
+## M56: with no foe about a bot walks to a downed ally and holds USE until it stands.
+func test_a_bot_lifts_a_downed_ally() -> void:
+	var downed := SimPlayer.new()
+	_world.add_child(downed)
+	downed.place(Vector3(6, 0, 0))
+	var bot := SimPlayer.new()
+	_world.add_child(bot)
+	bot.place(Vector3.ZERO)
+	Downed.fall(downed)
+	assert_int(downed.action).is_equal(SimPlayer.Action.DOWNED)
+	var brain := BotBrain.new(_skill("average"), &"camp", 3)
+	brain.me = bot
+	var controls := PlayerControls.new()
+	for i in Combat.ticks(12.0):
+		await get_tree().physics_frame
+		brain.fill(controls, i * DELTA)
+		bot.step(controls.move, controls.yaw, controls.buttons, DELTA)
+		downed.step(Vector2.ZERO, 0.0, 0, DELTA)
+		if downed.action == SimPlayer.Action.NONE:
+			break
+	controls.free()
+	assert_int(downed.action).is_equal(SimPlayer.Action.NONE)
+	assert_int(downed.revives).is_equal(1)

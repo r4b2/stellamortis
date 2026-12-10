@@ -529,9 +529,9 @@ func _on_marked(peer_id: int, kind: int, at: Vector3, enemy: int) -> void:
 
 
 ## The ping key: the camera's ray picks the spot and the kind (an enemy, near a drop or chest,
-## the own body when dead, else the ground looked at); the server decides and relays.
+## the own body when down or dead, else the ground looked at); the server decides and relays.
 func ping() -> void:
-	if me.action == SimPlayer.Action.DEAD:
+	if Downed.fallen(me):
 		net.mark.rpc_id(1, Party.Mark.HELP, me.global_position, -1)
 		return
 	var from := _rig.camera.global_position
@@ -717,9 +717,10 @@ func _process(delta: float) -> void:
 	_hud.prompt_color = _objects.prompt_color
 	_watch_silence()
 	_start_emote()
-	_marks.update(delta, get_tree())
-	if bot and me != null and me.action == SimPlayer.Action.DEAD and me.respawns != _helped:
-		# Where a bot died shows for the party and in the play-test reports (event "ping").
+	if _marks.update(delta, get_tree(), me.peer_id if me != null else 0):
+		Sounds.ui(self, &"downed")
+	if bot and me != null and Downed.fallen(me) and me.respawns != _helped:
+		# Where a bot fell shows for the party and in the play-test reports (event "ping").
 		_helped = me.respawns
 		ping()
 	if (_snap_log or EventLog.collect) and me != null:
