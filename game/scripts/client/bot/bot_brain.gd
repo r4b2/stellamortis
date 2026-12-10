@@ -505,7 +505,12 @@ func _recovering(view: Seen, now: float) -> bool:
 		_stamina_low = true
 	elif view.stamina >= skill.stamina_reserve + skill.recover_margin:
 		_stamina_low = false
-	return now < _recover_until or _stamina_low
+	return now < _recover_until or _stamina_low or (skill.minds_status and _hurting())
+
+
+## M50: burning or bleeding.
+func _hurting() -> bool:
+	return me.status_left[Status.Kind.BURN] > 0 or me.status_left[Status.Kind.BLEED] > 0
 
 
 func _back_away(foe: Foe) -> void:

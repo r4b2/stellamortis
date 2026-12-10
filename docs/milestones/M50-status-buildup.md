@@ -1,6 +1,6 @@
 # M50 Status buildup
 
-Status: Planned, detailed to file level (2026-12-10).
+Status: Built (2026-12-10, v0.43.0), play-test pending.
 
 ## Goal
 
@@ -44,6 +44,8 @@ Tests: `tests/status_test.gd` (new): buildup fills, triggers at full and empties
 
 Done when: checks green. The coordinator runs the load test with the pool full and reports the bytes per player and per enemy.
 
+Built 2026-12-10 as planned. Also: enemies call `EventLog.begin` in their tick (a status started or a damage over time kill is noted there), a status start is a `status` event (`who` peer or `enemy` index, `status` name), a damage over time death a `death` with attack `status`, a kill a `kill` with `by` 0. Bytes: a player without statuses +2, an enemy without +0, a hidden slot 1 byte.
+
 ### 2. Content and views (Sonnet)
 
 Files:
@@ -60,11 +62,15 @@ Tests: `tests/status_bars_test.gd` (bars hidden without statuses, a building met
 
 Done when: checks green, screenshots of each effect on a dummy and on the own player with the HUD bars, play-test items written.
 
+Built 2026-12-10, where it differs: no new sounds (the triggers reuse M46's `hit_fire`, `hit_frost`, `hit_poison` and `hit` for bleed, the burn loop is the `torch` crackle); particles are two new `HitEffects.Kind`s (`FROST`, `POISON`; burn uses `EMBERS`, bleed `BLOOD`) puffed every 0.4 s by `StatusView`; the tint is the model's `flash` in the status color; a burn or poison tick pops a small colored number and skips the hit flash, sound and hit stop (`StatusView.dot_ticked`). Items: `daggers_seax`, `bow_yew`, `crossbow_ash` build bleed; `wardens_mail`, `legs_barrow`, `chest_chain`, `ring_ember`, `charm_bone` resist. Tests are in `tests/status_view_test.gd` (bars, damage over time detection, tooltip rows, every status has a source, the Warden resists all). Screenshots wait for the coordinator (the heavy lock).
+
 ### 3. Bots and close (Sonnet)
 
 Files: `scripts/client/bot/bot_skill.gd` (`minds_status`), `data/bots/*.tres`, `scripts/client/bot/bot_brain.gd` (a bot burning or bleeding backs off through `_back_away` until it ends, frostbitten it rolls less), `tools/playtest.py` (counts `status` events per kind in the report), `tools/scenarios/*.json` expectations, `docs/PLAYTEST.md`, the milestone close (`docs/milestones/README.md`) and the next brief detailed (whichever of M53 or M56 comes next by then).
 
 Done when: checks green; the coordinator runs `python tools/playtest.py --suite` and the load test.
+
+Built 2026-12-10: `BotSkill.minds_status` (good, expert) makes `BotBrain._recovering` true while burning or bleeding (frostbite changes nothing for bots); `tools/playtest.py` reports statuses started per kind and checks `statuses_min` (set to 1 in `boss_party_expert`: the Warden burns). The next brief detailed: M53.
 
 ## Out of scope
 

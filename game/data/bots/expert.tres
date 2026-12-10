@@ -23,6 +23,7 @@ uses_heavy = true
 uses_riposte = true
 uses_skill = true
 uses_counter = true
+minds_status = true
 uses_charge = true
 presses_per_second = 9.0
 reads_types = true

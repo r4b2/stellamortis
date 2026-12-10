@@ -229,7 +229,11 @@ def analyse(scenario, out, info):
     deaths = {names[p]: sum(1 for e in ev if e.get("e") == "death" and e["who"] == p) for p in bot_of}
     ping_kinds = ["look", "enemy", "loot", "help"]  # Party.Mark (M54): bots ping "help" where they die
     pings = {}
+    statuses = {}  # M50: effects started, "player burn", "enemy bleed", ...
     for e in ev:
+        if e.get("e") == "status":
+            key = ("enemy " if e.get("enemy", -1) >= 0 else "player ") + e["status"]
+            statuses[key] = statuses.get(key, 0) + 1
         if e.get("e") == "ping":
             kind = ping_kinds[e["kind"]] if 0 <= e.get("kind", -1) < len(ping_kinds) else str(e.get("kind"))
             pings[kind] = pings.get(kind, 0) + 1
@@ -282,6 +286,7 @@ def analyse(scenario, out, info):
     player_hits = sum(s["hits"] for s in per_skill.values())
     scalars = {
         "seconds": info["seconds"], "hits": player_hits, "move_hits": move_hits, "broken_hits": broken_hits, "deaths": sum(deaths.values()),
+        "statuses": sum(statuses.values()),
         "kills": sum(kills.values()), "dealt": sum(s["dealt"] for s in per_skill.values()),
         "taken": sum(s["taken"] for s in per_skill.values()), "desyncs": desyncs,
         "script_errors": script_errors(out, n), "snap_max_m": max((c["max_m"] for c in lag_table.values()), default=0.0),
@@ -293,7 +298,7 @@ def analyse(scenario, out, info):
         if "ttk" in boss:
             scalars["ttk"] = boss["ttk"]
     return {"scalars": scalars, "per_skill": per_skill, "taken_by_attack": taken_by_attack, "kills": kills,
-            "deaths": deaths, "pings": pings, "net": net, "lag_classes": lag_table, "state_pairs_checked": checked,
+            "deaths": deaths, "pings": pings, "statuses": statuses, "net": net, "lag_classes": lag_table, "state_pairs_checked": checked,
             "ended": info["ended"], "exit_codes": info["codes"], "stamina_empty": None}
 
 
@@ -327,6 +332,8 @@ def check_expectations(expect, runs):
                                     f"skill, counter and jump hits (worst run) {min(sc('move_hits')):.0f} >= {v}"),
         "broken_hits_min": lambda v: (min(sc("broken_hits")) >= v,
                                       f"hits on broken enemies (worst run) {min(sc('broken_hits')):.0f} >= {v}"),
+        "statuses_min": lambda v: (min(sc("statuses")) >= v,
+                                   f"statuses started (worst run) {min(sc('statuses')):.0f} >= {v}"),
         "kills_min": lambda v: (min(sc("kills")) >= v, f"kills (worst run) {min(sc('kills')):.0f} >= {v}"),
         "snap_max_m": lambda v: (max(sc("snap_max_m")) <= v, f"largest correction {max(sc('snap_max_m')):.2f} m <= {v}"),
         "win_rate_min": lambda v: (mean(sc("win")) >= v, f"win rate {mean(sc('win')):.2f} >= {v}"),
@@ -367,6 +374,7 @@ def write_report(scenario, name, runs, results, out):
     for a, v in sorted(last["taken_by_attack"].items(), key=lambda kv: -kv[1]["damage"]):
         md.append(f"| {a} | {v['hits']} | {v['damage']:.0f} | {v['deaths']} |")
     md += ["", f"Deaths per player: {last['deaths']}. Pings: {last.get('pings', {})}. Kills: {last['kills']}. "
+           f"Statuses started: {last.get('statuses', {})}. "
            "Dodge success and stamina-empty time are not in the log yet (open item of M24).",
            "", "## Network (last run)", "", json.dumps({k: round(v, 2) for k, v in last["net"].items()}), "",
            "| lag class | bots | corrections/min per bot | mean m | max m | ping ms |", "|---|---|---|---|---|---|"]

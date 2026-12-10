@@ -427,6 +427,15 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 - [ ] Task 3 (look): the kneel (`Fixing_Kneeling`) and the crouch (`Crouch_Idle`, `Crouch_Fwd`) clips: do they read? Crouched steps are quieter.
 - [ ] Task 3 (bots): bot friends hit a kneeling enemy at once with a heavy (seax bots with lights). Does it look like a person?
 
+## M50 Status buildup
+
+- [ ] Task 1 (buildup): fight a berserker (bleed), an archer (poison), a barrow elite (frost) and the Warden (burn): the meters under your stamina bar fill with each hit, drain when you get away, and at full the effect starts (the bar shows its seconds). Bleed takes 30% of max health at once, burn 36 over 6 s, poison 40 over 20 s, frostbite slows you and your stamina and makes hits hurt 20% more for 8 s. Too much, too little, too fast to drain (a full meter empties in 8.5 s)?
+- [ ] Task 1 (blocking): a blocked hit builds only what the shield lets through, a parry nothing. Does blocking feel like the answer to buildup?
+- [ ] Task 2 (weapons): the seaxes and the spear bleed enemies (the seaxes fastest; the bow and the ash crossbow add a little per bolt). The dead bleed little and never sicken, the Warden resists everything: is bleed worth building on a swordsman? The dummies take every status in full.
+- [ ] Task 2 (look and sound): an enemy with buildup shows small colored meters under its health bar; a burning body sheds embers and crackles, frost breath rises, poison drips, bleed sprays once; bodies pulse in the status color. Burn and poison ticks pop small colored numbers without the hit flash, sound or hit stop. Readable in a camp fight, or noise? (`--debug-status=burn` and the others show each on a fresh start.)
+- [ ] Task 2 (tooltips): weapons show "Bleed per hit", worn gear "Resists frost 50%" (the Warden's mail, barrow greaves, chain shirt, ember ring, bone charm).
+- [ ] Task 3 (bots): good and expert bot friends back off while they burn or bleed. Does it look sensible against the Warden, or do they give up too much?
+
 ## M54 Emotes, pings and map pins
 
 - [ ] Task 1 (wheel): hold G, move the mouse onto an emote, release: it plays at once; releasing in the middle plays nothing; while the wheel is open the player does not walk or swing, and the mouse is captured again after.

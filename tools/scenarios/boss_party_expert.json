@@ -35,6 +35,7 @@
     "tick_avg_ms_max": 20,
     "snap_max_m": 2.0,
     "win_rate_min": 0.8,
-    "hits_min": 1
+    "hits_min": 1,
+    "statuses_min": 1
   }
 }

@@ -1,6 +1,6 @@
 # M53 Throwables, bolt types and trinkets
 
-Status: Planned.
+Status: Planned, detailed to file level (2026-12-10, after M50; re-check against M49 and M52).
 
 ## Goal
 
@@ -19,11 +19,43 @@ M46, M50 (types and statuses to apply and cure), M51 (trinkets use attributes), 
 
 ## Tasks
 
-1. **Throwing and areas (Opus).** `sim/sim_player.gd` (throw action, projectile slots), lingering areas as server world objects that hurt inside rollback only through a rolled back list kept small; tests; `Net.PROTOCOL_VERSION`; load test.
-2. **Ammunition, cures, trinkets (Sonnet).** Items, recipes or loot, the slots in `Inventory` and the panel, effects through the attribute sum.
-3. **Views, bots, close (Sonnet).** Projectiles, bursts, flames, HUD belt; bots throw and cure by skill; suite; play-test items.
+Where things are after M50 (read before task 1; re-check against M49 and M52 when they land: M49 takes input bit `CROUCH` 128 and enemy awareness in flags bits 2 and 3, M52 task 2 adds the flask's `DRINK` action and the belt key). Items: `ItemDef.Kind` WEAPON, SHIELD, RANGED, ARMOR, TRINKET, MATERIAL, BOLT, CONSUMABLE; `Slot` has TRINKET and BOLTS, and `Inventory.Cell` already has `TRINKET_A`/`TRINKET_B` (39, 40) and `BOLTS` (41): two trinket slots exist since M23, and `Stats.of` sums every worn cell's `resist`, `status_resist` and attributes (`AttributeDef.Stat` DAMAGE to LAST_STAND), so trinkets need only items and new stats. The hotbar is bag cells 0 to 5 on keys 3 to 8 (`Hotbar.USE_ACTIONS`), used by the `Net.Op.USE` intent: `Inventories._use` wears gear or, for a consumable with `heal`, drops one and queues a heal for the next tick (`_heals`, applied in `_apply_gear` after every rollback step at its tick, so a resimulation gives it again). Bolts: `PlayerBolts` (`sim/player_bolts.gd`) fires into `MAX_BOLTS` 4 rolled back slots (`bolt_pos`, `bolt_vel`, `bolt_life`, `bolt_damage`, `bolt_hits`, `bolt_pierce` in `BOLTS`); a hit's type comes from the ranged item (`Loadout.shares(BOLT_SHARES, p.ranged)`) and its status from `Status.buildup(null, p.ranged)`; the bolt stack in `Cell.BOLTS` is not read by the sim (count only). Statuses (M50): `Status.build`/`hit_enemy`/`hit_player`, `Status.clear`; cures clear `status_meter` and `status_left` of one kind. `sim_player.gd` sits at gdlint's 1000 lines: new rules go into helpers (`PlayerBolts`, `Status`) with one-line calls.
 
-File level detail is added when the milestone before it lands (`docs/milestones/README.md`).
+Decision for the pitfall (lingering fire): no lingering area in rollback. A fire pot's burst applies a large burn buildup to every body in its radius (burn is the lingering hurt, already rolled back per body), and the flames on the ground are a view for `burn_time` seconds. A server-side area is not built.
+
+### 1. Throwing and bursts (Opus)
+
+Files:
+
+- `scripts/sim/item_def.gd`: `Kind.THROWABLE` (appended), `throw_attack: StringName` (an `AttackDef` id: its `damage`, `types`, `buildup` and the new `AttackDef.burst` radius). `scripts/sim/attack_def.gd`: `burst` (metres; 0 = no area).
+- `scripts/sim/player_controls.gd`: `Buttons.THROW` (the next free bit after M49's `CROUCH`), and input `throw_item` (u8, the Items index the client chose on the hotbar; `Wire` serializer, `PlayerControls.INPUT`). `scripts/client/game_client.gd` sets both from a hotbar key whose item is a THROWABLE (a tap throws; the aim is the crosshair, `Combat.aim_target`).
+- `scripts/sim/sim_player.gd`: rolled back `throw_ready` (u8 Items index, server-set like the GEAR ints: `Inventories._apply_gear` writes the index of the first hotbar throwable matching `throw_item` with a count, 0 without); one `Action.THROW` appended (the windup is `Tuning.throw_time`, the release on its last tick); the projectile is a fifth bolt slot kind: rolled back `throw_pos`, `throw_vel`, `throw_life`, `throw_item` (one slot, in `BOLTS`). The rules live in `scripts/sim/throws.gd` (new, `Throws.start`, `release`, `fly`: gravity like bolts, ends on a wall or a body; `burst`: every living enemy within `AttackDef.burst` takes `Loadout.damage_dealt` of the attack's parts and `Status.hit_enemy` of its buildup, with `SimPlayer._mutate`; players are not hurt (no friendly fire)).
+- `scripts/net/inventories.gd`: consumes the thrown item once per release tick (a `{peer: last consumed tick}` map, so a resimulated release does not consume again).
+- `scripts/net/wire.gd`, `Net.PROTOCOL_VERSION`.
+- `data/attacks/pot_fire.tres` (fire, burn buildup, `burst` 3), `flask_frost.tres`, `jar_poison.tres`; `data/items/` the three throwables (stack 5). Noise stone: after M49 (awareness): its burst turns unaware enemies in `Tuning.noise_reach` suspicious toward the point; without M49 leave it out.
+
+Tests: `tests/throw_test.gd` (new): a throw needs `throw_ready`, flies with gravity, bursts on a wall and on an enemy, damages and builds on every enemy in the radius and none outside, never a player; `throw_ready` 0 throws nothing; a release resimulated twice consumes one item. `tests/wire_test.gd` (the new fields, a full player state under 508 bytes).
+
+Done when: checks green; the coordinator runs the load test (bytes per player).
+
+### 2. Ammunition, cures, trinkets (Sonnet)
+
+Files:
+
+- Ammunition: rolled back GEAR int `ammo` (u8 Items index of the worn `Cell.BOLTS` stack, `Loadout.ammo`, `SimPlayer.GEAR`, `Wire`); `PlayerBolts.fly` adds the ammo's `damage_types` share and `buildup` (`Status.buildup(null, p.ranged)` plus the ammo's) and scales by its `damage`; a swap while a bolt flies changes that bolt (accepted). Items: `bolt` (plain), `bolt_fire`, `bolt_frost`, `bolt_barbed` (bleed), `bolt_heavy` (flinch: `ItemDef.flinch`, read in `fly`). Bows take the same cell (arrows are a look on the bolt, not new items).
+- Cures: `ItemDef.cures: Array[int]` (Status.Kind); `Inventories._use` queues a cure like a heal (`_cures`, applied in `_apply_gear` at its tick: `Status` meter and ticks left of that kind to 0). Items `bandage` (also bleed), `salve` (burn), `warm_draught` (frost), `antidote` (poison). A "short use action" waits for M52's `DRINK`: reuse it for cures if it is there, else they are instant like the bandage.
+- Trinkets: `AttributeDef.Stat` appended: `MAX_STAMINA` (flat, `Stats.stamina` read where `Tuning.max_stamina` is), `PARRY_DAMAGE` (share after a parry: the riposte multiplier in `Enemy.take_hit` gets `+ value` through the hitter's stats), `FLASK_SPEED` (M52), `SECOND_WIND` (once per rest: needs M52's rest; leave out without it). Items in `data/items/` (charms and rings, `attributes` fixed like the legendaries) and loot tables (`data/loot/`).
+- `scripts/client/item_tooltip.gd` rows (cures, ammo types).
+
+Tests: `tests/ammo_test.gd` (a fire bolt deals fire and builds burn; the plain bolt as before), `tests/cure_test.gd` (each cure clears its kind and nothing else; applied at its tick through a resimulation), `tests/stats_test.gd` (the new stats).
+
+Done when: checks green.
+
+### 3. Views, bots, close (Sonnet)
+
+Files: `scripts/client/throws_view.gd` (the flying pot or flask, a burst per kind with `HitEffects`, flames on the ground for `burn_time` after a fire pot), the hotbar shows throwables and the ready one, `PlayerView` throw pose (UAL `Throw` if it exists, else `Sword_Attack`), sounds (`tools/make_sounds.py`: a shatter, a flame whoosh); bots (`BotSkill.throws`, `cures`: throw a pot at a group of three or more, cure a running burn or bleed when they carry the cure); `tools/scenarios/*.json`; `docs/PLAYTEST.md`; the milestone close and the next brief detailed.
+
+Done when: checks green, screenshots of each burst, the coordinator runs the suite.
 
 ## Out of scope
 

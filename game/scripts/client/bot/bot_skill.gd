@@ -45,6 +45,8 @@ extends Resource
 @export var uses_skill := false
 @export var uses_counter := false
 @export var uses_charge := false
+## M50: backs off while burning or bleeding (BotBrain._recovering).
+@export var minds_status := false
 ## Cap on new button presses per second.
 @export var presses_per_second := 4.0
 

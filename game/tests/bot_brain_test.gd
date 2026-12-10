@@ -260,3 +260,22 @@ func test_a_good_bot_counters_in_the_guard_window() -> void:
 			break
 	duel.controls.free()
 	assert_bool(countered).is_true()
+
+
+## M50: a bot that minds statuses backs off while burning or bleeding; a novice fights on.
+func test_a_good_bot_backs_off_while_burning() -> void:
+	var player := auto_free(SimPlayer.new()) as SimPlayer
+	var view := BotBrain.Seen.new()
+	view.health = 100.0
+	view.stamina = 100.0
+	var good := BotBrain.new(_skill("good"), &"camp", 1)
+	good.me = player
+	var novice := BotBrain.new(_skill("novice"), &"camp", 1)
+	novice.me = player
+	assert_bool(good._recovering(view, 1.0)).is_false()
+	player.status_left[Status.Kind.BURN] = 30
+	assert_bool(good._recovering(view, 1.0)).is_true()
+	assert_bool(novice._recovering(view, 1.0)).is_false()
+	player.status_left[Status.Kind.BURN] = 0
+	player.status_left[Status.Kind.FROST] = 30
+	assert_bool(good._recovering(view, 1.0)).is_false()
