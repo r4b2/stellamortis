@@ -21,6 +21,7 @@ const KEYS := {
 	&"map": [KEY_M],
 	&"interact": [KEY_E],
 	&"emote_wheel": [KEY_G],
+	&"chat": [KEY_ENTER, KEY_KP_ENTER],
 	&"inventory": [KEY_I, KEY_TAB],
 	&"use_1": [KEY_3],
 	&"use_2": [KEY_4],

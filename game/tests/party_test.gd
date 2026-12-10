@@ -152,3 +152,39 @@ func test_players_out_of_view_get_an_edge_arrow() -> void:
 	assert_bool(WorldMarkers.out_of_view(Vector2(500, 300), true, rect)).is_true()
 	assert_bool(WorldMarkers.out_of_view(Vector2(1200, 300), false, rect)).is_true()
 	assert_bool(WorldMarkers.out_of_view(Vector2(5, 300), false, rect)).is_true()
+
+
+func _said() -> Array:
+	return _sent.filter(func(entry: Array) -> bool: return entry[1] == &"said")
+
+
+func test_chat_is_cleaned_cut_and_relayed() -> void:
+	var long := "x".repeat(Party.CHAT_MAX + 50)
+	assert_bool(_party.want_say(PEER, "Ask", "  hi\n\t there\u0007 ", 1000)).is_true()
+	assert_bool(_party.want_say(PEER, "Ask", long, 1001)).is_true()
+	var said := _said()
+	assert_array(said[0]).is_equal([PEER, &"said", ["Ask", "hi there"]])
+	assert_int((said[1][2][1] as String).length()).is_equal(Party.CHAT_MAX)
+
+
+func test_chat_refuses_empty_unjoined_and_too_fast() -> void:
+	assert_bool(_party.want_say(PEER, "Ask", " \n\t", 1000)).is_false()
+	assert_bool(_party.want_say(PEER + 1, "Ask", "hi", 1000)).is_false()
+	for i in Party.CHAT_RATE:
+		assert_bool(_party.want_say(PEER, "Ask", "line %d" % i, 1000 + i)).is_true()
+	assert_bool(_party.want_say(PEER, "Ask", "too many", 1500)).is_false()
+	assert_bool(_party.want_say(PEER, "Ask", "later", 1000 + Party.CHAT_WINDOW_MS)).is_true()
+	assert_int(_party.lines.size()).is_equal(Party.CHAT_RATE + 1)
+
+
+func test_a_late_joiner_gets_the_last_kept_lines_in_order() -> void:
+	for i in Party.CHAT_KEEP + 5:
+		_party.say("Ask", "line %d" % i)
+	assert_int(_party.lines.size()).is_equal(Party.CHAT_KEEP)
+	_sent.clear()
+	_party.join(PEER + 1)
+	var said := _said()
+	assert_int(said.size()).is_equal(Party.CHAT_KEEP)
+	assert_str(said[0][2][1]).is_equal("line 5")
+	assert_str(said[Party.CHAT_KEEP - 1][2][1]).is_equal("line %d" % (Party.CHAT_KEEP + 4))
+	assert_int(said[0][0]).is_equal(PEER + 1)

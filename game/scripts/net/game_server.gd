@@ -203,6 +203,11 @@ func start(port: int) -> void:
 			if _heard.has(id):
 				_party.drop_pin(id, pin_id)
 	)
+	net.say_requested.connect(
+		func(id: int, text: String) -> void:
+			if _heard.has(id):
+				_party.want_say(id, _names[id], text)
+	)
 	net.open_object_requested.connect(
 		func(id: int, object_id: int) -> void:
 			if _heard.has(id):

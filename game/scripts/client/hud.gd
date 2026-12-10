@@ -30,6 +30,7 @@ var minimap: Minimap
 var compass: Compass
 var emote_wheel: EmoteWheel
 var world_markers: WorldMarkers
+var chat_box: ChatBox
 ## Flat damage off per type from the own worn gear (Stats.resist of the client's copy):
 ## hits of those types pop tinted.
 var worn_resist: Dictionary[int, float] = {}
@@ -121,6 +122,8 @@ func _ready() -> void:
 	root.add_child(world_markers)
 	emote_wheel = EmoteWheel.new()
 	root.add_child(emote_wheel)
+	chat_box = ChatBox.new()
+	root.add_child(chat_box)
 	_notice = Label.new()
 	_notice.add_theme_font_size_override("font_size", 18)
 	_notice.set_anchors_and_offsets_preset(

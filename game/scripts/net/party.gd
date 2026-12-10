@@ -44,6 +44,11 @@ const PINS_MAX := 100
 const LABEL_MAX := 24
 const PIN_RATE := 1
 const PIN_WINDOW_MS := 1000
+## Characters in a chat line, lines a late joiner gets, lines per peer in CHAT_WINDOW_MS.
+const CHAT_MAX := 200
+const CHAT_KEEP := 30
+const CHAT_RATE := 4
+const CHAT_WINDOW_MS := 5000
 
 var net: Net
 ## The players node of the World (children "Player<peer id>").
@@ -52,6 +57,8 @@ var players: Node
 var emotes := {}
 ## Shared map pins: id -> pin (pin_of form); saved in the world file.
 var pins := {}
+## The last CHAT_KEEP chat lines, oldest first: {who, text, at_ms}; `who` "" is a system line.
+var lines: Array[Dictionary] = []
 
 var _peers := {}
 var _limiter := Limiter.new()
@@ -160,6 +167,8 @@ func join(peer_id: int) -> void:
 			_send(peer_id, &"emoted", [other, emotes[other]])
 	for id: int in pins:
 		_send(peer_id, &"pin_added", [id, pins[id]])
+	for line in lines:
+		_send(peer_id, &"said", [line["who"], line["text"]])
 
 
 func leave(peer_id: int) -> void:
@@ -225,6 +234,30 @@ func want_pin(
 	pins[id] = pin
 	relay(&"pin_added", [id, pin])
 	return id
+
+
+## A peer says something (`who` is its name): refused unless it is joined, the cleaned text is
+## not empty and it is not talking too often. Relayed and kept for late joiners; the log gets the
+## length, never the text.
+func want_say(peer_id: int, who: String, text: String, now_ms := Time.get_ticks_msec()) -> bool:
+	if not _peers.has(peer_id):
+		return false
+	var clean := clean_text(text, CHAT_MAX)
+	if clean == "":
+		return false
+	if not _limiter.allow("%d:say" % peer_id, CHAT_RATE, CHAT_WINDOW_MS, now_ms):
+		return false
+	say(who, clean, now_ms)
+	EventLog.emit_now("say", {"peer": peer_id, "length": clean.length()})
+	return true
+
+
+## A line to everyone (already clean; `who` "" for a system line), kept for late joiners.
+func say(who: String, text: String, now_ms := Time.get_ticks_msec()) -> void:
+	lines.append({"who": who, "text": text, "at_ms": now_ms})
+	if lines.size() > CHAT_KEEP:
+		lines.pop_front()
+	relay(&"said", [who, text])
 
 
 ## Anyone may take a shared pin away (friends only, like the rest of the game).

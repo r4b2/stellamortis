@@ -21,6 +21,10 @@ static var vsync := true
 static var minimap := true
 ## Pings and the names of players out of view on screen (M54, WorldMarkers).
 static var marks := true
+## The chat box (M55): on or off, seconds before a line fades, text size.
+static var chat := true
+static var chat_fade := 15.0
+static var chat_size := 16
 ## Frame rate cap, 0 is unlimited.
 static var max_fps := 0
 ## --vsync / --max-fps for this run (-1: none); applied but never saved.
@@ -57,6 +61,9 @@ static func load_saved() -> void:
 	vsync = bool(config.get_value("display", "vsync", vsync))
 	minimap = bool(config.get_value("display", "minimap", minimap))
 	marks = bool(config.get_value("display", "marks", marks))
+	chat = bool(config.get_value("display", "chat", chat))
+	chat_fade = clampf(float(config.get_value("display", "chat_fade", chat_fade)), 5.0, 60.0)
+	chat_size = clampi(int(config.get_value("display", "chat_size", chat_size)), 14, 22)
 	# Only the caps the panel offers: a hand-edited cap below the 30 Hz tick would starve it.
 	max_fps = int(config.get_value("display", "max_fps", max_fps))
 	if max_fps not in FPS_CAPS:
@@ -85,6 +92,9 @@ static func save() -> void:
 	config.set_value("display", "vsync", vsync)
 	config.set_value("display", "minimap", minimap)
 	config.set_value("display", "marks", marks)
+	config.set_value("display", "chat", chat)
+	config.set_value("display", "chat_fade", chat_fade)
+	config.set_value("display", "chat_size", chat_size)
 	config.set_value("display", "max_fps", max_fps)
 	config.set_value("audio", "volume", volume)
 	config.set_value("input", "shake", shake)

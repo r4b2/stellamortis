@@ -20,6 +20,7 @@ signal emote_requested(peer_id: int, emote: int)
 signal mark_requested(peer_id: int, kind: int, at: Vector3, enemy: int)
 signal pin_add_requested(peer_id: int, at: Vector3, icon: int, label: String)
 signal pin_remove_requested(peer_id: int, id: int)
+signal say_requested(peer_id: int, text: String)
 # Client side.
 signal rejected(reason: String)
 signal ponged(sent_ms: int)
@@ -44,13 +45,14 @@ signal emoted_received(peer_id: int, emote: int)
 signal marked_received(peer_id: int, kind: int, at: Vector3, enemy: int)
 signal pin_added_received(id: int, data: Dictionary)
 signal pin_removed_received(id: int)
+signal said_received(who: String, text: String)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 43
+const PROTOCOL_VERSION := 44
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads
@@ -248,6 +250,18 @@ func pin_added(id: int, data: Dictionary) -> void:
 @rpc("authority", "reliable")
 func pin_removed(id: int) -> void:
 	pin_removed_received.emit(id)
+
+
+## A client says something to the world (Party.want_say cleans and limits it).
+@rpc("any_peer", "reliable")
+func say(text: String) -> void:
+	say_requested.emit(multiplayer.get_remote_sender_id(), text)
+
+
+## A chat line to everyone, and the kept ones to a late joiner; `who` "" is a system line.
+@rpc("authority", "reliable")
+func said(who: String, text: String) -> void:
+	said_received.emit(who, text)
 
 
 ## ENet slows a connection down (and drops its unreliable packets, which is all of netfox's state

@@ -257,6 +257,8 @@ func _ready() -> void:
 				_marks.shared[id] = pin
 	)
 	net.pin_removed_received.connect(func(id: int) -> void: _marks.shared.erase(id))
+	_hud.chat_box.bind(net)
+	_hud.chat_box.closed.connect(_grab)
 	net.objects_snapshot_received.connect(func(all: Dictionary) -> void: _objects.snapshot(all))
 	net.object_added_received.connect(
 		func(id: int, data: Dictionary) -> void: _objects.add(id, data)
@@ -614,7 +616,13 @@ func _read_controls(controls: PlayerControls) -> void:
 	var scope := input_scope(
 		Input.mouse_mode == Input.MOUSE_MODE_CAPTURED,
 		_map.visible,
-		_pause.visible or _panel.visible or _hud.emote_wheel.visible or _map.editing
+		(
+			_pause.visible
+			or _panel.visible
+			or _hud.emote_wheel.visible
+			or _map.editing
+			or _hud.chat_box.typing
+		)
 	)
 	if scope == InputScope.NONE:
 		return
@@ -916,7 +924,7 @@ func _frame_stats() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if bot:
+	if bot or _hud.chat_box.typing:
 		return
 	var motion := event as InputEventMouseMotion
 	if motion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -960,6 +968,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_grab()
 	elif _hud.emote_wheel.visible:
 		return
+	elif event.is_action_pressed(&"chat") and me != null and not _map.visible:
+		# The input takes the keyboard (ChatBox); `closed` grabs the mouse again.
+		if _hud.chat_box.open():
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif (
 		event.is_action_pressed(&"ping")
 		and me != null
