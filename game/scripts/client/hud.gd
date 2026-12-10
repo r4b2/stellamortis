@@ -276,7 +276,7 @@ func _process(delta: float) -> void:
 	_flask.visible = player.flask_max > 0
 	_flask.modulate.a = 1.0 if player.flask_charges > 0 else 0.4
 	# The rest bar doubles as the lift bar (M56: holding E over a downed ally).
-	var lift := player.revive_progress / float(Combat.ticks(t.revive_time))
+	var lift := player.revive_progress / float(Combat.ticks(Tuning.data().revive_time))
 	_rest.visible = rest >= 0.0 or player.revive_progress > 0
 	_rest.value = maxf(rest, lift)
 	_show_damage()
