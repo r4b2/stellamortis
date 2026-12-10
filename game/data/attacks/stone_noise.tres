@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/attack_def.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+damage = 0.0
+stamina = 0.0
+reach = 0.0
+arc_degrees = 0.0
+lunge = 0.0
+parryable = false
+knockback = 0.0
+flinch = 0.0
+burst = 12.0
+lure = true

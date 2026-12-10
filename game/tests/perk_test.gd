@@ -122,10 +122,10 @@ func test_bolt_pierce_passes_one_more_enemy() -> void:
 	_player.stats = Stats.of(
 		Inventory.starting_kit(), [_perk(&"test_pierce", {}, [&"bolt_pierce"])]
 	)
-	PlayerBolts._launch(_player, 0, Vector3.ZERO, Vector3.FORWARD, Tuning.data())
+	PlayerBolts.launch(_player, 0, Vector3.ZERO, Vector3.FORWARD, Tuning.data())
 	assert_int(_player.bolt_pierce[0]).is_equal(1)
 	_player.stats = Stats.new()
-	PlayerBolts._launch(_player, 0, Vector3.ZERO, Vector3.FORWARD, Tuning.data())
+	PlayerBolts.launch(_player, 0, Vector3.ZERO, Vector3.FORWARD, Tuning.data())
 	assert_int(_player.bolt_pierce[0]).is_equal(0)
 
 

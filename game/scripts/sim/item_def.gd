@@ -3,7 +3,7 @@ extends Resource
 ## One kind of item (M23). Files live in res://data/items/, the id is the file name; Items.ids
 ## numbers them for the rolled back state.
 
-enum Kind { WEAPON, SHIELD, RANGED, ARMOR, TRINKET, MATERIAL, BOLT, CONSUMABLE, FLASK }
+enum Kind { WEAPON, SHIELD, RANGED, ARMOR, TRINKET, MATERIAL, BOLT, CONSUMABLE, FLASK, THROWABLE }
 ## The gear slot an item goes to (NONE: bag only).
 enum Slot { NONE, MAIN, OFF, RANGED, HELM, CHEST, LEGS, CAPE, TRINKET, BOLTS, FLASK }
 
@@ -46,6 +46,8 @@ const RARITY_COLORS: Array[Color] = [
 @export var heal := 0.0
 ## Flasks (M52): the charges a rest fills (SimPlayer.flask_max while worn).
 @export var charges := 0
+## Throwables (M53): the AttackDef id of its burst (damage, types, buildup, AttackDef.burst).
+@export var throw_attack: StringName = &""
 @export var icon: Texture2D
 ## The generator id of its look (`Generators`: sword, axe, round_shield, helm, ...), empty for
 ## items with no model, and the generator's params (sizes, material roles, wear).

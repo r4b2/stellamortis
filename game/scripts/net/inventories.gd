@@ -36,6 +36,9 @@ var _rate := {}
 var _heals := {}
 ## Peer id -> [tick, feet]: a travel between shrines (M52) puts the body there at that tick.
 var _moves := {}
+## Peer id -> the last tick a throw took its item from the bag (M53), so a resimulated release
+## takes nothing more.
+var _spent := {}
 
 
 func _ready() -> void:
@@ -72,6 +75,7 @@ func remove_peer(peer_id: int) -> void:
 	_rate.erase(peer_id)
 	_heals.erase(peer_id)
 	_moves.erase(peer_id)
+	_spent.erase(peer_id)
 
 
 func inventory(peer_id: int) -> Inventory:
@@ -230,6 +234,7 @@ func _restat(peer_id: int) -> void:
 func _apply_gear(tick: int) -> void:
 	_apply_heals(tick)
 	_apply_moves(tick)
+	_spend_throws(tick)
 	for peer_id: int in _gear:
 		var player := world.player(peer_id)
 		if player == null:
@@ -271,6 +276,32 @@ func _apply_heals(tick: int) -> void:
 					player.flask_charges = player.flask_max
 					player.revives = 0
 					Status.clear(player.status_meter, player.status_left)
+
+
+## A throw at its release tick takes its item from the first hotbar cell holding it, once per
+## tick.
+func _spend_throws(tick: int) -> void:
+	var release := Throws.release_tick(Tuning.data())
+	for peer_id: int in _inventories:
+		var player := world.player(peer_id)
+		if (
+			player == null
+			or player.action != SimPlayer.Action.THROW
+			or player.action_time != release
+			or _spent.get(peer_id, -1) >= tick
+		):
+			continue
+		_spent[peer_id] = tick
+		var inv: Inventory = _inventories[peer_id]
+		var item := Items.def(player.throwing)
+		for cell in Inventory.BELT:
+			var stack := inv.at(cell)
+			if item != null and stack != null and stack.id == item.id:
+				var before := inv.cell_dict()
+				inv.drop(cell, 1)
+				_restat(peer_id)
+				changed.emit(peer_id, inv.changes_since(before))
+				break
 
 
 func _apply_moves(tick: int) -> void:

@@ -92,6 +92,8 @@ static func _fill() -> void:
 		"flask_charges": u8,
 		"flask_max": u8,
 		"revives": u8,
+		"throwing": u8,
+		"throw_item": u8,
 		"phase": u8,
 		"awareness": u8,
 		"crouched": NetworkSchemas.bool8(),
@@ -118,6 +120,7 @@ static func _fill() -> void:
 		"bolt_damage": PackedFloats.new(),
 		"bolt_hits": PackedMasks.new(),
 		"bolt_pierce": PackedCounters.new(),
+		"bolt_item": PackedCounters.new(),
 		"status_meter": Statuses.new(),
 		"status_left": Statuses.new(),
 		# Packed groups (pack/unpack).

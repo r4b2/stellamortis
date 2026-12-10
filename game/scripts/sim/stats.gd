@@ -44,6 +44,9 @@ var carry := 0.0
 var parry_window := 1.0
 var gather := 1.0
 var flags: Dictionary[StringName, bool] = {}
+## M53: the Items indices of the throwables on the hotbar (Inventory.BELT), what Throws.start
+## lets go.
+var throwables := PackedInt32Array()
 
 
 ## Whether a perk flag is on.
@@ -94,6 +97,11 @@ static func of(inventory: Inventory, perks: Array[StringName] = []) -> Stats:
 	stats.roll_cost = maxf(STAMINA_FLOOR, 1.0 - _pct(sums, AttributeDef.Stat.ROLL_COST))
 	stats.parry_window = 1.0 + _pct(sums, AttributeDef.Stat.PARRY_WINDOW)
 	stats.gather = 1.0 + _pct(sums, AttributeDef.Stat.GATHER)
+	for cell in Inventory.BELT:
+		var stack := inventory.at(cell)
+		var def := Items.by_id(stack.id) if stack else null
+		if def != null and def.kind == ItemDef.Kind.THROWABLE:
+			stats.throwables.append(Items.index(stack.id))
 	return stats
 
 

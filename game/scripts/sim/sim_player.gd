@@ -10,15 +10,28 @@ extends CharacterBody3D
 ## input arrives late, the server resimulates this player and the dodge still counts.
 
 ## Append only (a u8 on the wire). JUMP_ATTACK, CHARGE and SKILL are M48's moves; ATTACK,
-## JUMP_ATTACK and SKILL swing `attack` (swinging()). DOWNED is M56's (Downed).
+## JUMP_ATTACK and SKILL swing `attack` (swinging()). DOWNED is M56's (Downed), THROW M53's.
 enum Action {
-	NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT, JUMP_ATTACK, CHARGE, SKILL, DRINK, DOWNED
+	NONE,
+	ATTACK,
+	ROLL,
+	BLOCK,
+	STAGGER,
+	DEAD,
+	DRAW,
+	SHOOT,
+	JUMP_ATTACK,
+	CHARGE,
+	SKILL,
+	DRINK,
+	DOWNED,
+	THROW,
 }
 ## The weapon set in use (M47): SWORD is set 1 (main and off hand), CROSSBOW set 2 (the ranged
 ## cell, which holds any weapon). The names stay from M3, when the sets were those two weapons.
 enum Weapon { SWORD, CROSSBOW }
 ## What a press waits for in the input buffer.
-enum Queued { NOTHING, LIGHT, HEAVY, ROLL, SKILL, DRINK }
+enum Queued { NOTHING, LIGHT, HEAVY, ROLL, SKILL, DRINK, THROW }
 
 const HEIGHT := 1.8
 const RADIUS := 0.4
@@ -93,6 +106,8 @@ const STATE := [
 	"flask_max",
 	"revives",
 	"revive_progress",
+	"throwing",
+	"bolt_item",
 ]
 const MOTION := ["up", "ref_forward", "facing", "grounded", "crouched", "action_dir"]
 const COMBAT := [
@@ -125,12 +140,15 @@ const COMBAT := [
 	"flask_max",
 	"revives",
 	"revive_progress",
+	"throwing",
 ]
 ## A player bolt's types when the crossbow has none of its own.
 const BOLT_SHARES: Dictionary[int, float] = {Combat.DamageType.PIERCE: 1.0}
 ## The worn gear combat reads (Loadout): set only by the server (Inventories), as part of COMBAT.
 const GEAR := ["main_hand", "off_hand", "ranged", "armor", "burden", "flask_max"]
-const BOLTS := ["bolt_pos", "bolt_vel", "bolt_life", "bolt_damage", "bolt_hits", "bolt_pierce"]
+const BOLTS := [
+	"bolt_pos", "bolt_vel", "bolt_life", "bolt_damage", "bolt_hits", "bolt_pierce", "bolt_item"
+]
 const SYNCED := ["transform", "velocity", "net_motion", "net_combat", "net_bolts"]
 
 var peer_id := 0
@@ -186,6 +204,11 @@ var bolt_damage := PackedFloat32Array()
 ## (AttackDef.pierce) before the next one ends it.
 var bolt_hits := PackedInt32Array()
 var bolt_pierce := PackedInt32Array()
+## M53: the Items index a bolt slot flies with: a THROWABLE bursts (Throws), a BOLT is its
+## ammunition (PlayerBolts.fly), 0 a plain bolt.
+var bolt_item := PackedInt32Array()
+## M53: the Items index of the throwable the input picks, held from the press to the release.
+var throwing := 0
 ## Ticks left in which a heavy press is the guard counter (after a blocked hit).
 var guard_left := 0
 ## Ticks until the weapon skill can be used again.
@@ -248,6 +271,7 @@ func _init() -> void:
 		bolt_damage.append(0.0)
 		bolt_hits.append(0)
 		bolt_pierce.append(0)
+		bolt_item.append(0)
 	# Long enough to follow a stair down; snapping never applies while moving up (jumps).
 	floor_snap_length = STEP_HEIGHT
 	floor_max_angle = deg_to_rad(50.0)
@@ -304,6 +328,9 @@ func place(feet: Vector3, forward := Vector3.FORWARD) -> void:
 func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	if EventLog.collect:
 		EventLog.begin(self, tick)
+	# The throwable the input picks, until a throw holds it (Throws.start).
+	if action != Action.THROW:
+		throwing = controls.throw_item
 	step(controls.move, controls.yaw, controls.buttons, delta, controls.pitch, controls.weapon)
 
 
@@ -360,7 +387,7 @@ func step(
 			horizontal_target = wish * t.walk_speed * t.drink_move
 		Action.DOWNED:
 			horizontal_target = Downed.crawl(self, wish, t)
-		Action.DRAW, Action.SHOOT:
+		Action.DRAW, Action.SHOOT, Action.THROW:
 			horizontal_target = wish * t.aim_speed
 			facing = look_forward
 		Action.BLOCK, Action.CHARGE:
@@ -444,7 +471,7 @@ func step(
 		_defend(t)
 		_use_portal()
 	if swinging():
-		_strike(yaw, pitch, t)
+		PlayerHits.strike(self, yaw, pitch, t)
 	PlayerBolts.fly(self, delta, t)
 
 
@@ -580,6 +607,8 @@ func _buffer(pressed: int, t: Tuning) -> void:
 		queued = Queued.SKILL
 	elif pressed & PlayerControls.Buttons.DRINK:
 		queued = Queued.DRINK
+	elif pressed & PlayerControls.Buttons.THROW:
+		queued = Queued.THROW
 	else:
 		queued_age += 1
 		if queued_age > Combat.ticks(t.input_buffer):
@@ -611,6 +640,8 @@ func _advance_action(
 			EventLog.note("roll", {"peer": peer_id})
 	elif queued == Queued.DRINK:
 		Flask.start(self)
+	elif queued == Queued.THROW:
+		Throws.start(self, look_forward, t)
 	elif queued == Queued.SKILL:
 		queued = Queued.NOTHING
 		var skill := weapon_type().skill
@@ -659,6 +690,7 @@ func _advance_action(
 ##   recovery of the last part.
 ## - DRINK (M52, Flask): the rules are Flask.start and Flask.keep.
 ## - DOWNED (M56): the rules are in Downed (fall, keep, struck, revive).
+## - THROW (M53): the rules are Throws.start and Throws.keep.
 ## - A hit staggers every action but a `stance` window (in_stance), a block (_take_hit) and a
 ##   flinch under the armor's poise (Loadout.poise; a drink always); death ends every action.
 func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pitch: float) -> bool:
@@ -727,6 +759,8 @@ func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pi
 			busy = Flask.keep(self, t)
 		Action.DOWNED:
 			busy = Downed.keep(self, t)
+		Action.THROW:
+			busy = Throws.keep(self, yaw, pitch, t)
 		_:
 			busy = false
 	if not busy and action != Action.NONE:
@@ -833,33 +867,6 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 	velocity += _tangent(global_position - enemy.global_position, up) * def.knockback * push
 	if health <= 0.0:
 		Downed.fall(self)
-
-
-## The current swing's hits: each enemy at most once per swing, in its area `offset` ahead; a
-## shot (`bolts`) fires on its first active tick instead. What a hit does: PlayerHits.melee.
-func _strike(yaw: float, pitch: float, t: Tuning) -> void:
-	var def := Combat.player_attack(attack)
-	if action_time <= def.windup_ticks() or action_time > def.active_end_ticks():
-		return
-	if def.bolts > 0:
-		if action_time == def.windup_ticks() + 1:
-			PlayerBolts.fire(self, def, yaw, pitch, t)
-		return
-	if not def.melee():
-		return
-	var origin := center() + facing * def.offset
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		if enemy.action == Enemy.Action.HIDDEN:
-			continue
-		var bit := 1 << enemy.index
-		if swing_hits & bit or not enemy.alive():
-			continue
-		if Combat.in_arc(
-			origin, facing, up, def.reach, def.arc_degrees, enemy.center(), enemy.radius
-		):
-			swing_hits |= bit
-			PlayerHits.melee(self, enemy, def)
 
 
 ## Releases the drawn bolt (PlayerBolts.shoot).

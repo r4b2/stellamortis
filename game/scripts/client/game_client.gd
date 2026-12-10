@@ -672,6 +672,7 @@ func _read_controls(controls: PlayerControls) -> void:
 		held[&"skill"] = PlayerControls.Buttons.SKILL
 		held[&"drink"] = PlayerControls.Buttons.DRINK
 		held[&"interact"] = PlayerControls.Buttons.USE
+		_hud.hotbar.fill(controls)
 	for action: StringName in held:
 		if Input.is_action_pressed(action):
 			controls.buttons |= held[action]
@@ -941,7 +942,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"character") and me != null and not _panel.visible:
 		_hud.character.toggle()
 	elif Hotbar.cell_for(event) >= 0:
-		send_intent(Net.Op.USE, Hotbar.cell_for(event))
+		if not _hud.hotbar.pick(inventory, Hotbar.cell_for(event)):
+			send_intent(Net.Op.USE, Hotbar.cell_for(event))
 	elif _panel.visible:
 		_panel.handle_event(event)
 	elif event.is_action(&"emote_wheel") and not event.is_echo() and me != null:

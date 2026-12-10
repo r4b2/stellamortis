@@ -19,8 +19,8 @@ static func shoot(p: SimPlayer, yaw: float, pitch: float, t: Tuning) -> void:
 		* type.shot_damage
 		* Loadout.damage_scale(p.ranged)
 	)
-	var muzzle := _muzzle(p)
-	_launch(p, slot, muzzle, (Combat.aim_target(p, yaw, pitch) - muzzle).normalized() * speed, t)
+	var muzzle := muzzle(p)
+	launch(p, slot, muzzle, (Combat.aim_target(p, yaw, pitch) - muzzle).normalized() * speed, t)
 	p.bolt_damage[slot] = damage
 	p._spend(lerpf(t.bolt_stamina_min, t.bolt_stamina_max, p.charge) * type.shot_stamina, t)
 
@@ -28,7 +28,7 @@ static func shoot(p: SimPlayer, yaw: float, pitch: float, t: Tuning) -> void:
 ## A skill's shot: def.bolts bolts fanned over spread_degrees toward the crosshair, from free
 ## slots (the first ones when none is free), each passing def.pierce enemies.
 static func fire(p: SimPlayer, def: AttackDef, yaw: float, pitch: float, t: Tuning) -> void:
-	var muzzle := _muzzle(p)
+	var muzzle := muzzle(p)
 	var base := (Combat.aim_target(p, yaw, pitch) - muzzle).normalized() * def.bolt_speed
 	for n in def.bolts:
 		var slot := p.bolt_life.find(0)
@@ -37,7 +37,7 @@ static func fire(p: SimPlayer, def: AttackDef, yaw: float, pitch: float, t: Tuni
 		var fan := 0.0
 		if def.bolts > 1:
 			fan = deg_to_rad(def.spread_degrees) * (float(n) / (def.bolts - 1) - 0.5)
-		_launch(p, slot, muzzle, base.rotated(p.up, fan), t)
+		launch(p, slot, muzzle, base.rotated(p.up, fan), t)
 		p.bolt_damage[slot] = def.damage * Loadout.damage_scale(p.active_item())
 		p.bolt_pierce[slot] += def.pierce
 
@@ -65,15 +65,16 @@ static func catch(p: SimPlayer, t: Tuning) -> void:
 			return
 
 
-static func _muzzle(p: SimPlayer) -> Vector3:
+static func muzzle(p: SimPlayer) -> Vector3:
 	return p.global_position + p.up * 1.3 + p.facing * 0.4 + p.facing.cross(p.up) * 0.15
 
 
-static func _launch(p: SimPlayer, slot: int, at: Vector3, velocity: Vector3, t: Tuning) -> void:
+static func launch(p: SimPlayer, slot: int, at: Vector3, velocity: Vector3, t: Tuning) -> void:
 	p.bolt_pos[slot] = at
 	p.bolt_vel[slot] = velocity
 	p.bolt_life[slot] = Combat.ticks(t.bolt_life)
 	p.bolt_hits[slot] = 0
+	p.bolt_item[slot] = 0
 	# The bolt_pierce perk flag (M57): every bolt passes one more enemy.
 	p.bolt_pierce[slot] = 1 if p.stats.has(&"bolt_pierce") else 0
 
@@ -83,6 +84,9 @@ static func _launch(p: SimPlayer, slot: int, at: Vector3, velocity: Vector3, t: 
 static func fly(p: SimPlayer, delta: float, t: Tuning) -> void:
 	for i in SimPlayer.MAX_BOLTS:
 		if p.bolt_life[i] <= 0:
+			continue
+		if Throws.thrown(p, i):
+			Throws.fly(p, i, delta)
 			continue
 		p.bolt_life[i] -= 1
 		var from := p.bolt_pos[i]

@@ -5,6 +5,33 @@ extends RefCounted
 ## on an unaware one. Runs inside the player's own tick, like the rest of SimPlayer.
 
 
+## The current swing's hits: each enemy at most once per swing, in its area `offset` ahead; a
+## shot (`bolts`) fires on its first active tick instead. What a hit does: PlayerHits.melee.
+static func strike(p: SimPlayer, yaw: float, pitch: float, t: Tuning) -> void:
+	var def := Combat.player_attack(p.attack)
+	if p.action_time <= def.windup_ticks() or p.action_time > def.active_end_ticks():
+		return
+	if def.bolts > 0:
+		if p.action_time == def.windup_ticks() + 1:
+			PlayerBolts.fire(p, def, yaw, pitch, t)
+		return
+	if not def.melee():
+		return
+	var origin := p.center() + p.facing * def.offset
+	for node in p.get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		if enemy.action == Enemy.Action.HIDDEN:
+			continue
+		var bit := 1 << enemy.index
+		if p.swing_hits & bit or not enemy.alive():
+			continue
+		if Combat.in_arc(
+			origin, p.facing, p.up, def.reach, def.arc_degrees, enemy.center(), enemy.radius
+		):
+			p.swing_hits |= bit
+			melee(p, enemy, def)
+
+
 ## One swing landing on one enemy (the caller checked the area and swing_hits).
 static func melee(p: SimPlayer, enemy: Enemy, def: AttackDef) -> void:
 	var type := p.weapon_type()

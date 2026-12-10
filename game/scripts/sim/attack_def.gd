@@ -56,6 +56,10 @@ extends Resource
 @export var through := false
 ## Shots: how many enemies a bolt passes through before the next one ends it.
 @export var pierce := 0
+## Throws (M53, Throws.burst): the radius in metres every enemy in takes the hit; a `lure` hurts
+## no one and turns the unaware ones in it toward the point instead (the noise stone).
+@export var burst := 0.0
+@export var lure := false
 ## Animation of the model that uses it (EnemyView, PlayerView), stretched to windup + active +
 ## recover.
 @export var animation: StringName = &"Sword_Regular_A"

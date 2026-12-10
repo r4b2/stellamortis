@@ -23,6 +23,8 @@ enum Cell {
 }
 
 const BAG_SIZE := 32
+## M53: bag cells 0 to BELT - 1 are the hotbar's keys (Hotbar.USE_ACTIONS): what can be thrown.
+const BELT := 6
 const CELLS := 43
 
 ## The gear cell of each ItemDef.Slot (TRINKET: the first, see _gear_cell).

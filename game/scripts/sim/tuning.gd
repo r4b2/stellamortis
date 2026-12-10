@@ -61,6 +61,14 @@ static var _data: Tuning
 @export var drink_windup := 0.6
 @export var drink_time := 1.2
 @export var drink_move := 0.4
+## M53 throws (Throws): released throw_windup seconds after the press, the action ends at
+## throw_time; the pot leaves at throw_speed m/s toward the crosshair plus throw_lift m/s up (an
+## arc under gravity), costs throw_stamina, and bursts where it hits or after bolt_life.
+@export var throw_windup := 0.35
+@export var throw_time := 0.7
+@export var throw_speed := 16.0
+@export var throw_lift := 3.0
+@export var throw_stamina := 10.0
 ## M56 downed (Downed): at zero health with a standing ally within downed_ally_range metres a
 ## player goes down for downed_time seconds (times revive_shrink per revive since the last
 ## respawn or rest, never under revive_floor of it), crawling at downed_move of the walk speed.
