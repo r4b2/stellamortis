@@ -101,7 +101,7 @@ func test_a_hit_alerts_and_the_warden_always_is() -> void:
 
 func test_a_backstab_on_an_unaware_enemy_multiplies_and_breaks_poise() -> void:
 	_stand(Vector3(0, 0, -2))
-	var heavy := Combat.player_attack(&"heavy")
+	var heavy := Combat.attack(&"heavy")
 	_player.attack = Combat.player_attack_index(&"heavy")
 	_enemy.awareness = Enemy.Awareness.ALERTED
 	var before := _enemy.health

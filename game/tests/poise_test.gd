@@ -40,7 +40,7 @@ func _run(ticks: int) -> void:
 func _swing(id: StringName) -> float:
 	_player.attack = Combat.player_attack_index(id)
 	var before := _enemy.health
-	PlayerHits.melee(_player, _enemy, Combat.player_attack(id))
+	PlayerHits.melee(_player, _enemy, Combat.attack(id))
 	return before - _enemy.health
 
 
