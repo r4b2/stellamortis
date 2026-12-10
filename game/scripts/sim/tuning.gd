@@ -53,6 +53,12 @@ static var _data: Tuning
 ## Hit stun when struck unguarded, and the invulnerability after any hit (no double hits).
 @export var hurt_time := 0.35
 @export var hurt_invulnerable := 0.45
+## M52 flask (Flask): a drink heals flask_heal after drink_windup seconds (a hit before that
+## wastes nothing), ends after drink_time, walking at drink_move of the walk speed.
+@export var flask_heal := 45.0
+@export var drink_windup := 0.6
+@export var drink_time := 1.2
+@export var drink_move := 0.4
 ## M49 sneak: walking speed crouched (no sprint), the share of an enemy's hearing a crouched or a
 ## sprinting move makes, and the speed under which a player makes no sound.
 @export var crouch_speed := 2.2

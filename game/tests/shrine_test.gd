@@ -45,6 +45,7 @@ func _stand(at: Vector3) -> void:
 	_player.velocity = Vector3.ZERO
 	_player.grounded = true
 	_player.action = SimPlayer.Action.NONE
+	_player.invulnerable = 0
 	_player.health = _player.max_health()
 
 
@@ -158,7 +159,8 @@ func test_a_hit_or_a_step_breaks_the_rest() -> void:
 	var site := _site(0)
 	_stand(site.position)
 	assert_bool(_shrines.use(PEER, site.key())).is_true()
-	_player.health -= 5.0
+	# A hit (any hit sets invulnerable); damage over time alone does not break it.
+	_player.invulnerable = 5
 	_shrines.advance(Shrines.REST_SECONDS + 1.0)
 	assert_bool(_shrines.rested.has(PEER)).is_false()
 	assert_array(_sent).contains([[PEER, &"notice", ["Rest broken"]]])

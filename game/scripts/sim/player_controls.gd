@@ -14,6 +14,8 @@ enum Buttons {
 	SKILL = 64,
 	## M49: a toggle on the press (SimPlayer.crouched).
 	CROUCH = 128,
+	## M52: drink from the flask (Flask).
+	DRINK = 256,
 }
 
 ## The input properties netfox sends.

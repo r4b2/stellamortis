@@ -232,6 +232,25 @@ static func state_fields(origin: Vector3, health: float, action: int) -> Diction
 	}
 
 
+## Event log: an enemy's hit on a player (taken, blocked or parried), and the death it caused.
+static func enemy_hit(
+	player: SimPlayer, enemy: Enemy, def: AttackDef, health_before: float, blocking: bool
+) -> void:
+	var parried := blocking and enemy.parried and player.health == health_before
+	var fields := {
+		"attacker": enemy.index,
+		"kind": Combat.ENEMY_KINDS[enemy.kind],
+		"target": player.peer_id,
+		"attack": attack_id(def),
+		"damage": snappedf(health_before - player.health, 0.01),
+		"blocked": blocking and not parried,
+		"parried": parried,
+	}
+	note("parry" if parried else "hit", fields)
+	if health_before > 0.0 and player.health <= 0.0:
+		note("death", {"who": player.peer_id, "attack": fields["attack"], "enemy": enemy.index})
+
+
 ## Event log: this player's hit on an enemy, and its kill when the hit was the last.
 static func player_hit(peer_id: int, enemy: Enemy, attack_id: StringName, damage: float) -> void:
 	if damage <= 0.0:

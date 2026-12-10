@@ -20,7 +20,7 @@ const REACH_SLACK := 1.0
 var net: Net
 ## The players node of the World (children "Player<peer id>").
 var players: Node
-## Server only: heals go through its per-tick queue (rollback replays them).
+## Server only: rests go through its per-tick queue (rollback replays them).
 var inventories: Inventories
 ## Server only: runs rests in _process.
 var server := false
@@ -28,7 +28,7 @@ var server := false
 var lit := {}
 ## Peer id -> key of the shrine it last rested at (a client knows only its own).
 var rested := {}
-## Server only: peer id -> [key, seconds left, health at the start].
+## Server only: peer id -> [key, seconds left].
 var resting := {}
 
 var _peers := {}
@@ -111,12 +111,13 @@ func use(peer_id: int, key: String) -> bool:
 		for id: int in _peers:
 			_send(id, &"shrine_lit", [key])
 		_send(peer_id, &"notice", ["Shrine lit"])
-	resting[peer_id] = [key, REST_SECONDS, player.health]
+	resting[peer_id] = [key, REST_SECONDS]
 	_send(peer_id, &"notice", ["Resting..."])
 	return true
 
 
-## Server: rests go on by delta seconds; one that holds to the end heals and sets the shrine.
+## Server: rests go on by delta seconds; one that holds to the end heals, fills the flask, clears
+## statuses and sets the shrine. A hit breaks it (damage over time does not: it is cleared).
 func advance(delta: float) -> void:
 	for peer_id: int in resting.keys():
 		var rest: Array = resting[peer_id]
@@ -127,7 +128,7 @@ func advance(delta: float) -> void:
 		if (
 			player.action == SimPlayer.Action.DEAD
 			or not Party.player_holds(player)
-			or player.health < float(rest[2])
+			or player.invulnerable > 0
 		):
 			resting.erase(peer_id)
 			_send(peer_id, &"notice", ["Rest broken"])
@@ -138,7 +139,7 @@ func advance(delta: float) -> void:
 		resting.erase(peer_id)
 		rested[peer_id] = rest[0]
 		if inventories != null:
-			inventories.heal(peer_id, player.max_health())
+			inventories.rest(peer_id)
 		_send(peer_id, &"rested", [rest[0]])
 		_send(peer_id, &"notice", ["Rested: you will wake here"])
 

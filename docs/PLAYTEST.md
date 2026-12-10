@@ -460,3 +460,4 @@ Task 1 (the sim; the inventory panel's equip load line, the weapon bar and the s
 ## M52 Shrines and flask
 
 - [ ] Task 1 (rest and respawn): stand at the arrival's shrine spot (14 m right of the arrival ring, no model until task 3), press E: "Resting..." then after 3 s "Rested: you will wake here" and full health; a step or a hit in those 3 s says "Rest broken". Die: you wake beside that shrine, also after leaving and joining the world again. Is 3 s right?
+- [ ] Task 2 (flask): R drinks: a short raise (0.6 s) and then +45 health and one of 3 charges gone (the bag's FLASK cell, the paper doll's bottom left); you can walk slowly while drinking, but not roll out. A hit during the raise staggers you and the charge stays. With no charges R does nothing. A rest at a shrine fills the flask and clears bleed, burn, frostbite and poison; a death fills it too. An old character gets a flask in the FLASK cell on its first join. Are 3 charges of 45 and the 0.6 s raise right?

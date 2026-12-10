@@ -14,6 +14,8 @@ const KEYS := {
 	&"skill": [KEY_F],
 	# Z, not V: V is inv_split.
 	&"crouch": [KEY_Z],
+	# R is also inv_sort, but only while the inventory panel is open (no fight input then).
+	&"drink": [KEY_R],
 	&"roll": [KEY_CTRL, KEY_C],
 	&"copy_room": [KEY_F2],
 	&"toggle_debug": [KEY_F3],

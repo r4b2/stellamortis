@@ -32,6 +32,7 @@ const GEAR_POS := {
 	Inventory.Cell.BOLTS: Vector2i(2, 3),
 	Inventory.Cell.TRINKET_A: Vector2i(0, 4),
 	Inventory.Cell.TRINKET_B: Vector2i(2, 4),
+	Inventory.Cell.FLASK: Vector2i(0, 5),
 }
 const CAPTIONS := {
 	Inventory.Cell.HELM: "HELM",
@@ -44,6 +45,7 @@ const CAPTIONS := {
 	Inventory.Cell.BOLTS: "BOLTS",
 	Inventory.Cell.TRINKET_A: "CHARM",
 	Inventory.Cell.TRINKET_B: "CHARM",
+	Inventory.Cell.FLASK: "FLASK",
 }
 ## Key actions the panel takes while open, first match wins.
 const ACTIONS: Array[StringName] = [
@@ -151,7 +153,7 @@ func _ready() -> void:
 	show_inventory(inventory)
 
 
-## The 10 gear cells around the figure.
+## The 11 gear cells around the figure.
 func _doll() -> Control:
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -162,7 +164,7 @@ func _doll() -> Control:
 		cells[GEAR_POS[cell]] = _slot(cell, CAPTIONS[cell])
 	var figure := Figure.new()
 	figure.custom_minimum_size = Vector2(96.0, 0.0)
-	for row in 5:
+	for row in 6:
 		for column in 3:
 			if column == 1:
 				if row == 0:

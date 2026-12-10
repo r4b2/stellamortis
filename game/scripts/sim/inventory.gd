@@ -1,6 +1,6 @@
 class_name Inventory
 extends RefCounted
-## One player's items (M23, pure data, no nodes): a bag of 32 cells and, apart from it, 10 gear
+## One player's items (M23, pure data, no nodes): a bag of 32 cells and, apart from it, 11 gear
 ## cells that hold what is worn, so worn gear takes no bag space. A cell number is 0 to 31 for
 ## the bag and 32 and up for gear (Cell). Every operation checks its arguments, because the
 ## intents come from clients, and returns whether it changed anything; none asserts or throws.
@@ -18,10 +18,12 @@ enum Cell {
 	TRINKET_A = 39,
 	TRINKET_B = 40,
 	BOLTS = 41,
+	## M52: the healing flask (its charges are SimPlayer.flask_max).
+	FLASK = 42,
 }
 
 const BAG_SIZE := 32
-const CELLS := 42
+const CELLS := 43
 
 ## The gear cell of each ItemDef.Slot (TRINKET: the first, see _gear_cell).
 const SLOT_CELL := {
@@ -34,6 +36,7 @@ const SLOT_CELL := {
 	ItemDef.Slot.CAPE: Cell.CAPE,
 	ItemDef.Slot.TRINKET: Cell.TRINKET_A,
 	ItemDef.Slot.BOLTS: Cell.BOLTS,
+	ItemDef.Slot.FLASK: Cell.FLASK,
 }
 
 ## Cells by number, null where empty.
@@ -51,6 +54,7 @@ static func starting_kit() -> Inventory:
 	inventory.cells[Cell.OFF] = Stack.new(&"shield_wood", 1)
 	inventory.cells[Cell.RANGED] = Stack.new(&"crossbow", 1)
 	inventory.cells[Cell.BOLTS] = Stack.new(&"bolt", 20)
+	inventory.cells[Cell.FLASK] = Stack.new(&"flask", 1)
 	return inventory
 
 
@@ -65,9 +69,13 @@ static func new_character_kit() -> Inventory:
 
 ## The inventory a joining character starts with: the saved one, else a new character's kit.
 static func for_character(character: Dictionary) -> Inventory:
-	if character.get("inventory") is Dictionary:
-		return from_dict(character["inventory"])
-	return new_character_kit()
+	if not character.get("inventory") is Dictionary:
+		return new_character_kit()
+	var inventory := from_dict(character["inventory"])
+	# Characters from before M52 get the flask once (one they hold anywhere stays theirs).
+	if inventory.at(Cell.FLASK) == null and inventory.count_of(&"flask") == 0:
+		inventory.cells[Cell.FLASK] = Stack.new(&"flask", 1)
+	return inventory
 
 
 static func is_gear(cell: int) -> bool:

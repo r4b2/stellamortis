@@ -20,7 +20,8 @@ var net: Net
 var world: World
 
 var _inventories := {}
-## Peer id -> [main_hand, off_hand, ranged, armor, burden], from Loadout.of at the last change.
+## Peer id -> [main_hand, off_hand, ranged, armor, burden, flask], from Loadout.of at the last
+## change.
 var _gear := {}
 ## Peer to the Stats of what it wears (server only, put on the player with the gear).
 var _stats := {}
@@ -28,7 +29,8 @@ var _stats := {}
 var _ids := {}
 ## Peer id -> [second, intents counted in it].
 var _rate := {}
-## Peer id -> [[tick, health], ...]: heals still to be written at their tick (see _apply_gear).
+## Peer id -> [[tick, health, rest], ...]: heals still to be written at their tick (see
+## _apply_gear); a rest (M52) also fills the flask and clears statuses.
 var _heals := {}
 
 
@@ -158,10 +160,16 @@ func _use(peer_id: int, inv: Inventory, cell: int) -> bool:
 
 
 ## Heals a player by amount from the next tick on (capped at its maximum; rollback replays it).
-func heal(peer_id: int, amount: float) -> void:
+func heal(peer_id: int, amount: float, rest := false) -> void:
 	var list: Array = _heals.get(peer_id, [])
-	list.append([NetworkTime.tick + 1, amount])
+	list.append([NetworkTime.tick + 1, amount, rest])
 	_heals[peer_id] = list
+
+
+## A finished rest at a shrine (M52): full health, a full flask and no statuses from the next
+## tick on, the same way as a heal.
+func rest(peer_id: int) -> void:
+	heal(peer_id, INF, true)
 
 
 func _on_intent(peer_id: int, op: int, a: int, b: int) -> void:
@@ -177,7 +185,14 @@ func _on_intent(peer_id: int, op: int, a: int, b: int) -> void:
 
 func _loadout_ints(inv: Inventory) -> Array[int]:
 	var loadout := Loadout.of(inv)
-	return [loadout.main_hand, loadout.off_hand, loadout.ranged, loadout.armor, loadout.burden]
+	return [
+		loadout.main_hand,
+		loadout.off_hand,
+		loadout.ranged,
+		loadout.armor,
+		loadout.burden,
+		loadout.flask,
+	]
 
 
 ## After every rollback step, before netfox records the tick: the players wear what their
@@ -204,6 +219,9 @@ func _apply_gear(tick: int) -> void:
 			player.ranged = ints[2]
 			player.armor = ints[3]
 			player.burden = ints[4]
+		# A flask taken off takes its charges along; a new one fills at the next rest.
+		player.flask_max = ints[5]
+		player.flask_charges = mini(player.flask_charges, player.flask_max)
 
 
 ## A heal belongs to the tick it was asked in: applied there every time that tick runs, so a
@@ -217,3 +235,6 @@ func _apply_heals(tick: int) -> void:
 				list.remove_at(i)
 			elif list[i][0] == tick and player != null:
 				player.health = minf(player.health + list[i][1], player.max_health())
+				if list[i][2]:
+					player.flask_charges = player.flask_max
+					Status.clear(player.status_meter, player.status_left)

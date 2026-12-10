@@ -1,6 +1,6 @@
 class_name Loadout
 extends RefCounted
-## What combat needs from an Inventory (M23): five small ints that travel in the rolled back
+## What combat needs from an Inventory (M23): six small ints that travel in the rolled back
 ## state (SimPlayer.GEAR) and the rules that read them. Nothing else about items reaches the
 ## simulation. Item indices are Items.IDS; 0 is "nothing worn".
 
@@ -15,6 +15,8 @@ var ranged := 0
 var armor := 0
 ## The Burden of the worn gear (equip_load against Tuning.equip_load_max).
 var burden := 0
+## M52: the worn flask's charges (0 without one).
+var flask := 0
 
 
 static func of(inventory: Inventory) -> Loadout:
@@ -29,6 +31,8 @@ static func of(inventory: Inventory) -> Loadout:
 	total += armor_attributes(inventory)
 	loadout.armor = clampi(roundi(total), 0, 255)
 	loadout.burden = burden_of(equip_load(inventory), Tuning.data())
+	var flask := Items.def(_worn(inventory, Inventory.Cell.FLASK))
+	loadout.flask = flask.charges if flask else 0
 	return loadout
 
 

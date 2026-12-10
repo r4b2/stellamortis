@@ -3,9 +3,9 @@ extends Resource
 ## One kind of item (M23). Files live in res://data/items/, the id is the file name; Items.ids
 ## numbers them for the rolled back state.
 
-enum Kind { WEAPON, SHIELD, RANGED, ARMOR, TRINKET, MATERIAL, BOLT, CONSUMABLE }
+enum Kind { WEAPON, SHIELD, RANGED, ARMOR, TRINKET, MATERIAL, BOLT, CONSUMABLE, FLASK }
 ## The gear slot an item goes to (NONE: bag only).
-enum Slot { NONE, MAIN, OFF, RANGED, HELM, CHEST, LEGS, CAPE, TRINKET, BOLTS }
+enum Slot { NONE, MAIN, OFF, RANGED, HELM, CHEST, LEGS, CAPE, TRINKET, BOLTS, FLASK }
 
 ## Rarity colors, the one place color is spent on loot (M51, docs/STYLE.md): bone, green, teal,
 ## violet, rose. The same in every realm; each stays clear of the meaning colors (ember, gate
@@ -44,6 +44,8 @@ const RARITY_COLORS: Array[Color] = [
 @export var stamina := 0.0
 ## Consumables: health restored.
 @export var heal := 0.0
+## Flasks (M52): the charges a rest fills (SimPlayer.flask_max while worn).
+@export var charges := 0
 @export var icon: Texture2D
 ## The generator id of its look (`Generators`: sword, axe, round_shield, helm, ...), empty for
 ## items with no model, and the generator's params (sizes, material roles, wear).

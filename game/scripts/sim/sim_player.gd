@@ -11,12 +11,14 @@ extends CharacterBody3D
 
 ## Append only (a u8 on the wire). JUMP_ATTACK, CHARGE and SKILL are M48's moves; ATTACK,
 ## JUMP_ATTACK and SKILL swing `attack` (swinging()).
-enum Action { NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT, JUMP_ATTACK, CHARGE, SKILL }
+enum Action {
+	NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT, JUMP_ATTACK, CHARGE, SKILL, DRINK
+}
 ## The weapon set in use (M47): SWORD is set 1 (main and off hand), CROSSBOW set 2 (the ranged
 ## cell, which holds any weapon). The names stay from M3, when the sets were those two weapons.
 enum Weapon { SWORD, CROSSBOW }
 ## What a press waits for in the input buffer.
-enum Queued { NOTHING, LIGHT, HEAVY, ROLL, SKILL }
+enum Queued { NOTHING, LIGHT, HEAVY, ROLL, SKILL, DRINK }
 
 const HEIGHT := 1.8
 const RADIUS := 0.4
@@ -87,6 +89,8 @@ const STATE := [
 	"bolt_pierce",
 	"status_meter",
 	"status_left",
+	"flask_charges",
+	"flask_max",
 ]
 const MOTION := ["up", "ref_forward", "facing", "grounded", "crouched", "action_dir"]
 const COMBAT := [
@@ -115,11 +119,13 @@ const COMBAT := [
 	"skill_cooldown",
 	"status_meter",
 	"status_left",
+	"flask_charges",
+	"flask_max",
 ]
 ## A player bolt's types when the crossbow has none of its own.
 const BOLT_SHARES: Dictionary[int, float] = {Combat.DamageType.PIERCE: 1.0}
 ## The worn gear combat reads (Loadout): set only by the server (Inventories), as part of COMBAT.
-const GEAR := ["main_hand", "off_hand", "ranged", "armor", "burden"]
+const GEAR := ["main_hand", "off_hand", "ranged", "armor", "burden", "flask_max"]
 const BOLTS := ["bolt_pos", "bolt_vel", "bolt_life", "bolt_damage", "bolt_hits", "bolt_pierce"]
 const SYNCED := ["transform", "velocity", "net_motion", "net_combat", "net_bolts"]
 
@@ -183,6 +189,9 @@ var skill_cooldown := 0
 ## Status buildup and the ticks each effect still runs (Status, M50).
 var status_meter := Status.fresh()
 var status_left := Status.fresh()
+## M52 (Flask): charges left, and the worn flask's charges (server-set, GEAR).
+var flask_charges := 3
+var flask_max := 3
 ## Item indices (Items.IDS) of the worn main hand, off hand and crossbow, the armor total and
 ## the burden (Loadout). The starting kit until the server says otherwise.
 var main_hand := 0
@@ -338,6 +347,8 @@ func step(
 				* move_scale_of(t, burden)
 				* Status.walk_scale(self, t)
 			)
+		Action.DRINK:
+			horizontal_target = wish * t.walk_speed * t.drink_move
 		Action.DRAW, Action.SHOOT:
 			horizontal_target = wish * t.aim_speed
 			facing = look_forward
@@ -556,6 +567,8 @@ func _buffer(pressed: int, t: Tuning) -> void:
 		queued = Queued.HEAVY
 	elif pressed & PlayerControls.Buttons.SKILL:
 		queued = Queued.SKILL
+	elif pressed & PlayerControls.Buttons.DRINK:
+		queued = Queued.DRINK
 	else:
 		queued_age += 1
 		if queued_age > Combat.ticks(t.input_buffer):
@@ -585,6 +598,8 @@ func _advance_action(
 		_set_action(Action.ROLL)
 		if EventLog.server:
 			EventLog.note("roll", {"peer": peer_id})
+	elif queued == Queued.DRINK:
+		Flask.start(self)
 	elif queued == Queued.SKILL:
 		queued = Queued.NOTHING
 		var skill := weapon_type().skill
@@ -631,9 +646,9 @@ func _advance_action(
 ##   A roll cancels it (the heavy's stamina is spent).
 ## - SKILL runs its def, then its `next` at once (no stamina, no cooldown); a roll cancels the
 ##   recovery of the last part.
+## - DRINK (M52, Flask): the rules are Flask.start and Flask.keep.
 ## - A hit staggers every action but a `stance` window (in_stance), a block (_take_hit) and a
-##   flinch under the armor's poise (Loadout.poise); death
-##   ends every action.
+##   flinch under the armor's poise (Loadout.poise; a drink always); death ends every action.
 func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pitch: float) -> bool:
 	var busy := true
 	match action:
@@ -696,6 +711,8 @@ func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pi
 			busy = action_time < Combat.ticks(t.shoot_recover)
 		Action.BLOCK:
 			busy = buttons & PlayerControls.Buttons.BLOCK != 0 and queued == Queued.NOTHING
+		Action.DRINK:
+			busy = Flask.keep(self, t)
 		_:
 			busy = false
 	if not busy and action != Action.NONE:
@@ -759,21 +776,7 @@ func _take(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 	var blocking := action == Action.BLOCK
 	_take_hit(enemy, def, t)
 	if EventLog.server:
-		var parried := blocking and enemy.parried and health == health_before
-		var fields := {
-			"attacker": enemy.index,
-			"kind": Combat.ENEMY_KINDS[enemy.kind],
-			"target": peer_id,
-			"attack": EventLog.attack_id(def),
-			"damage": snappedf(health_before - health, 0.01),
-			"blocked": blocking and not parried,
-			"parried": parried,
-		}
-		EventLog.note("parry" if parried else "hit", fields)
-		if health_before > 0.0 and health <= 0.0:
-			EventLog.note(
-				"death", {"who": peer_id, "attack": fields["attack"], "enemy": enemy.index}
-			)
+		EventLog.enemy_hit(self, enemy, def, health_before, blocking)
 
 
 func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
@@ -807,7 +810,7 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 		Status.hit_player(self, def.buildup)
 		health -= Loadout.damage_taken(parts, armor, stats.resist)
 		# M49: a flinch under the armor's poise does not stagger.
-		if not in_stance() and def.flinch >= Loadout.poise(armor, t):
+		if action == Action.DRINK or (not in_stance() and def.flinch >= Loadout.poise(armor, t)):
 			_set_action(Action.STAGGER, Combat.ticks(t.hurt_time))
 	velocity += _tangent(global_position - enemy.global_position, up) * def.knockback * push
 	if health <= 0.0:
@@ -889,6 +892,7 @@ func _respawn(t: Tuning) -> void:
 	health = max_health()
 	stamina = t.max_stamina
 	Status.clear(status_meter, status_left)
+	flask_charges = flask_max
 	velocity = Vector3.ZERO
 	# The shrine it last rested at (M52), else the arrival ring.
 	var spawn := Shrines.respawn_point(self)

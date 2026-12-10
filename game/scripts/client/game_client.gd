@@ -653,6 +653,7 @@ func _read_controls(controls: PlayerControls) -> void:
 		held[&"heavy"] = PlayerControls.Buttons.HEAVY
 		held[&"block"] = PlayerControls.Buttons.BLOCK
 		held[&"skill"] = PlayerControls.Buttons.SKILL
+		held[&"drink"] = PlayerControls.Buttons.DRINK
 	for action: StringName in held:
 		if Input.is_action_pressed(action):
 			controls.buttons |= held[action]

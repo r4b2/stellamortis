@@ -89,6 +89,8 @@ static func _fill() -> void:
 		"armor": u8,
 		"burden": u8,
 		"roll_burden": u8,
+		"flask_charges": u8,
+		"flask_max": u8,
 		"phase": u8,
 		"awareness": u8,
 		"crouched": NetworkSchemas.bool8(),
