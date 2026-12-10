@@ -39,6 +39,11 @@ extends Resource
 ## blocked); their stagger length is Tuning.hurt_time.
 @export var knockback := 0.0
 @export var flinch := 0.0
+## Players (M49): poise points a hit drains from an enemy (0: its `damage`), and whether it is a
+## critical (EnemyDef.critical) on a broken enemy: heavies, counters, the daggers' lights. Enemy
+## attacks stagger a player only with a `flinch` at least the player's poise (Loadout.poise).
+@export var poise_damage := 0.0
+@export var criticals := false
 ## Players (M48). Seconds of recovery after a jump attack lands.
 @export var landing := 0.0
 ## Skills: seconds before the skill can be used again.
@@ -72,6 +77,11 @@ func shares() -> Dictionary[int, float]:
 ## gap closer: a leap's distance, or a slam's centre ahead plus its reach.
 func gap_range() -> float:
 	return leap if leap > 0.0 else offset + reach
+
+
+## Poise points a player's hit drains (M49).
+func poise_hit() -> float:
+	return poise_damage if poise_damage > 0.0 else damage
 
 
 func windup_ticks() -> int:

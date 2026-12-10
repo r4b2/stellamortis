@@ -15,3 +15,4 @@ notice = 20.0
 rest = 0.5
 attacks = Array[StringName]([&"berserker_hack", &"berserker_leap"])
 loot = &"berserker"
+poise_max = 90

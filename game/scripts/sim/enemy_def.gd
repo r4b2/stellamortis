@@ -20,6 +20,14 @@ enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN }
 ## Shortest flinch (AttackDef.flinch) that interrupts a swing in progress.
 @export var poise := 0.3
 @export var flinches := true
+## M49: the poise meter, in points (AttackDef.poise_damage drains it; 0 never breaks: the
+## dummies). At 0 it kneels BROKEN for `broken_time` s, where a `criticals` hit deals `critical`
+## times; after `poise_delay` s without a hit it refills by `poise_regen` points per s.
+@export var poise_max := 0
+@export var poise_delay := 3.0
+@export var poise_regen := 30.0
+@export var broken_time := 2.5
+@export var critical := 2.0
 ## Share of an attack's knockback it takes (heavy bodies slide less).
 @export var shove := 1.0
 ## Frontal guard: hits from inside this arc (degrees, 0 = none; centered on its facing) deal

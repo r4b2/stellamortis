@@ -14,3 +14,4 @@ arc_degrees = 100.0
 lunge = 0.0
 knockback = 5.0
 animation = &"Zombie_Scratch"
+flinch = 0.3

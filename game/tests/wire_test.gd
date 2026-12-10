@@ -78,6 +78,7 @@ func test_every_enemy_kind_round_trips_and_fits_a_packet() -> void:
 		enemy.bolt_life[7] = 120
 		enemy.well_time = 150
 		enemy.combo = 9
+		enemy.poise_left = 500
 		enemy.max_health = 1350.0
 		_round_trip(enemy, Enemy.STATE)
 		assert_int(_encoded_size(enemy, Enemy.STATE)).is_less(PACKET_LIMIT - 32)
@@ -190,6 +191,7 @@ func test_net_combat_carries_every_rolled_back_field_but_the_bolts() -> void:
 	slot.flinch_time = 20000
 	slot.well_time = 128
 	slot.combo = 127
+	slot.poise_left = 20000
 	slot.velocity = Vector3(1, 2, 3)
 	slot.attack = 2
 	var other := auto_free(Enemy.new()) as Enemy

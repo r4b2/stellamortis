@@ -8,7 +8,7 @@ extends CharacterBody3D
 ## so a slot can change kind at runtime. Every enemy exists on every peer from the start (netfox
 ## finds them by path); the encounter hides, wakes and resets them.
 
-enum Action { IDLE, WINDUP, STRIKE, RECOVER, STAGGER, DOWN, HIDDEN, RISE, FLINCH, GUARD }
+enum Action { IDLE, WINDUP, STRIKE, RECOVER, STAGGER, DOWN, HIDDEN, RISE, FLINCH, GUARD, BROKEN }
 
 const HEIGHT := 1.8
 const RADIUS := 0.5
@@ -31,6 +31,7 @@ const STATE := [
 	"flinch_time",
 	"well_time",
 	"combo",
+	"poise_left",
 	"velocity",
 	"attack",
 	"leap_to",
@@ -84,6 +85,8 @@ var flinch_time := 0
 ## Boss: ticks the gravity well still pulls, and attacks started since it rose (picks the next).
 var well_time := 0
 var combo := 0
+## M49: poise points left (EnemyDef.poise_max); at 0 it is BROKEN.
+var poise_left := 0
 ## Which of the kind's attacks (def.attacks) runs.
 var attack := 0
 ## Where the running leap lands (ZERO: none; chosen when the attack begins).
@@ -160,7 +163,8 @@ func bolt_slots() -> int:
 ## The fields of STATE besides the bolts, written by hand because netfox reads and sets every
 ## awake slot on every resimulated tick: action, kind, attack and parried as bytes, seven vectors
 ## (the basis' three axes, the origin, up, facing, velocity) as 32 bit floats, health and
-## max_health, then action_time, quiet_time, flinch_time, well_time and combo as varuints, then
+## max_health, then action_time, quiet_time, flinch_time, well_time, combo and poise_left as
+## varuints, then
 ## leap_to (12 bytes) only while a leap runs (bit 1 of the parried byte).
 ## A field added to STATE must be added here (tests/wire_test.gd fails otherwise).
 func _pack_state() -> PackedByteArray:
@@ -173,7 +177,7 @@ func _pack_state() -> PackedByteArray:
 	)
 	bytes.append_array(vectors.to_byte_array())
 	bytes.append_array(PackedFloat32Array([health, max_health]).to_byte_array())
-	for counter: int in [action_time, quiet_time, flinch_time, well_time, combo]:
+	for counter: int in [action_time, quiet_time, flinch_time, well_time, combo, poise_left]:
 		var rest := counter
 		while rest > 127:
 			bytes.append((rest & 127) | 128)
@@ -198,9 +202,9 @@ func _unpack_state(bytes: PackedByteArray) -> int:
 	velocity = vectors[6]
 	health = bytes.decode_float(88)
 	max_health = bytes.decode_float(92)
-	var counters := [0, 0, 0, 0, 0]
+	var counters := [0, 0, 0, 0, 0, 0]
 	var at := 96
-	for i in 5:
+	for i in 6:
 		var value := 0
 		var shift := 0
 		while bytes[at] > 127:
@@ -214,6 +218,7 @@ func _unpack_state(bytes: PackedByteArray) -> int:
 	flinch_time = counters[2]
 	well_time = counters[3]
 	combo = counters[4]
+	poise_left = counters[5]
 	leap_to = Vector3.ZERO
 	if bytes[3] & 2:
 		leap_to = bytes.slice(at, at + 12).to_vector3_array()[0]
@@ -323,26 +328,42 @@ func well_zone() -> GravityZone:
 
 
 ## A player's hit from a point: pushes it away along its ground and flinches it (a swing in
-## progress only if the flinch beats its poise). Returns the damage dealt.
-func take_hit(amount: float, from: Vector3, knockback := 0.0, flinch := 0.0) -> float:
+## progress only if the flinch beats its poise), drains its poise meter by poise_hit (M49: at 0
+## it is BROKEN; a `critical` hit on a broken enemy deals def.critical times). Returns the damage
+## dealt.
+func take_hit(
+	amount: float,
+	from: Vector3,
+	knockback := 0.0,
+	flinch := 0.0,
+	poise_hit := 0.0,
+	critical := false
+) -> float:
 	if not alive() or action == Action.RISE:
 		return 0.0
 	if action == Action.STAGGER and parried:
 		amount *= def.riposte
+	if action == Action.BROKEN and critical:
+		amount *= def.critical
 	var guarded := _guards(from)
 	if guarded:
 		amount *= def.guard_damage
+		poise_hit *= def.guard_damage
 	health -= amount
 	quiet_time = 0
 	if health <= 0.0:
 		health = 0.0
 		_set_action(Action.DOWN)
 		return amount
+	if _break(poise_hit):
+		return amount
 	if guarded:
 		if action == Action.IDLE:
 			_set_action(Action.GUARD)
 		return amount
 	velocity += SimPlayer._tangent(global_position - from, up) * knockback * def.shove
+	if action == Action.BROKEN:
+		return amount
 	var busy := action == Action.WINDUP or action == Action.STRIKE or action == Action.RECOVER
 	if (
 		def.flinches
@@ -353,6 +374,37 @@ func take_hit(amount: float, from: Vector3, knockback := 0.0, flinch := 0.0) -> 
 		_set_action(Action.FLINCH)
 		flinch_time = Combat.ticks(flinch)
 	return amount
+
+
+## Drains the poise meter; true when this hit breaks it (BROKEN for def.broken_time).
+func _break(poise_hit: float) -> bool:
+	if def.poise_max <= 0 or action == Action.BROKEN or poise_hit <= 0.0:
+		return false
+	poise_left = maxi(0, poise_left - ceili(poise_hit))
+	if poise_left > 0:
+		return false
+	_set_action(Action.BROKEN)
+	return true
+
+
+## BROKEN counts down, then it rises with a full meter.
+func _end_broken() -> void:
+	if action_time >= Combat.ticks(def.broken_time):
+		poise_left = def.poise_max
+		_set_action(Action.IDLE)
+
+
+## Refills poise_regen points per second once it went def.poise_delay without a hit (whole
+## points: the share of the regen that came due this tick, from quiet_time alone).
+func _regen_poise() -> void:
+	if poise_left >= def.poise_max or action == Action.BROKEN:
+		return
+	var since := quiet_time - Combat.ticks(def.poise_delay)
+	if since <= 0:
+		return
+	var due := floori(def.poise_regen * since / Combat.TICKRATE)
+	due -= floori(def.poise_regen * (since - 1) / Combat.TICKRATE)
+	poise_left = mini(def.poise_max, poise_left + due)
 
 
 ## Whether a hit from this point lands on its raised guard: inside guard_arc ahead of it, while
@@ -410,6 +462,7 @@ func reset(start: Action) -> void:
 	quiet_time = 0
 	well_time = 0
 	combo = 0
+	poise_left = def.poise_max
 	for i in bolt_life.size():
 		bolt_life[i] = 0
 	_set_action(start)
@@ -423,6 +476,7 @@ func wake(players := 1) -> void:
 	health = max_health
 	combo = 0
 	well_time = 0
+	poise_left = def.poise_max
 	_set_action(Action.RISE)
 	_sync_body()
 
@@ -448,6 +502,7 @@ func _rollback_tick(delta: float, _tick: int, _is_fresh: bool) -> void:
 		return
 	action_time += 1
 	quiet_time += 1
+	_regen_poise()
 	match def.behavior:
 		EnemyDef.Behavior.DUMMY:
 			TrainingDummy.tick(self, delta)

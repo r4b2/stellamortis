@@ -27,6 +27,8 @@ static func tick(enemy: Enemy, delta: float) -> void:
 			enemy._set_action(Enemy.Action.IDLE)
 	elif enemy.action == Enemy.Action.FLINCH:
 		enemy._end_flinch()
+	elif enemy.action == Enemy.Action.BROKEN:
+		enemy._end_broken()
 	elif target:
 		wish = _engage(enemy, target, delta)
 	enemy._walk(wish, enemy.def.phase_2_speed if enemy.phase_2() else enemy.def.speed, delta)

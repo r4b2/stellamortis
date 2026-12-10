@@ -100,7 +100,8 @@ static func fly(p: SimPlayer, delta: float, t: Tuning) -> void:
 				Loadout.damage_dealt(p.stats.boost(parts, true, p._low()), enemy.kind),
 				from,
 				t.bolt_knockback,
-				t.bolt_flinch
+				t.bolt_flinch,
+				p.bolt_damage[i] * t.bolt_poise
 			)
 			SimPlayer._mutate(enemy)
 			p._leech(damage)

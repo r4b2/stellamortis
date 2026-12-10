@@ -16,3 +16,4 @@ lunge = 3.0
 knockback = 5.0
 flinch = 0.3
 animation = &"Melee_Hook"
+criticals = true

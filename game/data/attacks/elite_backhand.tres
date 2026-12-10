@@ -15,3 +15,4 @@ arc_degrees = 140.0
 lunge = 1.0
 knockback = 8.0
 animation = &"Sword_Regular_B"
+flinch = 0.6

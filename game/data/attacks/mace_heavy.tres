@@ -16,3 +16,4 @@ lunge = 1.0
 knockback = 15.0
 flinch = 0.8
 animation = &"Sword_Attack"
+criticals = true

@@ -16,5 +16,5 @@ lunge = 0.0
 parryable = false
 leap = 8.0
 knockback = 9.0
-flinch = 0.0
+flinch = 0.5
 animation = &"Sword_Attack"

@@ -615,7 +615,8 @@ func _advance_action(
 ##   A roll cancels it (the heavy's stamina is spent).
 ## - SKILL runs its def, then its `next` at once (no stamina, no cooldown); a roll cancels the
 ##   recovery of the last part.
-## - A hit staggers every action but a `stance` window (in_stance) and a block (_take_hit); death
+## - A hit staggers every action but a `stance` window (in_stance), a block (_take_hit) and a
+##   flinch under the armor's poise (Loadout.poise); death
 ##   ends every action.
 func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pitch: float) -> bool:
 	var busy := true
@@ -787,7 +788,8 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 			guard_left = Combat.ticks(t.counter_window)
 	else:
 		health -= Loadout.damage_taken(parts, armor, stats.resist)
-		if not in_stance():
+		# M49: a flinch under the armor's poise does not stagger.
+		if not in_stance() and def.flinch >= Loadout.poise(armor, t):
 			_set_action(Action.STAGGER, Combat.ticks(t.hurt_time))
 	velocity += _tangent(global_position - enemy.global_position, up) * def.knockback * push
 	if health <= 0.0:
@@ -796,8 +798,7 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 
 
 ## The current swing's hits: each enemy at most once per swing, in its area `offset` ahead; a
-## shot (`bolts`) fires on its first active tick instead. A charged heavy (`charge`) scales
-## damage and flinch by the type's charge multipliers.
+## shot (`bolts`) fires on its first active tick instead. What a hit does: PlayerHits.melee.
 func _strike(yaw: float, pitch: float, t: Tuning) -> void:
 	var def := Combat.player_attack(attack)
 	if action_time <= def.windup_ticks() or action_time > def.active_end_ticks():
@@ -808,7 +809,6 @@ func _strike(yaw: float, pitch: float, t: Tuning) -> void:
 		return
 	if not def.melee():
 		return
-	var type := weapon_type()
 	var origin := center() + facing * def.offset
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
@@ -821,21 +821,7 @@ func _strike(yaw: float, pitch: float, t: Tuning) -> void:
 			origin, facing, up, def.reach, def.arc_degrees, enemy.center(), enemy.radius
 		):
 			swing_hits |= bit
-			var parts := Loadout.parts(def, active_item())
-			for part: int in parts:
-				parts[part] *= lerpf(1.0, type.charge_damage, charge)
-			# Set 2 swings the ranged cell's weapon, and its attributes (Stats.boost).
-			parts = stats.boost(parts, weapon != Weapon.SWORD, _low())
-			var damage := enemy.take_hit(
-				Loadout.damage_dealt(parts, enemy.kind),
-				global_position,
-				def.knockback,
-				def.flinch * lerpf(1.0, type.charge_flinch, charge)
-			)
-			_mutate(enemy)
-			_leech(damage)
-			if EventLog.server:
-				EventLog.player_hit(peer_id, enemy, Combat.player_attacks()[attack], damage)
+			PlayerHits.melee(self, enemy, def)
 
 
 ## Releases the drawn bolt (PlayerBolts.shoot).

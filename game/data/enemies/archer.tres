@@ -15,3 +15,4 @@ attacks = Array[StringName]([&"mob_shot"])
 shot_attack = &"mob_shot"
 bolt_slots = 2
 loot = &"archer"
+poise_max = 80

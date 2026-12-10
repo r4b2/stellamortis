@@ -74,6 +74,12 @@ static func _worn(inventory: Inventory, cell: int) -> int:
 	return Items.index(stack.id) if stack else 0
 
 
+## M49: the longest flinch (AttackDef.flinch of an enemy's hit, seconds) the worn armor shrugs
+## off without a stagger.
+static func poise(armor_total: int, t: Tuning) -> float:
+	return armor_total * t.armor_poise
+
+
 ## Multiplier on the damage of the attack or bolt of a weapon (main hand or crossbow).
 static func damage_scale(item_index: int) -> float:
 	var def := Items.def(item_index)

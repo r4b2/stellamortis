@@ -15,3 +15,4 @@ arc_degrees = 90.0
 lunge = 1.5
 knockback = 10.0
 animation = &"Shield_OneShot"
+flinch = 0.6

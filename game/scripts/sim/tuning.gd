@@ -53,6 +53,9 @@ static var _data: Tuning
 ## Hit stun when struck unguarded, and the invulnerability after any hit (no double hits).
 @export var hurt_time := 0.35
 @export var hurt_invulnerable := 0.45
+## M49: seconds of an enemy hit's flinch the player's poise ignores per point of armor
+## (Loadout.poise): hits whose flinch is under it do not stagger.
+@export var armor_poise := 0.04
 ## Seconds a pressed action waits for the current one to allow it.
 @export var input_buffer := 0.3
 @export var death_time := 3.0
@@ -89,6 +92,8 @@ static var _data: Tuning
 @export var shoot_recover := 0.3
 @export var bolt_knockback := 4.0
 @export var bolt_flinch := 0.15
+## M49: share of a bolt's damage that drains an enemy's poise.
+@export var bolt_poise := 0.5
 @export var bolt_life := 3.0
 ## Walk speed while aiming or drawing.
 @export var aim_speed := 3.0

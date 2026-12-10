@@ -103,6 +103,7 @@ static func _fill() -> void:
 		"phase_time": counter,
 		"guard_left": counter,
 		"skill_cooldown": counter,
+		"poise_left": counter,
 		"swing_hits": NetworkSchemas.uint32(),
 		"last_buttons": u16,
 		"bolt_pos": PackedVectors.new(),

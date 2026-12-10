@@ -17,3 +17,4 @@ bolts = 1
 bolt_speed = 18.0
 knockback = 2.5
 animation = &"Pistol_Shoot"
+flinch = 0.15

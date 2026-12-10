@@ -17,3 +17,4 @@ parryable = false
 offset = 2.2
 knockback = 11.0
 animation = &"Sword_Attack"
+flinch = 0.8

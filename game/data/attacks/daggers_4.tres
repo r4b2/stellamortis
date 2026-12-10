@@ -16,3 +16,4 @@ lunge = 2.0
 knockback = 4.0
 flinch = 0.2
 animation = &"Punch_Jab"
+criticals = true

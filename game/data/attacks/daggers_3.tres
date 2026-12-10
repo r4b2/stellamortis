@@ -17,3 +17,4 @@ next = &"daggers_4"
 knockback = 2.0
 flinch = 0.1
 animation = &"Melee_Hook"
+criticals = true
