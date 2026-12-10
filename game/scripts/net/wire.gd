@@ -101,12 +101,16 @@ static func _fill() -> void:
 		"flinch_time": counter,
 		"well_time": counter,
 		"phase_time": counter,
+		"guard_left": counter,
+		"skill_cooldown": counter,
 		"swing_hits": NetworkSchemas.uint32(),
 		"last_buttons": u16,
 		"bolt_pos": PackedVectors.new(),
 		"bolt_vel": PackedVectors.new(),
 		"bolt_life": PackedCounters.new(),
 		"bolt_damage": PackedFloats.new(),
+		"bolt_hits": PackedMasks.new(),
+		"bolt_pierce": PackedCounters.new(),
 		# Packed groups (pack/unpack).
 		"net_motion": Bytes.new(),
 		"net_combat": Bytes.new(),
@@ -171,6 +175,24 @@ class PackedCounters:
 		items.resize(buffer.get_u8())
 		for i in items.size():
 			items[i] = buffer.get_u8()
+		return items
+
+
+## A PackedInt32Array of up to 255 bit masks (32 bits each).
+class PackedMasks:
+	extends NetworkSchemaSerializer
+
+	func encode(value: Variant, buffer: StreamPeerBuffer) -> void:
+		var items := value as PackedInt32Array
+		buffer.put_u8(items.size())
+		for item in items:
+			buffer.put_32(item)
+
+	func decode(buffer: StreamPeerBuffer) -> Variant:
+		var items := PackedInt32Array()
+		items.resize(buffer.get_u8())
+		for i in items.size():
+			items[i] = buffer.get_32()
 		return items
 
 

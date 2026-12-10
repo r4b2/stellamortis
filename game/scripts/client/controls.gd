@@ -10,6 +10,8 @@ const KEYS := {
 	&"jump": [KEY_SPACE],
 	&"sprint": [KEY_SHIFT],
 	&"heavy": [KEY_Q],
+	# F is also inv_junk, but only while the inventory panel is open (no fight input then).
+	&"skill": [KEY_F],
 	&"roll": [KEY_CTRL, KEY_C],
 	&"copy_room": [KEY_F2],
 	&"toggle_debug": [KEY_F3],
@@ -40,6 +42,7 @@ const MOUSE := {
 	&"attack": [MOUSE_BUTTON_LEFT],
 	&"block": [MOUSE_BUTTON_RIGHT],
 	&"roll": [MOUSE_BUTTON_XBUTTON1],
+	&"skill": [MOUSE_BUTTON_XBUTTON2],
 	&"weapon_next": [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN],
 	&"ping": [MOUSE_BUTTON_MIDDLE],
 }

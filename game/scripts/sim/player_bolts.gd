@@ -1,0 +1,117 @@
+class_name PlayerBolts
+extends RefCounted
+## A player's bolts (SimPlayer.BOLTS, MAX_BOLTS fixed slots that roll back with the player):
+## the drawn shot, a skill's shot (M48: fans and piercing bolts) and their flight. Runs inside
+## the player's own tick, like the rest of SimPlayer.
+
+
+## Releases the drawn bolt toward what the crosshair is on (Combat.aim_target).
+static func shoot(p: SimPlayer, yaw: float, pitch: float, t: Tuning) -> void:
+	var type := Combat.weapon_type(p.ranged)
+	p.charge = clampf(float(p.action_time) / p.draw_ticks(), 0.0, 1.0)
+	p._set_action(SimPlayer.Action.SHOOT)
+	var slot := p.bolt_life.find(0)
+	if slot < 0:
+		slot = 0
+	var speed := lerpf(t.bolt_speed_min, t.bolt_speed_max, p.charge) * type.shot_speed
+	var damage := (
+		lerpf(t.bolt_damage_min, t.bolt_damage_max, p.charge)
+		* type.shot_damage
+		* Loadout.damage_scale(p.ranged)
+	)
+	var muzzle := _muzzle(p)
+	_launch(p, slot, muzzle, (Combat.aim_target(p, yaw, pitch) - muzzle).normalized() * speed, t)
+	p.bolt_damage[slot] = damage
+	p._spend(lerpf(t.bolt_stamina_min, t.bolt_stamina_max, p.charge) * type.shot_stamina, t)
+
+
+## A skill's shot: def.bolts bolts fanned over spread_degrees toward the crosshair, from free
+## slots (the first ones when none is free), each passing def.pierce enemies.
+static func fire(p: SimPlayer, def: AttackDef, yaw: float, pitch: float, t: Tuning) -> void:
+	var muzzle := _muzzle(p)
+	var base := (Combat.aim_target(p, yaw, pitch) - muzzle).normalized() * def.bolt_speed
+	for n in def.bolts:
+		var slot := p.bolt_life.find(0)
+		if slot < 0:
+			slot = n % SimPlayer.MAX_BOLTS
+		var fan := 0.0
+		if def.bolts > 1:
+			fan = deg_to_rad(def.spread_degrees) * (float(n) / (def.bolts - 1) - 0.5)
+		_launch(p, slot, muzzle, base.rotated(p.up, fan), t)
+		p.bolt_damage[slot] = def.damage * Loadout.damage_scale(p.active_item())
+		p.bolt_pierce[slot] = def.pierce
+
+
+## Enemy bolts reaching this body: the first one hits (blocks work, parries don't) and ends.
+## Rolling through them is safe and leaves them flying.
+static func catch(p: SimPlayer, t: Tuning) -> void:
+	var foot := p.global_position + p.up * SimPlayer.RADIUS
+	var head := p.global_position + p.up * (SimPlayer.HEIGHT - SimPlayer.RADIUS)
+	for node in p.get_tree().get_nodes_in_group(Enemy.GROUP):
+		var enemy := node as Enemy
+		# Free slots (most of the pool) have no bolts; so do kinds without any.
+		if enemy.action == Enemy.Action.HIDDEN or enemy.bolt_slots() == 0:
+			continue
+		for i in enemy.bolt_slots():
+			if enemy.bolt_life[i] <= 0:
+				continue
+			var at := enemy.bolt_pos[i]
+			var closest := Geometry3D.get_closest_point_to_segment(at, foot, head)
+			if closest.distance_to(at) > SimPlayer.RADIUS + Enemy.BOLT_RADIUS:
+				continue
+			enemy.bolt_life[i] = 0
+			SimPlayer._mutate(enemy)
+			p._take(enemy, enemy.shot_def(), t)
+			return
+
+
+static func _muzzle(p: SimPlayer) -> Vector3:
+	return p.global_position + p.up * 1.3 + p.facing * 0.4 + p.facing.cross(p.up) * 0.15
+
+
+static func _launch(p: SimPlayer, slot: int, at: Vector3, velocity: Vector3, t: Tuning) -> void:
+	p.bolt_pos[slot] = at
+	p.bolt_vel[slot] = velocity
+	p.bolt_life[slot] = Combat.ticks(t.bolt_life)
+	p.bolt_hits[slot] = 0
+	p.bolt_pierce[slot] = 0
+
+
+## Moves the bolts one tick under the gravity where they are, and ends them on the first wall or
+## enemy they reach (a piercing bolt passes bolt_pierce enemies first, each once: bolt_hits).
+static func fly(p: SimPlayer, delta: float, t: Tuning) -> void:
+	for i in SimPlayer.MAX_BOLTS:
+		if p.bolt_life[i] <= 0:
+			continue
+		p.bolt_life[i] -= 1
+		var from := p.bolt_pos[i]
+		var velocity := p.bolt_vel[i] + Gravity.sample(from) * delta
+		var to := from + velocity * delta
+		p.bolt_vel[i] = velocity
+		p.bolt_pos[i] = to
+		var enemy := Combat.enemy_on_segment(p, from, to, p.bolt_hits[i])
+		if enemy:
+			p.bolt_hits[i] |= 1 << enemy.index
+			# The type comes from the crossbow (synced in GEAR), so bolts keep one number.
+			var parts := Loadout.split(
+				p.bolt_damage[i], Loadout.shares(SimPlayer.BOLT_SHARES, p.ranged)
+			)
+			var damage := enemy.take_hit(
+				Loadout.damage_dealt(p.stats.boost(parts, true, p._low()), enemy.kind),
+				from,
+				t.bolt_knockback,
+				t.bolt_flinch
+			)
+			SimPlayer._mutate(enemy)
+			p._leech(damage)
+			if EventLog.server:
+				EventLog.player_hit(p.peer_id, enemy, &"bolt", damage)
+			if p.bolt_pierce[i] <= 0:
+				p.bolt_pos[i] = Combat.closest_on_segment(from, to, enemy.center())
+				p.bolt_life[i] = 0
+				continue
+			p.bolt_pierce[i] -= 1
+		var wall := Combat.ray(p, from, to)
+		if not wall.is_empty():
+			p.bolt_pos[i] = wall.position
+			p.bolt_life[i] = 0

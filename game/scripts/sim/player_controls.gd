@@ -11,6 +11,7 @@ enum Buttons {
 	HEAVY = 8,
 	BLOCK = 16,
 	ROLL = 32,
+	SKILL = 64,
 }
 
 ## The input properties netfox sends.

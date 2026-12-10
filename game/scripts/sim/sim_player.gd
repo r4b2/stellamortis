@@ -9,12 +9,14 @@ extends CharacterBody3D
 ## back exactly. Enemy swings are checked here, in the defender's tick (_defend): when a dodge
 ## input arrives late, the server resimulates this player and the dodge still counts.
 
-enum Action { NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT }
+## Append only (a u8 on the wire). JUMP_ATTACK, CHARGE and SKILL are M48's moves; ATTACK,
+## JUMP_ATTACK and SKILL swing `attack` (swinging()).
+enum Action { NONE, ATTACK, ROLL, BLOCK, STAGGER, DEAD, DRAW, SHOOT, JUMP_ATTACK, CHARGE, SKILL }
 ## The weapon set in use (M47): SWORD is set 1 (main and off hand), CROSSBOW set 2 (the ranged
 ## cell, which holds any weapon). The names stay from M3, when the sets were those two weapons.
 enum Weapon { SWORD, CROSSBOW }
 ## What a press waits for in the input buffer.
-enum Queued { NOTHING, LIGHT, HEAVY, ROLL }
+enum Queued { NOTHING, LIGHT, HEAVY, ROLL, SKILL }
 
 const HEIGHT := 1.8
 const RADIUS := 0.4
@@ -78,6 +80,10 @@ const STATE := [
 	"armor",
 	"burden",
 	"roll_burden",
+	"guard_left",
+	"skill_cooldown",
+	"bolt_hits",
+	"bolt_pierce",
 ]
 const MOTION := ["up", "ref_forward", "facing", "grounded", "action_dir"]
 const COMBAT := [
@@ -102,12 +108,14 @@ const COMBAT := [
 	"armor",
 	"burden",
 	"roll_burden",
+	"guard_left",
+	"skill_cooldown",
 ]
 ## A player bolt's types when the crossbow has none of its own.
 const BOLT_SHARES: Dictionary[int, float] = {Combat.DamageType.PIERCE: 1.0}
 ## The worn gear combat reads (Loadout): set only by the server (Inventories), as part of COMBAT.
 const GEAR := ["main_hand", "off_hand", "ranged", "armor", "burden"]
-const BOLTS := ["bolt_pos", "bolt_vel", "bolt_life", "bolt_damage"]
+const BOLTS := ["bolt_pos", "bolt_vel", "bolt_life", "bolt_damage", "bolt_hits", "bolt_pierce"]
 const SYNCED := ["transform", "velocity", "net_motion", "net_combat", "net_bolts"]
 
 var peer_id := 0
@@ -157,6 +165,14 @@ var bolt_vel := PackedVector3Array()
 ## Ticks left in flight, 0 for a free slot.
 var bolt_life := PackedInt32Array()
 var bolt_damage := PackedFloat32Array()
+## Bits of Enemy.index each bolt already hit, and how many more enemies it passes through
+## (AttackDef.pierce) before the next one ends it.
+var bolt_hits := PackedInt32Array()
+var bolt_pierce := PackedInt32Array()
+## Ticks left in which a heavy press is the guard counter (after a blocked hit).
+var guard_left := 0
+## Ticks until the weapon skill can be used again.
+var skill_cooldown := 0
 ## Item indices (Items.IDS) of the worn main hand, off hand and crossbow, the armor total and
 ## the burden (Loadout). The starting kit until the server says otherwise.
 var main_hand := 0
@@ -203,6 +219,8 @@ func _init() -> void:
 		bolt_vel.append(Vector3.ZERO)
 		bolt_life.append(0)
 		bolt_damage.append(0.0)
+		bolt_hits.append(0)
+		bolt_pierce.append(0)
 	# Long enough to follow a stair down; snapping never applies while moving up (jumps).
 	floor_snap_length = STEP_HEIGHT
 	floor_max_angle = deg_to_rad(50.0)
@@ -251,6 +269,8 @@ func place(feet: Vector3, forward := Vector3.FORWARD) -> void:
 	up = -gravity.normalized() if gravity.length_squared() > 0.000001 else Vector3.UP
 	ref_forward = _tangent(forward, up)
 	facing = ref_forward
+	# Standing (a press right after a spawn is no jump attack); the next move corrects it.
+	grounded = true
 	global_transform = Transform3D(SimPlayer.frame(up, facing), feet)
 
 
@@ -306,10 +326,18 @@ func step(
 		Action.DRAW, Action.SHOOT:
 			horizontal_target = wish * t.aim_speed
 			facing = look_forward
-		Action.BLOCK:
+		Action.BLOCK, Action.CHARGE:
 			horizontal_target = wish * t.block_speed
 			facing = look_forward
-		Action.ATTACK:
+		Action.JUMP_ATTACK:
+			# Keeps the jump's forward speed in the air, stands still once landed.
+			var def := Combat.player_attack(attack)
+			if action_length == 0:
+				var ahead := (velocity - up * velocity.dot(up)).dot(facing)
+				horizontal_target = facing * maxf(def.lunge, ahead)
+			else:
+				accel = t.ground_accel
+		Action.ATTACK, Action.SKILL:
 			var def := Combat.player_attack(attack)
 			horizontal_target = wish * t.walk_speed * weapon_type().swing_move
 			if action_time < def.active_end_ticks():
@@ -352,6 +380,8 @@ func step(
 
 	velocity = horizontal + vertical
 	up_direction = up
+	# Set from the action each tick, not state: a `through` move passes enemies.
+	collision_mask = LAYER_WORLD if _passing() else LAYER_WORLD | LAYER_ENEMIES
 	var was_grounded := grounded
 	var start := global_transform
 	# move_and_slide assumes the physics delta, netfox ticks may differ (rollback caveats).
@@ -376,9 +406,9 @@ func step(
 	if action != Action.DEAD:
 		_defend(t)
 		_use_portal()
-	if action == Action.ATTACK:
-		_strike()
-	_fly_bolts(delta, t)
+	if swinging():
+		_strike(yaw, pitch, t)
+	PlayerBolts.fly(self, delta, t)
 
 
 ## The scale of a Burden class in one of Tuning's scale arrays (never out of range).
@@ -458,6 +488,28 @@ func dodging() -> bool:
 	return action == Action.ROLL and action_time >= window.x and action_time <= window.y
 
 
+## Swinging `attack`: an attack, a jump attack or a skill.
+func swinging() -> bool:
+	return action == Action.ATTACK or action == Action.JUMP_ATTACK or action == Action.SKILL
+
+
+## In the windup or active window of a `stance` skill: hits neither stagger nor push.
+func in_stance() -> bool:
+	return (
+		action == Action.SKILL
+		and Combat.player_attack(attack).stance
+		and action_time < Combat.player_attack(attack).active_end_ticks()
+	)
+
+
+## In the windup or active window of a `through` move: the body passes enemies.
+func _passing() -> bool:
+	if not swinging():
+		return false
+	var def := Combat.player_attack(attack)
+	return def.through and action_time < def.active_end_ticks()
+
+
 func center() -> Vector3:
 	return global_position + up * (HEIGHT / 2.0)
 
@@ -465,9 +517,11 @@ func center() -> Vector3:
 func _count_down(t: Tuning) -> void:
 	action_time += 1
 	invulnerable = maxi(0, invulnerable - 1)
+	guard_left = maxi(0, guard_left - 1)
+	skill_cooldown = maxi(0, skill_cooldown - 1)
 	if stamina_wait > 0:
 		stamina_wait -= 1
-	elif action != Action.BLOCK or stamina <= 0.0:
+	elif (action != Action.BLOCK and action != Action.CHARGE) or stamina <= 0.0:
 		var regen := t.stamina_regen * _scale(t.regen_scale, burden) * stats.regen
 		stamina = minf(t.max_stamina, stamina + regen / Combat.TICKRATE)
 
@@ -484,6 +538,8 @@ func _buffer(pressed: int, t: Tuning) -> void:
 		queued = Queued.LIGHT
 	elif pressed & PlayerControls.Buttons.HEAVY:
 		queued = Queued.HEAVY
+	elif pressed & PlayerControls.Buttons.SKILL:
+		queued = Queued.SKILL
 	else:
 		queued_age += 1
 		if queued_age > Combat.ticks(t.input_buffer):
@@ -513,22 +569,54 @@ func _advance_action(
 		_set_action(Action.ROLL)
 		if EventLog.server:
 			EventLog.note("roll", {"peer": peer_id})
+	elif queued == Queued.SKILL:
+		queued = Queued.NOTHING
+		var skill := weapon_type().skill
+		if skill != &"" and skill_cooldown == 0 and stamina > 0.0:
+			skill_cooldown = Combat.ticks(Combat.attack(skill).cooldown)
+			_start_attack(Combat.player_attack_index(skill), look_forward, t, Action.SKILL)
 	elif weapon_type().ranged:
 		if queued == Queued.LIGHT and stamina > 0.0:
 			queued = Queued.NOTHING
 			_set_action(Action.DRAW)
 		elif queued == Queued.HEAVY:
 			queued = Queued.NOTHING
+	elif (
+		(queued == Queued.LIGHT or queued == Queued.HEAVY)
+		and not grounded
+		and weapon_type().jump != &""
+	):
+		if stamina > 0.0:
+			var jump := Combat.player_attack_index(weapon_type().jump)
+			_start_attack(jump, look_forward, t, Action.JUMP_ATTACK)
+		queued = Queued.NOTHING
 	elif queued == Queued.LIGHT and stamina > 0.0:
 		_start_attack(Combat.player_attack_index(weapon_type().light), look_forward, t)
 	elif queued == Queued.HEAVY and stamina > 0.0:
-		_start_attack(Combat.player_attack_index(weapon_type().heavy), look_forward, t)
+		var type := weapon_type()
+		if guard_left > 0 and type.counter != &"":
+			guard_left = 0
+			_start_attack(Combat.player_attack_index(type.counter), look_forward, t)
+		else:
+			_start_attack(Combat.player_attack_index(type.heavy), look_forward, t)
 	elif buttons & PlayerControls.Buttons.BLOCK and grounded:
 		_set_action(Action.BLOCK)
 
 
 ## Runs the current action on: true while it goes on (or chained into the next swing or the
 ## shot), false once it ended and the player is free to start another.
+##
+## Rules of the M48 moves (every action has them, or the machine gets stuck states):
+## - JUMP_ATTACK swings in the air (action_length 0) until it lands, then recovers for the
+##   def's `landing` (action_length is set to its end); a roll cancels that recovery.
+## - CHARGE: a heavy of a type with a charge_time still held Tuning.charge_tap into its windup
+##   pauses there (action_time runs on) while held, up to WeaponType.charge_time, then goes on
+##   from the paused windup with `charge` set to the share charged; a tap is the plain heavy.
+##   A roll cancels it (the heavy's stamina is spent).
+## - SKILL runs its def, then its `next` at once (no stamina, no cooldown); a roll cancels the
+##   recovery of the last part.
+## - A hit staggers every action but a `stance` window (in_stance) and a block (_take_hit); death
+##   ends every action.
 func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pitch: float) -> bool:
 	var busy := true
 	match action:
@@ -542,12 +630,46 @@ func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pi
 		Action.ATTACK:
 			var def := Combat.player_attack(attack)
 			var in_recover := action_time >= def.active_end_ticks()
-			if in_recover and queued == Queued.ROLL:
+			if action_time == Combat.ticks(t.charge_tap) and _charges(buttons, def):
+				action = Action.CHARGE
+			elif in_recover and queued == Queued.ROLL:
 				busy = false
 			elif in_recover and queued == Queued.LIGHT and def.next != &"":
 				_start_attack(Combat.player_attack_index(def.next), look_forward, t)
 			else:
 				busy = action_time < def.total_ticks()
+		Action.SKILL:
+			var def := Combat.player_attack(attack)
+			var in_recover := action_time >= def.active_end_ticks()
+			if in_recover and def.next != &"":
+				attack = Combat.player_attack_index(def.next)
+				swing_hits = 0
+				_set_action(Action.SKILL)
+			elif in_recover and queued == Queued.ROLL:
+				busy = false
+			else:
+				busy = action_time < def.total_ticks()
+		Action.JUMP_ATTACK:
+			var def := Combat.player_attack(attack)
+			if action_length == 0 and grounded:
+				action_length = (
+					maxi(action_time, def.active_end_ticks()) + Combat.ticks(def.landing)
+				)
+			if action_length == 0:
+				busy = true
+			elif queued == Queued.ROLL and action_time >= def.active_end_ticks():
+				busy = false
+			else:
+				busy = action_time < action_length
+		Action.CHARGE:
+			var full := Combat.ticks(weapon_type().charge_time)
+			var tap := Combat.ticks(t.charge_tap)
+			if queued == Queued.ROLL:
+				busy = false
+			elif buttons & PlayerControls.Buttons.HEAVY == 0 or action_time >= full:
+				charge = clampf(float(action_time - tap) / maxi(1, full - tap), 0.0, 1.0)
+				action = Action.ATTACK
+				action_time = tap
 		Action.DRAW:
 			if queued == Queued.ROLL:
 				busy = false
@@ -564,14 +686,27 @@ func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pi
 	return busy
 
 
-func _start_attack(index: int, look_forward: Vector3, t: Tuning) -> void:
+## Whether the swing is its type's charging heavy with the heavy button held (in the windup).
+func _charges(buttons: int, def: AttackDef) -> bool:
+	var type := weapon_type()
+	return (
+		type.charge_time > 0.0
+		and buttons & PlayerControls.Buttons.HEAVY != 0
+		and Combat.player_attacks()[attack] == type.heavy
+		and action_time < def.windup_ticks()
+	)
+
+
+## Starts a swing (ATTACK, JUMP_ATTACK or SKILL), uncharged.
+func _start_attack(index: int, look_forward: Vector3, t: Tuning, kind := Action.ATTACK) -> void:
 	queued = Queued.NOTHING
 	attack = index
 	swing_hits = 0
+	charge = 0.0
 	_spend(Combat.player_attack(index).stamina, t)
 	# Attacks go where the camera looks (Valheim), not where the body faced.
 	facing = _tangent(look_forward, up)
-	_set_action(Action.ATTACK)
+	_set_action(kind)
 
 
 func _set_action(next: Action, length := 0) -> void:
@@ -599,30 +734,7 @@ func _defend(t: Tuning) -> void:
 		_take(enemy, def, t)
 		return
 	if not dodging():
-		_catch_bolts(t)
-
-
-## Enemy bolts reaching this body: the first one hits (blocks work, parries don't) and ends.
-## Rolling through them is safe and leaves them flying.
-func _catch_bolts(t: Tuning) -> void:
-	var foot := global_position + up * RADIUS
-	var head := global_position + up * (HEIGHT - RADIUS)
-	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
-		var enemy := node as Enemy
-		# Free slots (most of the pool) have no bolts; so do kinds without any.
-		if enemy.action == Enemy.Action.HIDDEN or enemy.bolt_slots() == 0:
-			continue
-		for i in enemy.bolt_slots():
-			if enemy.bolt_life[i] <= 0:
-				continue
-			var at := enemy.bolt_pos[i]
-			var closest := Geometry3D.get_closest_point_to_segment(at, foot, head)
-			if closest.distance_to(at) > RADIUS + Enemy.BOLT_RADIUS:
-				continue
-			enemy.bolt_life[i] = 0
-			_mutate(enemy)
-			_take(enemy, enemy.shot_def(), t)
-			return
+		PlayerBolts.catch(self, t)
 
 
 func _take(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
@@ -651,6 +763,8 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 	invulnerable = Combat.ticks(t.hurt_invulnerable)
 	# Share of the attack's knockback: a block stops most of it, a guard break none.
 	var push := 1.0 if action != Action.BLOCK else t.block_knockback
+	if in_stance():
+		push = 0.0
 	# Order (M46): type, then armor, then the block.
 	var parts := Loadout.split(def.damage, def.shares())
 	if action == Action.BLOCK:
@@ -669,20 +783,33 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 			stamina = 0.0
 			push = 1.0
 			_set_action(Action.STAGGER, Combat.ticks(t.guard_break_time))
+		else:
+			guard_left = Combat.ticks(t.counter_window)
 	else:
 		health -= Loadout.damage_taken(parts, armor, stats.resist)
-		_set_action(Action.STAGGER, Combat.ticks(t.hurt_time))
+		if not in_stance():
+			_set_action(Action.STAGGER, Combat.ticks(t.hurt_time))
 	velocity += _tangent(global_position - enemy.global_position, up) * def.knockback * push
 	if health <= 0.0:
 		health = 0.0
 		_set_action(Action.DEAD)
 
 
-## The current swing's hits: each enemy at most once per swing.
-func _strike() -> void:
+## The current swing's hits: each enemy at most once per swing, in its area `offset` ahead; a
+## shot (`bolts`) fires on its first active tick instead. A charged heavy (`charge`) scales
+## damage and flinch by the type's charge multipliers.
+func _strike(yaw: float, pitch: float, t: Tuning) -> void:
 	var def := Combat.player_attack(attack)
 	if action_time <= def.windup_ticks() or action_time > def.active_end_ticks():
 		return
+	if def.bolts > 0:
+		if action_time == def.windup_ticks() + 1:
+			PlayerBolts.fire(self, def, yaw, pitch, t)
+		return
+	if not def.melee():
+		return
+	var type := weapon_type()
+	var origin := center() + facing * def.offset
 	for node in get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
 		if enemy.action == Enemy.Action.HIDDEN:
@@ -691,104 +818,29 @@ func _strike() -> void:
 		if swing_hits & bit or not enemy.alive():
 			continue
 		if Combat.in_arc(
-			center(), facing, up, def.reach, def.arc_degrees, enemy.center(), enemy.radius
+			origin, facing, up, def.reach, def.arc_degrees, enemy.center(), enemy.radius
 		):
 			swing_hits |= bit
+			var parts := Loadout.parts(def, active_item())
+			for part: int in parts:
+				parts[part] *= lerpf(1.0, type.charge_damage, charge)
 			# Set 2 swings the ranged cell's weapon, and its attributes (Stats.boost).
-			var set_two := weapon != Weapon.SWORD
-			var parts := stats.boost(Loadout.parts(def, active_item()), set_two, _low())
+			parts = stats.boost(parts, weapon != Weapon.SWORD, _low())
 			var damage := enemy.take_hit(
-				Loadout.damage_dealt(parts, enemy.kind), global_position, def.knockback, def.flinch
+				Loadout.damage_dealt(parts, enemy.kind),
+				global_position,
+				def.knockback,
+				def.flinch * lerpf(1.0, type.charge_flinch, charge)
 			)
 			_mutate(enemy)
 			_leech(damage)
 			if EventLog.server:
-				_note_hit(enemy, Combat.player_attacks()[attack], damage)
+				EventLog.player_hit(peer_id, enemy, Combat.player_attacks()[attack], damage)
 
 
-## Releases the drawn bolt toward what the crosshair is on (Combat.aim_target).
+## Releases the drawn bolt (PlayerBolts.shoot).
 func _shoot(yaw: float, pitch: float, t: Tuning) -> void:
-	var type := Combat.weapon_type(ranged)
-	charge = clampf(float(action_time) / draw_ticks(), 0.0, 1.0)
-	_set_action(Action.SHOOT)
-	var slot := bolt_life.find(0)
-	if slot < 0:
-		slot = 0
-	var right := facing.cross(up)
-	var muzzle := global_position + up * 1.3 + facing * 0.4 + right * 0.15
-	var aim := Combat.aim_target(self, yaw, pitch)
-	bolt_pos[slot] = muzzle
-	bolt_vel[slot] = (
-		(aim - muzzle).normalized()
-		* lerpf(t.bolt_speed_min, t.bolt_speed_max, charge)
-		* type.shot_speed
-	)
-	bolt_life[slot] = Combat.ticks(t.bolt_life)
-	bolt_damage[slot] = (
-		lerpf(t.bolt_damage_min, t.bolt_damage_max, charge)
-		* type.shot_damage
-		* Loadout.damage_scale(ranged)
-	)
-	_spend(lerpf(t.bolt_stamina_min, t.bolt_stamina_max, charge) * type.shot_stamina, t)
-
-
-## Moves this player's bolts one tick under the gravity where they are, and ends them on the
-## first wall or enemy they reach.
-func _fly_bolts(delta: float, t: Tuning) -> void:
-	for i in MAX_BOLTS:
-		if bolt_life[i] <= 0:
-			continue
-		bolt_life[i] -= 1
-		var from := bolt_pos[i]
-		var velocity_now := bolt_vel[i] + Gravity.sample(from) * delta
-		var to := from + velocity_now * delta
-		bolt_vel[i] = velocity_now
-		bolt_pos[i] = to
-		var enemy := Combat.enemy_on_segment(self, from, to)
-		if enemy:
-			# The type comes from the crossbow (synced in GEAR), so bolts keep one number.
-			var parts := Loadout.split(bolt_damage[i], Loadout.shares(BOLT_SHARES, ranged))
-			var damage := enemy.take_hit(
-				Loadout.damage_dealt(stats.boost(parts, true, _low()), enemy.kind),
-				from,
-				t.bolt_knockback,
-				t.bolt_flinch
-			)
-			_mutate(enemy)
-			_leech(damage)
-			if EventLog.server:
-				_note_hit(enemy, &"bolt", damage)
-			bolt_pos[i] = Combat.closest_on_segment(from, to, enemy.center())
-			bolt_life[i] = 0
-			continue
-		var wall := Combat.ray(self, from, to)
-		if not wall.is_empty():
-			bolt_pos[i] = wall.position
-			bolt_life[i] = 0
-
-
-## Event log: this player's hit on an enemy, and its kill when the hit was the last.
-func _note_hit(enemy: Enemy, attack_id: StringName, damage: float) -> void:
-	if damage <= 0.0:
-		return
-	var kind := Combat.ENEMY_KINDS[enemy.kind]
-	(
-		EventLog
-		. note(
-			"hit",
-			{
-				"attacker": peer_id,
-				"target": enemy.index,
-				"kind": kind,
-				"attack": attack_id,
-				"damage": snappedf(damage, 0.01),
-				"blocked": false,
-				"parried": false,
-			}
-		)
-	)
-	if not enemy.alive():
-		EventLog.note("kill", {"by": peer_id, "enemy": enemy.index, "kind": kind})
+	PlayerBolts.shoot(self, yaw, pitch, t)
 
 
 ## Steps through a portal the player stands in (one with a flag only once it is set).

@@ -49,6 +49,10 @@ func test_player_state_round_trips_and_fits_a_packet() -> void:
 	player.armor = 200
 	player.burden = 3
 	player.roll_burden = 2
+	player.guard_left = 18
+	player.skill_cooldown = 540
+	player.bolt_hits[1] = (1 << 21) | (1 << 30) | 5
+	player.bolt_pierce[1] = 2
 	_round_trip(player, SimPlayer.STATE)
 	var size := _encoded_size(player, SimPlayer.SYNCED)
 	# Headroom for netfox's tick, identity reference and size prefix.
@@ -57,6 +61,11 @@ func test_player_state_round_trips_and_fits_a_packet() -> void:
 	Wire.unpack(other, SimPlayer.COMBAT, Wire.pack(player, SimPlayer.COMBAT))
 	assert_int(other.burden).is_equal(3)
 	assert_int(other.roll_burden).is_equal(2)
+	assert_int(other.skill_cooldown).is_equal(540)
+	var bolts := auto_free(SimPlayer.new()) as SimPlayer
+	Wire.unpack(bolts, SimPlayer.BOLTS, Wire.pack(player, SimPlayer.BOLTS))
+	assert_int(bolts.bolt_hits[1]).is_equal((1 << 21) | (1 << 30) | 5)
+	assert_int(bolts.bolt_pierce[1]).is_equal(2)
 
 
 func test_every_enemy_kind_round_trips_and_fits_a_packet() -> void:

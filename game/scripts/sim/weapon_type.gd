@@ -8,6 +8,16 @@ extends Resource
 @export var light: StringName = &""
 ## The heavy attack, empty for ranged types.
 @export var heavy: StringName = &""
+## M48 moves (AttackDef ids, empty = the type has no such move): the attack started in the air
+## (SimPlayer JUMP_ATTACK), the heavy after a block (guard counter) and the weapon skill (SKILL).
+@export var jump: StringName = &""
+@export var counter: StringName = &""
+@export var skill: StringName = &""
+## Seconds of holding the heavy to a full charge (0: the heavy does not charge), and the damage
+## and flinch multipliers at a full charge.
+@export var charge_time := 0.0
+@export var charge_damage := 1.0
+@export var charge_flinch := 1.0
 ## Takes both hands: worn in the main hand it empties the off hand, and it blocks without a shield.
 @export var two_handed := false
 ## Draws and shoots bolts (SimPlayer DRAW and SHOOT) instead of swinging.
@@ -33,18 +43,23 @@ extends Resource
 @export var block_hold := 0.4
 
 
-## Every attack of the type: the light chain in order, then the heavy.
+## Every attack of the type: the light chain in order, then the heavy, then the jump, counter and
+## skill with what follows them (AttackDef.next).
 func attacks() -> Array[StringName]:
 	var ids: Array[StringName] = []
-	var id := light
-	while id != &"" and not ids.has(id):
-		ids.append(id)
-		id = Combat.attack(id).next
-	if heavy != &"" and not ids.has(heavy):
-		ids.append(heavy)
+	for first in [light, heavy, jump, counter, skill]:
+		var id: StringName = first
+		while id != &"" and not ids.has(id):
+			ids.append(id)
+			id = Combat.attack(id).next
 	return ids
 
 
 ## How many light attacks the chain has.
 func chain_length() -> int:
-	return attacks().size() - (1 if heavy != &"" else 0)
+	var length := 0
+	var id := light
+	while id != &"" and length < 16:
+		length += 1
+		id = Combat.attack(id).next
+	return length

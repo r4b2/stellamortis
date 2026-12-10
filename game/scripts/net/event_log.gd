@@ -230,3 +230,24 @@ static func state_fields(origin: Vector3, health: float, action: int) -> Diction
 		"hp": hp,
 		"act": action,
 	}
+
+
+## Event log: this player's hit on an enemy, and its kill when the hit was the last.
+static func player_hit(peer_id: int, enemy: Enemy, attack_id: StringName, damage: float) -> void:
+	if damage <= 0.0:
+		return
+	var kind := Combat.ENEMY_KINDS[enemy.kind]
+	note(
+		"hit",
+		{
+			"attacker": peer_id,
+			"target": enemy.index,
+			"kind": kind,
+			"attack": attack_id,
+			"damage": snappedf(damage, 0.01),
+			"blocked": false,
+			"parried": false,
+		}
+	)
+	if not enemy.alive():
+		note("kill", {"by": peer_id, "enemy": enemy.index, "kind": kind})

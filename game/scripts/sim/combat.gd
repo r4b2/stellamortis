@@ -174,12 +174,12 @@ static func ray(from_node: Node3D, from: Vector3, to: Vector3) -> Dictionary:
 
 
 ## The first living enemy whose body (a capsule) a segment passes through, null if none.
-static func enemy_on_segment(from_node: Node, from: Vector3, to: Vector3) -> Enemy:
+static func enemy_on_segment(from_node: Node, from: Vector3, to: Vector3, skip_bits := 0) -> Enemy:
 	var best: Enemy = null
 	var best_distance := INF
 	for node in from_node.get_tree().get_nodes_in_group(Enemy.GROUP):
 		var enemy := node as Enemy
-		if not enemy.alive():
+		if not enemy.alive() or skip_bits & (1 << enemy.index):
 			continue
 		var foot := enemy.global_position + enemy.up * enemy.radius
 		var head := enemy.global_position + enemy.up * (enemy.height - enemy.radius)

@@ -26,8 +26,8 @@ extends Resource
 ## attack (an id in the kind's attacks) that follows the strike at once, without recovery. Empty
 ## ends it.
 @export var next: StringName = &""
-## Enemies: where the hit area is centered, metres ahead of the attacker's center (a slam lands
-## in front of the boss), and how many bolts the strike fires instead of hitting (0: melee).
+## Where the hit area is centered, metres ahead of the attacker's center (a slam lands in front),
+## and how many bolts the strike fires instead of hitting (0: melee).
 @export var offset := 0.0
 @export var bolts := 0
 ## Bolts: fan width in degrees and speed in m/s.
@@ -39,6 +39,16 @@ extends Resource
 ## blocked); their stagger length is Tuning.hurt_time.
 @export var knockback := 0.0
 @export var flinch := 0.0
+## Players (M48). Seconds of recovery after a jump attack lands.
+@export var landing := 0.0
+## Skills: seconds before the skill can be used again.
+@export var cooldown := 0.0
+## Hits taken during its windup and active window neither stagger nor interrupt it.
+@export var stance := false
+## The body passes through enemies during its windup and active window (a step through them).
+@export var through := false
+## Shots: how many enemies a bolt passes through before the next one ends it.
+@export var pierce := 0
 ## Animation of the model that uses it (EnemyView, PlayerView), stretched to windup + active +
 ## recover.
 @export var animation: StringName = &"Sword_Regular_A"

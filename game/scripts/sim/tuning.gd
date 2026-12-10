@@ -45,6 +45,11 @@ static var _data: Tuning
 ## A block started this soon before a parryable hit parries it.
 @export var parry_window := 0.2
 @export var guard_break_time := 1.0
+## M48: a heavy pressed this long after a blocked (not parried) hit is the type's guard counter.
+@export var counter_window := 0.6
+## M48: a charging heavy released within this many seconds is the plain heavy; the charge share
+## counts from here to WeaponType.charge_time.
+@export var charge_tap := 0.2
 ## Hit stun when struck unguarded, and the invulnerability after any hit (no double hits).
 @export var hurt_time := 0.35
 @export var hurt_invulnerable := 0.45

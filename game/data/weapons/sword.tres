@@ -6,3 +6,9 @@
 script = ExtResource("1_weapon")
 light = &"light_1"
 heavy = &"heavy"
+jump = &"sword_jump"
+counter = &"sword_counter"
+skill = &"sword_skill"
+charge_time = 1.2
+charge_damage = 1.8
+charge_flinch = 2.0
