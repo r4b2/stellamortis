@@ -754,9 +754,9 @@ func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pi
 			if queued == Queued.ROLL:
 				busy = false
 			elif buttons & PlayerControls.Buttons.ATTACK == 0:
-				_shoot(yaw, pitch, t)
+				busy = PlayerBolts.release(self, yaw, pitch, t)
 		Action.SHOOT:
-			busy = action_time < Combat.ticks(t.shoot_recover)
+			busy = action_time < PlayerBolts.recover_ticks(self)
 		Action.BLOCK:
 			busy = buttons & PlayerControls.Buttons.BLOCK != 0 and queued == Queued.NOTHING
 		Action.DRINK:
@@ -871,11 +871,6 @@ func _take_hit(enemy: Enemy, def: AttackDef, t: Tuning) -> void:
 	velocity += _tangent(global_position - enemy.global_position, up) * def.knockback * push
 	if health <= 0.0:
 		Downed.fall(self)
-
-
-## Releases the drawn bolt (PlayerBolts.shoot).
-func _shoot(yaw: float, pitch: float, t: Tuning) -> void:
-	PlayerBolts.shoot(self, yaw, pitch, t)
 
 
 ## Steps through a portal the player stands in (one with a flag only once it is set).

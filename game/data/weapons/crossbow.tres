@@ -6,6 +6,8 @@
 script = ExtResource("1_weapon")
 two_handed = true
 ranged = true
+reload = 1.1
+min_draw = 0.2
 idle_clip = &"Pistol_Idle"
 block_clip = &"Pistol_Aim_Neutral"
 block_hold = -1.0

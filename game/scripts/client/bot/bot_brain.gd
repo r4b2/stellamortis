@@ -834,7 +834,7 @@ func _shoot(view: Seen, now: float, foe: Foe) -> void:
 		_held |= PlayerControls.Buttons.ATTACK
 		if now >= _draw_end:
 			_drawing = false
-			_draw_rest = now + t.shoot_recover + 0.1
+			_draw_rest = now + t.shoot_recover + _type().reload + 0.1
 			_held &= ~PlayerControls.Buttons.ATTACK
 
 

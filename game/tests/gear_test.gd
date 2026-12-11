@@ -92,11 +92,11 @@ func test_a_better_crossbow_changes_the_bolt_damage() -> void:
 	var t := Tuning.data()
 	_player.action_time = Combat.ticks(t.draw_time)
 	_player.ranged = Items.index(&"crossbow")
-	_player._shoot(0.0, 0.0, t)
+	PlayerBolts.shoot(_player, 0.0, 0.0, t)
 	var plain := _player.bolt_damage[0]
 	_player.ranged = Items.index(&"crossbow_ash")
 	_player.action_time = Combat.ticks(t.draw_time)
-	_player._shoot(0.0, 0.0, t)
+	PlayerBolts.shoot(_player, 0.0, 0.0, t)
 	var ash := _player.bolt_damage[1]
 	assert_float(plain).is_equal_approx(t.bolt_damage_max, 0.01)
 	assert_float(ash).is_equal_approx(plain * Items.by_id(&"crossbow_ash").damage, 0.01)

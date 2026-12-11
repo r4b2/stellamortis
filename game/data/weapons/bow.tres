@@ -6,6 +6,7 @@
 script = ExtResource("1_weapon")
 two_handed = true
 ranged = true
+min_draw = 0.15
 draw_scale = 0.6
 shot_speed = 0.8
 shot_damage = 0.75

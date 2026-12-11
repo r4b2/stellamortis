@@ -36,6 +36,10 @@ extends Resource
 @export var shot_speed := 1.0
 @export var shot_damage := 1.0
 @export var shot_stamina := 1.0
+## M73: seconds after a shot, on top of Tuning.shoot_recover, before the next draw (the
+## crossbow's reload), and the shortest draw that shoots: a release before it lets the shot down.
+@export var reload := 0.0
+@export var min_draw := 0.0
 ## UAL clips of the view while it is out and while blocking without a shield (a shield is always
 ## raised with Idle_Shield) or aiming.
 @export var idle_clip: StringName = &"Sword_Idle"

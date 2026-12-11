@@ -311,6 +311,8 @@ func _process(delta: float) -> void:
 	var draw := 0.0
 	if player.action == SimPlayer.Action.DRAW:
 		draw = clampf(float(player.action_time) / player.draw_ticks(), 0.0, 1.0)
+	elif player.action == SimPlayer.Action.SHOOT:
+		draw = -1.0 + float(player.action_time) / PlayerBolts.recover_ticks(player)
 	_crosshair.charge = draw
 	_show_encounter()
 
@@ -390,7 +392,8 @@ func _show_encounter() -> void:
 			_goal.text = fight.realm.boss_title.to_upper() + " HAS FALLEN"
 
 
-## Four short ticks around a gap, and a thin ring that fills while the shot charges.
+## Four short ticks around a gap, and a thin ring that fills while the shot charges (charge 0..1)
+## and empties, dim, while the next shot reloads (charge -1..0, M73).
 class Crosshair:
 	extends Control
 
@@ -409,6 +412,8 @@ class Crosshair:
 			var full := charge >= 1.0
 			var color := Gear.EMBER.lightened(0.3) if full else Color(TEXT, 0.9)
 			draw_arc(Vector2.ZERO, 16.0, -PI / 2.0, -PI / 2.0 + TAU * charge, 64, color, 2.0, true)
+		elif charge < 0.0:
+			draw_arc(Vector2.ZERO, 16.0, -PI / 2.0, -PI / 2.0 - TAU * charge, 64, Color(TEXT, 0.4))
 
 
 ## The XP bar toward the next level, and a banner when the level rises (Settings.progress is

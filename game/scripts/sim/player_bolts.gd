@@ -5,6 +5,20 @@ extends RefCounted
 ## the player's own tick, like the rest of SimPlayer.
 
 
+## M73: a release of the draw. Before the type's min_draw it lets the shot down and returns false
+## (the draw ends, nothing spent); else it shoots and the player stays in SHOOT.
+static func release(p: SimPlayer, yaw: float, pitch: float, t: Tuning) -> bool:
+	if p.action_time < Combat.ticks(Combat.weapon_type(p.ranged).min_draw):
+		return false
+	shoot(p, yaw, pitch, t)
+	return true
+
+
+## M73: ticks a shot holds the player before the next draw (Tuning.shoot_recover and the reload).
+static func recover_ticks(p: SimPlayer) -> int:
+	return Combat.ticks(Tuning.data().shoot_recover + Combat.weapon_type(p.ranged).reload)
+
+
 ## Releases the drawn bolt toward what the crosshair is on (Combat.aim_target).
 static func shoot(p: SimPlayer, yaw: float, pitch: float, t: Tuning) -> void:
 	var type := Combat.weapon_type(p.ranged)

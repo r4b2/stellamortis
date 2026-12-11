@@ -56,6 +56,11 @@ func _shoot(draw_ticks: int, yaw := 0.0, pitch := 0.0) -> void:
 	await _run(1, 0, yaw, pitch)
 
 
+## The shortest draw that shoots (WeaponType.min_draw), with a tick to spare.
+func _quick() -> int:
+	return Combat.ticks(Combat.weapon_type(_player.ranged).min_draw) + 1
+
+
 func test_switches_to_crossbow() -> void:
 	await _stand(Vector3.ZERO)
 	assert_int(_player.weapon).is_equal(CROSSBOW)
@@ -75,18 +80,20 @@ func test_full_draw_hits_for_full_damage() -> void:
 func test_quick_shot_is_weak_and_cheap() -> void:
 	await _stand(_dummy.global_position + Vector3.BACK * 6.0)
 	var t := Tuning.data()
-	await _shoot(1)
+	await _shoot(_quick())
+	assert_float(_player.charge).is_less(0.4)
 	assert_float(_player.stamina).is_less(t.max_stamina - t.bolt_stamina_min + 1.0)
 	assert_float(_player.stamina).is_greater(t.max_stamina - t.bolt_stamina_max)
 	await _run(25)
-	assert_float(_dummy.health).is_greater(_dummy.max_health - t.bolt_damage_min - 2.0)
+	var weak := lerpf(t.bolt_damage_min, t.bolt_damage_max, _player.charge)
+	assert_float(_dummy.health).is_greater(_dummy.max_health - weak - 2.0)
 	assert_float(_dummy.health).is_less(_dummy.max_health)
 
 
 ## Height of a quick shot's bolt 10 ticks after release, relative to where it started.
 func _drop_after_quick_shot(feet: Vector3, yaw: float) -> float:
 	await _stand(feet, yaw)
-	await _shoot(1, yaw)
+	await _shoot(_quick(), yaw)
 	var start := _player.bolt_pos[0].dot(_player.up)
 	await _run(10, 0, yaw)
 	return _player.bolt_pos[0].dot(_player.up) - start
@@ -115,3 +122,24 @@ func test_no_stamina_no_shot() -> void:
 	await _shoot(10)
 	assert_int(_player.bolt_life[0]).is_equal(0)
 	assert_int(_player.action).is_equal(SimPlayer.Action.NONE)
+
+
+func test_a_tap_lets_the_shot_down() -> void:
+	await _stand(Vector3.ZERO)
+	await _shoot(1)
+	assert_int(_player.action).is_equal(SimPlayer.Action.NONE)
+	assert_int(_player.bolt_life.count(0)).is_equal(SimPlayer.MAX_BOLTS)
+	assert_float(_player.stamina).is_equal(Tuning.data().max_stamina)
+
+
+func test_no_second_bolt_before_the_reload() -> void:
+	await _stand(Vector3(10, 0, 25), PI / 2.0)
+	await _shoot(Combat.ticks(Tuning.data().draw_time) + 2, PI / 2.0)
+	var reload := PlayerBolts.recover_ticks(_player)
+	assert_int(reload).is_greater(Combat.ticks(1.0))
+	# Drawing all through the reload does nothing: the crossbow is still being loaded.
+	await _run(reload - 3, B.ATTACK, PI / 2.0)
+	assert_int(_player.action).is_equal(SimPlayer.Action.SHOOT)
+	await _run(1, 0, PI / 2.0)
+	await _run(3 + Combat.ticks(Tuning.data().draw_time), B.ATTACK, PI / 2.0)
+	assert_int(_player.action).is_equal(SimPlayer.Action.DRAW)
