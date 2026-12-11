@@ -6,7 +6,7 @@ extends Node3D
 ## (project.godot [shader_globals]; sway.gdshaderinc reads them, M45), rain and gale loops on the
 ## Ambience bus. View only.
 
-## Drops at full rain (amount_ratio scales it).
+## Drops at full rain on High (amount_ratio scales it, HitEffects.COUNT_SCALE the preset: M73).
 const RAIN_AMOUNT := 6000
 ## Drizzle is rain at this share of the drops.
 const DRIZZLE_SHARE := 0.33
@@ -105,7 +105,7 @@ func _make_rain() -> GPUParticles3D:
 	streak.size = Vector3(0.02, 0.6, 0.02)
 	streak.material = look
 	var rain := GPUParticles3D.new()
-	rain.amount = RAIN_AMOUNT
+	rain.amount = maxi(1, roundi(RAIN_AMOUNT * HitEffects.COUNT_SCALE[Graphics.preset]))
 	rain.lifetime = (RAIN_HEIGHT * 2.0) / RAIN_SPEED
 	rain.process_material = process
 	rain.draw_pass_1 = streak

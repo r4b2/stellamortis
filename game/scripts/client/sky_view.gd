@@ -15,8 +15,9 @@ const PLANET_DIRECTION := Vector3(-0.45, 0.32, -0.83)
 ## How fast the light and sky follow a walker's local up on a round realm (per second,
 ## exponential), so crossing a pole of the frame does not snap.
 const FOLLOW := 1.5
-## Degrees the sun moves at once: a sun that moves every frame makes shadow cascades shimmer.
-const SUN_STEP := 0.5
+## Degrees the sun moves at once (about every 0.2 s of a 1800 s day). A step of 0.5 ticked like a
+## clock hand about every 3 s (M73); a sun that moves every frame makes shadow cascades shimmer.
+const SUN_STEP := 0.03
 ## How far the sun's path leans from the zenith to the south (degrees): a low northern sun.
 const SUN_TILT := 55.0
 ## The sun's angle along its path stops here (degrees from noon), a little above the horizon,

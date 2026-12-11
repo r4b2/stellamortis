@@ -68,3 +68,13 @@ func test_the_light_fades_out_where_sun_and_moon_switch() -> void:
 	assert_float(SkyView.switch_fade(bounds[3])).is_equal_approx(0.0, 0.0001)
 	assert_float(SkyView.switch_fade(12.0)).is_equal(1.0)
 	assert_float(SkyView.switch_fade(0.0)).is_equal(1.0)
+
+
+## M73: the sun moves in steps too small to tick (it was 0.5 degrees, a clock hand every 3 s).
+func test_the_sun_moves_in_fine_steps() -> void:
+	var hour := 6.0
+	while hour < 18.0:
+		var step := SkyView.light_basis(hour).z.angle_to(SkyView.light_basis(hour + 0.005).z)
+		# 0.005 h is 0.06 degrees of the sun's path: at most three steps of SUN_STEP.
+		assert_float(rad_to_deg(step)).is_less(SkyView.SUN_STEP * 3.0 + 0.01)
+		hour += 0.37

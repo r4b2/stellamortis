@@ -11,10 +11,13 @@ const KENNEY := "res://assets/sounds/kenney/"
 const SYNTH := "res://assets/sounds/synth/"
 const BLADES := "res://assets/sounds/blades/"
 const BUSES := [&"Effects", &"Ambience", &"UI"]
-## Level of the planet's wind on its 2D player, on top of the Ambience bus.
-const WIND_DB := -18.0
-## Decibels the wind gains from calm to a full gale (Weather.State.wind 1).
-const GALE_GAIN_DB := 8.0
+## Level of the planet's wind on its 2D player, on top of the Ambience bus (M73: it was -18).
+const WIND_DB := -26.0
+## Decibels the wind gains from calm to a full gale (Weather.State.wind 1), the only wind layer
+## in a gale (M73: it was 8, and the gale loop played on top).
+const GALE_GAIN_DB := 4.0
+## The Ambience bus sits this far below the others before its slider.
+const AMBIENCE_BASE := 0.6
 ## Level of the rain and gale loops at full strength.
 const WEATHER_DB := -14.0
 ## Sound name -> its files (one is picked at random each time).
@@ -94,12 +97,18 @@ static func setup() -> void:
 			var index := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(index, bus)
 			AudioServer.set_bus_send(index, &"Master")
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Ambience"), linear_to_db(0.6))
 	apply_volume()
 
 
+## The master volume and each bus's slider (Settings), the Ambience bus below the others.
 static func apply_volume() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(Settings.volume, 0.0001)))
+	for bus: StringName in BUSES:
+		var base := AMBIENCE_BASE if bus == &"Ambience" else 1.0
+		var level: float = base * Settings.bus_volume[bus]
+		AudioServer.set_bus_volume_db(
+			AudioServer.get_bus_index(bus), linear_to_db(maxf(level, 0.0001))
+		)
 
 
 ## A one-shot from a node, in 3D: it follows the node and frees itself when done.
@@ -153,8 +162,8 @@ static func ambience(player: AudioStreamPlayer, wind := 0.15) -> void:
 	player.play()
 
 
-## The weather's loop (M44): rain for rain and drizzle (drizzle at half), the gale's wind for a
-## gale, louder with strength; silent for clear and mist.
+## The weather's loop (M44): rain for rain and drizzle (drizzle at half), louder with strength;
+## silent for clear, mist and gale (the ambience's wind is the gale's one layer, M73).
 static func weather(player: AudioStreamPlayer, kind: StringName, strength: float) -> void:
 	if _silent():
 		return
@@ -166,8 +175,6 @@ static func weather(player: AudioStreamPlayer, kind: StringName, strength: float
 		&"drizzle":
 			sound = &"rain"
 			level *= 0.5
-		&"gale":
-			sound = &"gale"
 	if sound == &"" or level < 0.01:
 		player.stop()
 		return

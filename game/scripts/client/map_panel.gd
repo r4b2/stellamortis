@@ -76,6 +76,8 @@ var editing: bool:
 
 var _realm: RealmDef
 var _key := ""
+## The WorkerThreadPool task finding this realm's camps, -1 when none runs.
+var _camp_task := -1
 var _center := Vector3.UP
 ## North at the center (the projection's heading) and the camera's ground heading.
 var _north := Vector3.BACK
@@ -210,9 +212,14 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	var here := Layout.realm_at(me.global_position) if me != null else null
+	# The camps are found on a worker as soon as the player stands in a realm, not at the first
+	# map open (about a second on the main thread). Headless bots never open the map.
+	if here != null and DisplayServer.get_name() != "headless":
+		_find_camps(here)
 	if not visible:
 		return
-	_realm = Layout.realm_at(me.global_position) if me != null else null
+	_realm = here
 	if _realm != null:
 		_follow()
 	_view.visible = _realm != null
@@ -264,12 +271,26 @@ func _zoom() -> float:
 	return _frame().size.x * 0.5 * (TAU * _realm.radius) / minf(span, _full_span())
 
 
-func _follow() -> void:
-	var key := "%s:%d" % [_realm.id, world.world_seed]
+## Starts Spawner.points for a realm on the WorkerThreadPool (its cache is locked) when the
+## realm or the seed changed, and takes the camps once it is done; the map shows none until then.
+func _find_camps(realm: RealmDef) -> void:
+	var key := "%s:%d" % [realm.id, world.world_seed]
 	if key != _key:
 		_key = key
-		_spawns = Spawner.points(_realm, world.world_seed)
+		if _camp_task >= 0:
+			WorkerThreadPool.wait_for_task_completion(_camp_task)
+		_spawns = []
+		_camps.clear()
+		var world_seed := world.world_seed
+		_camp_task = WorkerThreadPool.add_task(func() -> void: Spawner.points(realm, world_seed))
+	elif _camp_task >= 0 and WorkerThreadPool.is_task_completed(_camp_task):
+		WorkerThreadPool.wait_for_task_completion(_camp_task)
+		_camp_task = -1
+		_spawns = Spawner.points(realm, world.world_seed)
 		_group_camps()
+
+
+func _follow() -> void:
 	_center = (me.global_position - _realm.center).normalized()
 	_north = Layout.north(_realm, _center)
 	if camera != null:

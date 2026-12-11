@@ -46,6 +46,15 @@ func _ready() -> void:
 	volume.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	volume.value_changed.connect(_on_volume)
 	add_child(Menus.row("Volume", volume))
+	for bus: StringName in Sounds.BUSES:
+		var level := HSlider.new()
+		level.max_value = 1.0
+		level.step = 0.05
+		level.value = Settings.bus_volume[bus]
+		level.custom_minimum_size.x = 160
+		level.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		level.value_changed.connect(_on_bus_volume.bind(bus))
+		add_child(Menus.row("  %s" % bus, level))
 
 	var shake := HSlider.new()
 	shake.min_value = 0.0
@@ -160,6 +169,12 @@ func _on_sensitivity(value: float) -> void:
 
 func _on_volume(value: float) -> void:
 	Settings.volume = value
+	Sounds.apply_volume()
+	Settings.save()
+
+
+func _on_bus_volume(value: float, bus: StringName) -> void:
+	Settings.bus_volume[bus] = value
 	Sounds.apply_volume()
 	Settings.save()
 

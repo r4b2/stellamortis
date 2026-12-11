@@ -578,3 +578,8 @@ Any world. `--debug-build` (server, solo passes it on) gives wood, stone, hide a
 - [ ] Task 1 (hints): the key hints are one binding per line, bottom right, and "Key hints" in Settings hides them. Too long a column at 1080p?
 - [ ] Task 1 (grave): the grave has no on-screen marker now; the compass shows "your grave  N m" in bone color. Enough to find it?
 - [ ] Task 1 (pings): a ping starts at your head and follows the crosshair: a trunk between camera and you no longer takes it, an enemy behind scenery is pinged as an enemy, loot within 1.5 m of the aim line pings as loot.
+- [ ] Task 3 (wind): the wind loop is eight decibels lower (-26 dB, a gale adds only 4) and a gale plays that one wind layer, no second loop on top. Quiet enough to talk over? Does a gale still sound like one (`--weather=gale,1`)?
+- [ ] Task 3 (volume sliders): Settings has Effects, Ambience and UI sliders under Volume, saved with the master. Does each move only its own sounds (footsteps and hits, wind and rain, clicks)?
+- [ ] Task 3 (shadows): the sun's shadows creep along the ground with no tick every few seconds (`--time=8`, watch a pillar's shadow for a minute). Any shimmer or crawling edges on the shadow rims, on Low and High?
+- [ ] Task 3 (particles): motes, leaves (in a gale) and dawn mist spread over 70 m boxes that slide in 16 m cells, half as many and fainter. Do they read as air in the woods and no longer as a bubble around you? Any pop when the box jumps a cell? Rain follows the graphics preset (denser on High and Ultra, thinner on Low).
+- [ ] Task 3 (map): the first M press shows camps at once; Barrowlands camps appear a second or so after joining the world (a worker finds them), Myrkfen's and Jarnfell's when you arrive. No frame spike on the first open.

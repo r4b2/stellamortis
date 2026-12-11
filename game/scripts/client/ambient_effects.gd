@@ -27,13 +27,17 @@ const ROCK_SLOPE := 0.83
 const ROCK_HEIGHT := 44.0
 ## Forest noise over which the floor is leaf litter (terrain.gdshader litter_wood + its edge).
 const LITTER := 0.3
-## Camera emitters: half size of the box around the camera (m), and the most particles.
-const MOTES_SPREAD := 14.0
-const MOTES := 60
-const MIST_SPREAD := 26.0
+## Camera emitters: half size of the box around the emitter (m), and the most particles. M73:
+## wider boxes and fewer, fainter dots, so they read as air and not as a bubble on the player.
+const MOTES_SPREAD := 35.0
+const MOTES := 30
+const MIST_SPREAD := 40.0
 const MIST := 18
-const LEAVES_SPREAD := 12.0
-const LEAVES := 90
+const LEAVES_SPREAD := 30.0
+const LEAVES := 45
+## The emitters move on a world grid this coarse (m), never restart: particles already in the
+## air stay where they are and the box slides one cell at a time.
+const GRID := 16.0
 ## The wind at which leaves start to fly, and the most a gale carries.
 const LEAVES_FROM := 0.55
 ## Mist lies in ground lower than the water line plus this (m), thinning out to MIST_TO.
@@ -55,9 +59,9 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		set_process(false)
 		return
-	_motes = _emitter(MOTES, 6.0, 0.05, Color(0.85, 0.82, 0.62, 0.7), MOTES_SPREAD, 0.6)
+	_motes = _emitter(MOTES, 6.0, 0.05, Color(0.85, 0.82, 0.62, 0.45), MOTES_SPREAD, 0.6)
 	_mist = _emitter(MIST, 12.0, 8.0, Color(0.7, 0.72, 0.74, 0.12), MIST_SPREAD, 0.25)
-	_leaves = _emitter(LEAVES, 3.0, 0.16, Color(0.48, 0.42, 0.26, 1.0), LEAVES_SPREAD, 6.0)
+	_leaves = _emitter(LEAVES, 3.0, 0.16, Color(0.48, 0.42, 0.26, 0.6), LEAVES_SPREAD, 6.0)
 	# Leaves fly with the wind, not every way.
 	(_leaves.process_material as ParticleProcessMaterial).spread = 20.0
 	for emitter in [_motes, _mist, _leaves]:
@@ -92,13 +96,21 @@ func update(
 			var line := field.water_line()
 			var dawn := sin(PI * Daylight.progress(world_seconds))
 			mist = dawn * (1.0 - smoothstep(line + MIST_FROM, line + MIST_TO, height))
-	_show(_motes, motes, frame)
+	_show(_motes, motes, Transform3D(frame.basis, _grid(eye, up)))
 	# Mist lies on the ground, not around the eye.
-	_show(_mist, mist, Transform3D(frame.basis, point + up * 0.6))
+	_show(_mist, mist, Transform3D(frame.basis, _grid(point + up * 0.6, up)))
 	var leaves := smoothstep(LEAVES_FROM, 1.0, weather.state.wind)
 	var flow := weather.wind_dir
 	(_leaves.process_material as ParticleProcessMaterial).direction = frame.basis.inverse() * flow
-	_show(_leaves, leaves, Transform3D(frame.basis, eye - flow * LEAVES_SPREAD * 0.5))
+	_show(_leaves, leaves, Transform3D(frame.basis, _grid(eye - flow * LEAVES_SPREAD * 0.5, up)))
+
+
+## `p` snapped to the world grid across `up` and left alone along it, so the box stays at the
+## right height over a hill while it slides over the ground in whole cells.
+static func _grid(p: Vector3, up: Vector3) -> Vector3:
+	var height := p.dot(up)
+	var snapped_p := p.snapped(Vector3.ONE * GRID)
+	return snapped_p + up * (height - snapped_p.dot(up))
 
 
 func _show(emitter: GPUParticles3D, ratio: float, at: Transform3D) -> void:

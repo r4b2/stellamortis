@@ -37,6 +37,8 @@ static var max_fps_flag := -1
 static var volume := 0.8
 ## Camera shake on hits, 0 (off) to 1.
 static var shake := 1.0
+## M73: volume per bus on top of the master, 0..1 (Sounds.BUSES order: Effects, Ambience, UI).
+static var bus_volume := {&"Effects": 1.0, &"Ambience": 1.0, &"UI": 1.0}
 ## Items the player starred as junk (InventoryPanel): they sort last. Kept in the character file
 ## (CharacterSave), loaded when a game starts; not in settings.cfg.
 static var junk: Array[StringName] = []
@@ -79,6 +81,8 @@ static func load_saved() -> void:
 		max_fps = 0
 	volume = clampf(float(config.get_value("audio", "volume", volume)), 0.0, 1.0)
 	shake = clampf(float(config.get_value("input", "shake", shake)), 0.0, 1.0)
+	for bus: StringName in bus_volume:
+		bus_volume[bus] = clampf(float(config.get_value("audio", str(bus), 1.0)), 0.0, 1.0)
 	player_id = CharacterSave.clean_id(str(config.get_value("player", "id", player_id)))
 	body = clampi(int(config.get_value("player", "body", body)), 0, 3)
 
@@ -109,6 +113,8 @@ static func save() -> void:
 	config.set_value("display", "max_fps", max_fps)
 	config.set_value("audio", "volume", volume)
 	config.set_value("input", "shake", shake)
+	for bus: StringName in bus_volume:
+		config.set_value("audio", str(bus), bus_volume[bus])
 	config.set_value("player", "id", player_id)
 	config.set_value("player", "body", body)
 	config.save(Graphics.SETTINGS)
