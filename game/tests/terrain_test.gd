@@ -1,14 +1,17 @@
 extends GdUnitTestSuite
 ## Terrain is a pure function of (realm, seed, direction): a fixed seed gives a fixed fingerprint,
 ## chunks share their edge vertices exactly (across cube faces too), most of the ground is
-## walkable, and two Worlds built from one seed get the same ground.
+## walkable, and two Worlds built from one seed get the same ground. M73: the Barrowlands' water
+## is only waded under every seed, and its arrival, boss disc, shrines, camps and gates stay dry.
 
 const SEED := 1234
 ## Hash of the heights at Terrain.SAMPLES directions under SEED. If this changes on purpose
-## (new noise numbers), print Terrain.fingerprint and update it; if it changes by accident,
-## peers would desync. CI's check job runs this on ubuntu only (release.yml); the three export
-## runners do not run tests.
-const FINGERPRINT := 1472612768450879320
+## (new noise numbers; M73: the Barrowlands' water_floor), print Terrain.fingerprint and update
+## it; if it changes by accident, peers would desync. CI's check job runs this on ubuntu only
+## (release.yml); the three export runners do not run tests.
+const FINGERPRINT := 2684576335885880594
+## Seeds for the water checks: 99 has a low arrival (its dry_rise lifts it).
+const WATER_SEEDS: Array[int] = [1234, 99, 7]
 ## SimPlayer.floor_max_angle in degrees.
 const WALKABLE_DEGREES := 50.0
 
@@ -114,3 +117,31 @@ func test_mostly_walkable() -> void:
 		if Terrain._normal(field, d).dot(d) >= cos(deg_to_rad(WALKABLE_DEGREES)):
 			walkable += 1
 	assert_float(float(walkable) / dirs.size()).is_greater(0.95)
+
+
+func test_barrowlands_water_is_only_waded_and_its_places_dry() -> void:
+	var realm := _realm()
+	assert_float(realm.water_floor).is_greater(0.0)
+	for world_seed in WATER_SEEDS:
+		Layout.set_world_seed(world_seed)
+		var field := Terrain.Field.new(realm, world_seed)
+		var line := field.water_line()
+		# Neither the arrival nor the boss disc drags the water line down.
+		assert_float(line).is_equal_approx(realm.water_level, 0.001)
+		assert_float(field.height(realm.arrival)).is_greater_equal(line + realm.dry_rise - 0.01)
+		assert_float(field.site.level).is_greater_equal(line + realm.boss_island - 0.01)
+		var wet := 0
+		var directions := Terrain.sample_directions(4000)
+		for d in directions:
+			var depth := field.water_depth(d)
+			assert_float(depth).is_less_equal(realm.water_floor + 0.001)
+			if depth > 0.0:
+				wet += 1
+		assert_int(wet).is_greater(0)
+		for shrine in ShrineSite.all(realm, world_seed):
+			assert_float(field.water_depth(shrine.direction)).is_equal(0.0)
+		for point in Spawner.points(realm, world_seed):
+			assert_float(Mire.wade_depth(point.position)).is_equal(0.0)
+		for gate in Layout.portals():
+			if Layout.realm_at(gate.position) == realm:
+				assert_float(Mire.wade_depth(gate.position)).is_equal(0.0)

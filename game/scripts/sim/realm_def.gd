@@ -36,8 +36,9 @@ const DRY_BLEND := 40.0
 ## ground: no water.
 @export var water_level := -1000.0
 ## M60 (off at 0): the ground never lies deeper than this under water_level (no pools to drown
-## in; swimming is not built), the arrival's ground stands at least dry_rise over it out to
-## DRY_RADIUS, and the boss disc at least boss_island over it (an island).
+## in; swimming is not planned, decided 2026-12-11: every realm with water sets it, M73), the
+## arrival's ground stands at least dry_rise over it out to DRY_RADIUS, and the boss disc at
+## least boss_island over it (an island).
 @export var water_floor := 0.0
 @export var dry_rise := 0.0
 @export var boss_island := 0.0

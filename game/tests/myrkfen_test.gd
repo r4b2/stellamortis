@@ -44,12 +44,12 @@ func test_the_water_is_shallow_and_the_arrival_and_island_dry() -> void:
 		assert_float(float(wet) / directions.size()).is_between(0.15, 0.75)
 
 
-func test_the_barrowlands_ground_is_untouched() -> void:
-	# The fen's shaping numbers are off for the Barrowlands (terrain_test pins its fingerprint).
-	var home := Layout.realms()[0]
-	assert_float(home.water_floor).is_equal(0.0)
-	assert_float(home.boss_island).is_equal(0.0)
-	assert_str(home.boss_kind).is_equal("warden")
+func test_every_realm_with_water_has_a_floor() -> void:
+	# No swimming (decided 2026-12-11, M73): all water is only waded.
+	for realm in Layout.realms():
+		if realm.water_level > -999.0:
+			assert_float(realm.water_floor).is_greater(0.0)
+	assert_str(Layout.realms()[0].boss_kind).is_equal("warden")
 
 
 func test_wading_slows_by_depth() -> void:

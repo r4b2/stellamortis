@@ -22,3 +22,6 @@ weather = Dictionary[StringName, float]({
 })
 boss_flag = &"warden_fallen"
 water_level = -7.0
+water_floor = 1.0
+dry_rise = 1.0
+boss_island = 1.0

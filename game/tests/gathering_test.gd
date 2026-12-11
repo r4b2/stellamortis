@@ -96,7 +96,7 @@ func test_same_seed_same_nodes() -> void:
 		assert_vector(b[i].position).is_equal(a[i].position)
 		text += "%d:%v;" % [a[i].kind, a[i].position.snapped(Vector3.ONE * 0.01)]
 	# Saved worlds name nodes by their index: a change here must raise Scatter.VERSION.
-	assert_int(Scatter.VERSION).is_equal(1)
+	assert_int(Scatter.VERSION).is_equal(2)
 	(
 		assert_str(text.md5_text())
 		. override_failure_message(
