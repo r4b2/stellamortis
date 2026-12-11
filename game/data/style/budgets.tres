@@ -22,6 +22,7 @@ kinds = {
 "weapon_tool": Vector3i(250, 100, -1),
 "shield_helm_armor": Vector3i(400, 160, -1),
 "body": Vector3i(3000, 1200, 400),
+"animal": Vector3i(1000, 400, 130),
 "head": Vector3i(900, 350, 100),
 "character": Vector3i(6000, 2500, 800)
 }

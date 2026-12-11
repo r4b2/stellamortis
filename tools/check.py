@@ -63,6 +63,8 @@ if "--net" not in args:
         # CI has no Blender: the committed bodies are what ships.
         step("Bodies (Blender)")
         tool("make_bodies", "--check")
+        step("Animals (Blender)")
+        tool("make_animals", "--check")
 
     if "--quick" in args:
         print("\nQuick checks passed (Godot tests skipped).")

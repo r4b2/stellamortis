@@ -63,6 +63,7 @@ Per model, three levels of detail. Full within 40 m, half to 120 m, far beyond (
 | Weapon, tool | 250 | 100 | none |
 | Shield, helm, armor piece | 400 | 160 | none |
 | Body without gear | 3000 | 1200 | 400 |
+| Animal (deer, boar, elk; M76, `tools/make_animals.py`) | 1000 | 400 | 130 |
 | Head with hair and beard | 900 | 350 | 100 |
 | A whole dressed character | 6000 | 2500 | 800 |
 

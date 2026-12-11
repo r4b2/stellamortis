@@ -78,6 +78,7 @@ extends Node
 ##                                  stands, or the emote wheel opens (for screenshots)
 ##   --menu-shot=PATH [--worlds]    save a PNG of the main menu (with --worlds: of the world list)
 ##                                  after a second, then quit (for screenshots)
+##   --gallery=animals[:KIND]       the M76 animals in profile, a column per clip
 ##   --gallery[=ID]                 no game: every generated model kind (or the one named) on flat
 ##                                  ground, variants left to right, levels of detail front to
 ##                                  back (with --screenshot, --look, --graphics, --delay)

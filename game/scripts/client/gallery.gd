@@ -41,6 +41,10 @@ func _ready() -> void:
 		_add_light()
 		_show_items(palette)
 		return
+	if only.begins_with("animals"):
+		_add_light()
+		_show_animals(palette, only.trim_prefix("animals").trim_prefix(":"))
+		return
 	var ids := Generators.ids()
 	if only != "":
 		# An id, or a prefix: `--gallery=pine` shows pine_young, pine_grown and pine_old.
@@ -120,6 +124,59 @@ func _show_items(palette: Palette) -> void:
 	_camera.fov = 40.0
 	_camera.position = Vector3(0.0, 1.0, 1.6 + width * 0.8)
 	_camera.rotation = Vector3(deg_to_rad(-2.0), 0.0, 0.0)
+	add_child(_camera)
+	_camera.make_current()
+	_set_graphics()
+	if screenshot_path != "":
+		await _take_screenshot()
+		get_tree().quit()
+
+
+## `--gallery=animals[:KIND]` (M76): every animal kind (or the one named) in profile, one row
+## each, a column per clip (Idle, Walk, Run, Graze, a quarter through the cycle), the figure
+## beside them. The clips play on; `--screenshot` freezes them where they are.
+func _show_animals(palette: Palette, only_kind: String) -> void:
+	var kinds: Array = AnimalModel.LOOKS.keys()
+	if only_kind != "":
+		assert(kinds.has(StringName(only_kind)), "no animal named " + only_kind)
+		kinds = [StringName(only_kind)]
+	var clips := AnimalModel.CLIPS
+	var rows := kinds.size()
+	var gap := 1.0
+	var spans := []
+	for kind in kinds:
+		var probe := AnimalModel.new(kind)
+		var box := AABB()
+		for node in probe.find_children("*", "MeshInstance3D", true, false):
+			box = box.merge((node as MeshInstance3D).get_aabb())
+		spans.append(maxf(maxf(box.size.x, box.size.y), box.size.z) * 1.15)
+		probe.free()
+		gap = maxf(gap, spans[-1])
+	var width := (clips.size() - 1) * gap
+	var depth := (rows - 1) * 3.0
+	_add_ground(width + 10.0, depth + 20.0, palette)
+	for r in rows:
+		var z := -r * 3.0
+		for c in clips.size():
+			var animal := AnimalModel.new(kinds[r])
+			animal.position = Vector3((c - (clips.size() - 1) * 0.5) * gap, 0.0, z)
+			animal.rotation.y = -PI / 2.0
+			add_child(animal)
+			animal.play(clips[c], 0.0)
+			animal.animation.seek(animal.animation.current_animation_length * 0.25, true)
+			if screenshot_path != "":
+				animal.animation.pause()
+			_add_label(
+				"%s  %s" % [kinds[r], clips[c]], Vector3(animal.position.x, 0.3, z + 1.0), 0.004
+			)
+	_add_figure(Vector3(-width * 0.5 - gap * 0.9, 0.0, 0.8), palette)
+	_camera = Camera3D.new()
+	_camera.fov = 40.0
+	# the row fills the frame: horizontal extent = 2 d tan(fov / 2) * aspect
+	var extent := (width + gap) * 1.1
+	_camera.position = Vector3(0.0, gap * 0.4, extent / (2.0 * tan(deg_to_rad(20.0)) * 1.78) + 1.0)
+	var angles := look as Vector2 if look is Vector2 else Vector2(0.0, -3.0)
+	_camera.rotation = Vector3(deg_to_rad(angles.y), deg_to_rad(angles.x), 0.0)
 	add_child(_camera)
 	_camera.make_current()
 	_set_graphics()
