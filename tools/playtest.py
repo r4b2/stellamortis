@@ -14,6 +14,7 @@ Scenario fields: seed, spawn ("X,Y,Z" or "X,Y,Z;X,Y,Z", handed to the bots in tu
 fell (seconds: one player in turn goes down that often, the server's --debug-fell; M56),
 belt (true: every player joins with pots on the hotbar, fire bolts and cures, --debug-belt; M53),
 smith (true: every player joins with materials, runes and a socketed main hand, --debug-smith; M59),
+build (true: every player joins with wood, stone, hide and iron scrap, --debug-build; M67),
 duration (seconds after everyone joined), end_on ("boss": stop when the Warden falls or
 every bot died once), fps (bot frame rate cap, big parties), repeats, party (per bot: skill, goal,
 seed, role, lag = round trip ms, jitter ms, loss percent), expect (see `check_expectations`).
@@ -97,6 +98,8 @@ def execute(scenario, out, godot_bin):
             server_args.append("--debug-belt")
         if scenario.get("smith"):
             server_args.append("--debug-smith")
+        if scenario.get("build"):
+            server_args.append("--debug-build")
         server = start(server_args, "server.log")
         procs.append(server)
         # The server builds the world (seconds) before it listens; a bot behind a lag proxy that
@@ -251,6 +254,7 @@ def analyse(scenario, out, info):
     lifts = {"downed": 0, "revive": 0}  # M56: players gone down, revives
     crafts = {"fell": 0, "craft": 0}  # M58: nodes felled, recipes made
     smiths = {"upgrade": 0, "socket": 0, "unsocket": 0, "salvage": 0, "reroll": 0}  # M59: station work
+    builds = {"place": 0, "unplace": 0, "bed": 0}  # M67: pieces placed, taken down, beds claimed
     belt = {"throw": 0, "cure": 0, "second_wind": 0}  # M53: throws released, cures used, second winds
     for e in ev:
         if e.get("e") in belt:
@@ -263,6 +267,8 @@ def analyse(scenario, out, info):
             crafts[e["e"]] += 1
         if e.get("e") in smiths:
             smiths[e["e"]] += 1
+        if e.get("e") in builds:
+            builds[e["e"]] += 1
         if e.get("e") == "status":
             key = ("enemy " if e.get("enemy", -1) >= 0 else "player ") + e["status"]
             statuses[key] = statuses.get(key, 0) + 1
@@ -321,6 +327,7 @@ def analyse(scenario, out, info):
         "downs": lifts["downed"], "revives": lifts["revive"],
         "felled": crafts["fell"], "crafted": crafts["craft"],
         "upgraded": smiths["upgrade"], "socketed": smiths["socket"],
+        "placed": builds["place"], "removed": builds["unplace"], "beds": builds["bed"],
         "throws": belt["throw"], "burst_hits": burst_hits, "ammo_hits": ammo_hits, "cures": belt["cure"],
         "statuses": sum(statuses.values()),
         "levels": sum(1 for e in ev if e.get("e") == "level"),  # M57: level-ups of the players
@@ -383,6 +390,9 @@ def check_expectations(expect, runs):
         "crafted_min": lambda v: (min(sc("crafted")) >= v, f"recipes made (worst run) {min(sc('crafted')):.0f} >= {v}"),
         "upgraded_min": lambda v: (min(sc("upgraded")) >= v, f"upgrades (worst run) {min(sc('upgraded')):.0f} >= {v}"),
         "socketed_min": lambda v: (min(sc("socketed")) >= v, f"runes set (worst run) {min(sc('socketed')):.0f} >= {v}"),
+        "placed_min": lambda v: (min(sc("placed")) >= v, f"pieces placed (worst run) {min(sc('placed')):.0f} >= {v}"),
+        "removed_min": lambda v: (min(sc("removed")) >= v, f"pieces taken down (worst run) {min(sc('removed')):.0f} >= {v}"),
+        "beds_min": lambda v: (min(sc("beds")) >= v, f"beds claimed (worst run) {min(sc('beds')):.0f} >= {v}"),
         "throws_min": lambda v: (min(sc("throws")) >= v, f"throws (worst run) {min(sc('throws')):.0f} >= {v}"),
         "burst_hits_min": lambda v: (min(sc("burst_hits")) >= v,
                                      f"enemies hit by bursts (worst run) {min(sc('burst_hits')):.0f} >= {v}"),

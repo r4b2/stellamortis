@@ -62,6 +62,10 @@ preset, F11 fullscreen.
 - Downed and revive: in a party a fallen player goes down for 30 s instead of dying (crawl only);
   a friend holding E beside them for 4 s lifts them with a third of their health. Bleeding out,
   the Warden's blow, or the last friend falling means death.
+- Building: B turns build mode on. Hold G for the piece wheel, the mouse wheel turns the piece,
+  LMB places it where the green ghost stands (it snaps to pieces near where you aim), Q takes
+  down the piece you look at and gives its materials back. E opens a door or makes a bed yours:
+  you wake beside it after a death. A built workbench or forge works like the ones at the arrival.
 - Chat: Enter opens the chat box (type, Enter sends, Esc closes; the button beside the line picks
   an emoji, `:fire:` works too). Settings can turn it off.
 

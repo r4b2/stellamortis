@@ -1,7 +1,8 @@
 class_name CraftingView
 extends Node
-## The stations on the client (M58): the E prompt in reach of the workbench or the smithy and
-## their panel (Hud.station, StationPanel), kept on the inventory the server last confirmed.
+## The stations on the client (M58): the E prompt in reach of the workbench or the smithy (the
+## arrival's or a built one, M67) and their panel (Hud.station, StationPanel), kept on the
+## inventory the server last confirmed.
 ## GameClient asks `use` on E; the panel sends Net.craft and Net.smith (M59), whose work sounds
 ## here when the server says it was done.
 
@@ -22,14 +23,18 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var at := station_near(client.me.global_position) if client.me != null else -1
+	var at := (
+		station_near(client.me.global_position, client._world.building) if client.me != null else -1
+	)
 	var open := client._hud.station.visible
 	prompt = "E  the %s" % Recipe.STATIONS[at] if at >= 0 and not open else ""
 
 
 ## E: opens the panel of the station in reach; false when none is.
 func use() -> bool:
-	var at := station_near(client.me.global_position) if client.me != null else -1
+	var at := (
+		station_near(client.me.global_position, client._world.building) if client.me != null else -1
+	)
 	if at < 0:
 		return false
 	var panel := client._hud.station
@@ -39,10 +44,13 @@ func use() -> bool:
 	return true
 
 
-## The station (Recipe.STATIONS index) a point is within Recipe.REACH of, -1 for none.
-static func station_near(at: Vector3) -> int:
+## The station (Recipe.STATIONS index) a point is within Recipe.REACH of, -1 for none: the posts
+## by the arrival, then the stations built (M67) that `building` knows.
+static func station_near(at: Vector3, building: Building = null) -> int:
 	for i in Recipe.STATIONS.size():
 		if at.distance_to(Layout.station_post(i)[0]) <= Recipe.REACH:
+			return i
+		if building != null and building.station_at(at, Recipe.STATIONS[i], Recipe.REACH) > 0:
 			return i
 	return -1
 

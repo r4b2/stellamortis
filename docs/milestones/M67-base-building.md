@@ -1,6 +1,6 @@
 # M67 Base building
 
-Status: in progress (2026-12-11).
+Status: built (2026-12-11, v0.51.0), play-test pending.
 
 ## Goal
 

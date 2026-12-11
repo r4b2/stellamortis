@@ -15,7 +15,8 @@ extends RefCounted
 ## health ran low (backs away, drinks the flask, else eats a bandage); else the BODY run to where
 ## it died, REST at a lit shrine near when hurt (M52), LOOT, FOLLOW the party, GATHER (M58, goal
 ## `gather`: fells the nearest tree its tool can, takes the wood to the workbench and makes what
-## it can afford there), SMITH (M59, goal `smith`: BotSmith), or TRAVEL to the goal.
+## it can afford there), SMITH (M59, goal `smith`: BotSmith; M67, goal `build`: BotBuild), or TRAVEL
+## to the goal.
 
 enum State { TRAVEL, ENGAGE, EVADE, RECOVER, LOOT, BODY, FOLLOW, REST, LIFT, GATHER, SMITH }
 enum Evade { NONE, ROLL, PARRY, BLOCK }
@@ -62,8 +63,8 @@ var items := BotItems.new()
 var rest: Callable
 ## M58: asks the server to make a recipe (Net.craft), and returns the own inventory copy.
 var craft: Callable
-## M59: the goal `smith`'s work (BotSmith), null for other goals.
-var smith_work: BotSmith
+## The goal's own work: BotSmith for `smith` (M59), BotBuild for `build` (M67); null for others.
+var goal_work: RefCounted
 var bag: Callable
 
 var _rng := RandomNumberGenerator.new()
@@ -130,7 +131,8 @@ static func for_client(client: GameClient) -> BotBrain:
 	brain.cure = func(kind: int) -> bool: return BotItems.cure(kind, client)
 	brain.rest = func(key: String) -> void: client.net.use_shrine.rpc_id(1, key)
 	brain.craft = func(id: StringName) -> void: client.net.craft.rpc_id(1, String(id))
-	brain.smith_work = BotSmith.for_client(client) if client.bot_goal == "smith" else null
+	var works := {"smith": BotSmith.for_client, "build": BotBuild.for_client}
+	brain.goal_work = works[client.bot_goal].call(client) if works.has(client.bot_goal) else null
 	brain.bag = func() -> Inventory: return client.inventory
 	return brain
 
@@ -478,9 +480,9 @@ func _idle(view: Seen, now: float) -> void:
 	elif goal == &"gather" and craft.is_valid():
 		state = State.GATHER
 		_gather(view, now)
-	elif goal == &"smith" and smith_work != null:
+	elif goal_work != null:
 		state = State.SMITH
-		smith_work.step(self, view, now)
+		goal_work.call(&"step", self, view, now)
 	elif goal == &"camp" and kills > 0 and now - _last_foe_at >= skill.camp_quiet:
 		state = State.TRAVEL
 	elif goal_point != null and _go(view, goal_point) < 3.0:

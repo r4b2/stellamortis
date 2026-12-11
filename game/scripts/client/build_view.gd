@@ -100,7 +100,7 @@ func _process(_delta: float) -> void:
 	prompt = ""
 	aimed = 0
 	var camera := get_viewport().get_camera_3d()
-	if client.me == null or camera == null:
+	if client.me == null or camera == null or not client.me.is_inside_tree():
 		return
 	var from := camera.global_position
 	var hit := Combat.ray(client.me, from, from - camera.global_basis.z * AIM_REACH)
