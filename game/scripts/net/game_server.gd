@@ -77,6 +77,9 @@ var debug_chat := false
 ## Debug (--debug-status=KIND, M50): every body keeps that Status.Kind running and the other
 ## meters half full (screenshots); -1 off.
 var debug_status := -1
+## Debug (--debug-gates, M73): every boss counts as fallen from the start, so every realm gate is
+## open (the world save keeps that: use a throwaway world).
+var debug_gates := false
 ## Opens a room in this lobby and takes players over WebRTC instead of ENet.
 var lobby_url := ""
 ## Where the room code goes once the room is open ("!reason" if it can't be), for the host's
@@ -137,6 +140,8 @@ func start(port: int) -> void:
 	_world.add_spawner()
 	if not saved.is_empty():
 		WorldSave.restore(saved, _world)
+	if debug_gates:
+		_world.clear_encounters()
 	_inventories = Inventories.new()
 	_inventories.net = net
 	_inventories.world = _world

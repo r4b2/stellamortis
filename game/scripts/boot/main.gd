@@ -25,6 +25,8 @@ extends Node
 ##                                  the ground and a dummy every 6 s (solo passes it on)
 ##     [--debug-chat]               debug: a few chat lines from "debug", with emoji and a system
 ##                                  line, sent to each player at join (solo passes it on)
+##     [--debug-gates]              debug: every boss counts as fallen, so every realm gate is
+##                                  open from the start; saved with the world (solo passes it on)
 ##     [--debug-status=KIND]        debug: every body keeps bleed, burn, frost or poison running,
 ##                                  the other meters half full (solo passes it on)
 ##     [--debug-shrine[=lit]]       debug: spawn 6 m before shrine 1 of the first realm, facing
@@ -165,6 +167,7 @@ func _ready() -> void:
 		if _args.has("debug-shrine"):
 			server.debug_shrine = "lit" if _args["debug-shrine"] == "lit" else "dark"
 		server.debug_chat = _args.has("debug-chat")
+		server.debug_gates = _args.has("debug-gates")
 		server.debug_status = Status.NAMES.find(StringName(_args.get("debug-status", "")))
 		Downed.debug_fell = Combat.ticks(float(_args.get("debug-fell", "0")))
 		server.lobby_url = _args.get("lobby", "")
@@ -375,6 +378,7 @@ func _debug_args() -> PackedStringArray:
 		"debug-level",
 		"debug-marks",
 		"debug-chat",
+		"debug-gates",
 		"debug-wield",
 		"debug-status",
 		"debug-shrine",

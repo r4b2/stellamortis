@@ -98,6 +98,19 @@ func _build_world() -> World:
 	return world
 
 
+func test_debug_gates_open_every_gate() -> void:
+	var world := _build_world()
+	var gates := Layout.portals().filter(func(gate: Portal) -> bool: return gate.needs_flag != &"")
+	assert_int(gates.size()).is_equal(Layout.realms().size() - 1)
+	for gate: Portal in gates:
+		assert_bool(gate.is_open(world)).is_false()
+	world.clear_encounters()
+	for gate: Portal in gates:
+		assert_bool(gate.is_open(world)).is_true()
+	world.free()
+	Layout.set_world_seed(0)
+
+
 func test_world_file_round_trip() -> void:
 	var realm := Layout.realms()[0]
 	var camps: Array[int] = []

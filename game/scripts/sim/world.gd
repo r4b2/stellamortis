@@ -188,6 +188,14 @@ func _add_pool() -> void:
 	encounter = encounters[0]
 
 
+## Debug (--debug-gates, M73): every encounter cleared, so every realm gate is open. Called
+## before any player joins, so every peer gets the cleared phase with its first state.
+func clear_encounters() -> void:
+	for fight in encounters:
+		if fight.phase != Encounter.Phase.CLEARED:
+			fight.restore_cleared()
+
+
 ## Pool slot i (0 to POOL - 1).
 func pool_slot(i: int) -> Enemy:
 	return _enemies.get_node("Pool%d" % i) as Enemy
