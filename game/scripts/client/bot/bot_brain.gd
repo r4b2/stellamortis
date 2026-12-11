@@ -634,7 +634,7 @@ func _wants(foe: Foe) -> bool:
 		&"dummy":
 			return foe.kind == &"dummy"
 		&"boss":
-			return foe.kind == &"warden" or foe.kind == &"jotun"
+			return Combat.enemy_def(Combat.enemy_kind(foe.kind)).is_boss()
 	return foe.kind != &"dummy"
 
 

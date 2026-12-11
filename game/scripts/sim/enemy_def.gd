@@ -6,8 +6,8 @@ extends Resource
 
 ## Which logic moves it (Enemy._rollback_tick): DUMMY stands and swings, MELEE and RANGED are
 ## the mob (Mob.tick), BOSS_WARDEN is the Warden's (Warden.tick), BOSS_JOTUN Myrkfen's drowned
-## jotun (Jotun.tick, M60). NONE is the free slot.
-enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN, BOSS_JOTUN }
+## jotun (Jotun.tick, M60), BOSS_KING Jarnfell's forge king (King.tick, M61). NONE is the free slot.
+enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN, BOSS_JOTUN, BOSS_KING }
 
 ## How EnemyView dresses it: free (nothing), squire, swordsman, archer, warden.
 @export var look: StringName = &"free"
@@ -99,4 +99,4 @@ enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN, BOSS_JOTUN }
 
 ## A realm's boss (always alerted, a phase 2, kills the downed, a bar on the HUD).
 func is_boss() -> bool:
-	return behavior == Behavior.BOSS_WARDEN or behavior == Behavior.BOSS_JOTUN
+	return behavior in [Behavior.BOSS_WARDEN, Behavior.BOSS_JOTUN, Behavior.BOSS_KING]

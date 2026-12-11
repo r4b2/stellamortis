@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/loot_table.gd" id="1_loot"]
+
+[resource]
+script = ExtResource("1_loot")
+rolls = 5
+entries = Array[Dictionary]([{"item": &"ember", "weight": 30, "min": 2, "max": 4, "chance": 1.0}, {"item": &"black_iron", "weight": 30, "min": 6, "max": 10, "chance": 1.0}, {"item": &"coal", "weight": 25, "min": 4, "max": 8, "chance": 1.0}, {"item": &"helm_forge", "weight": 10, "min": 1, "max": 1, "chance": 1.0}, {"item": &"chest_forge", "weight": 8, "min": 1, "max": 1, "chance": 1.0}, {"item": &"legs_forge", "weight": 10, "min": 1, "max": 1, "chance": 1.0}, {"item": &"jerkin_ash", "weight": 10, "min": 1, "max": 1, "chance": 1.0}, {"item": &"greatsword", "weight": 8, "min": 1, "max": 1, "chance": 1.0}, {"item": &"mace_iron", "weight": 8, "min": 1, "max": 1, "chance": 1.0}, {"item": &"rune_fire", "weight": 6, "min": 1, "max": 1, "chance": 1.0}])
+rarity = Array[int]([0, 25, 50, 25])

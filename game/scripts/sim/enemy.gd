@@ -582,6 +582,8 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 			Warden.tick(self, delta)
 		EnemyDef.Behavior.BOSS_JOTUN:
 			Jotun.tick(self, delta)
+		EnemyDef.Behavior.BOSS_KING:
+			King.tick(self, delta)
 
 
 ## Nearest living player within range, null if none.

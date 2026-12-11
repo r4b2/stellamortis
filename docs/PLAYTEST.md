@@ -534,3 +534,20 @@ Kill the Warden first (or start a world with `--seed=1234 --spawn=-2500,803,1800
 - [ ] Task 3 (perks): every tree has two tier 2 perks that open at level 12 ("Opens at level 12" in the tooltip); the cap is 20 after the Warden. Worth the wait?
 - [ ] Task 4 (jotun): a giant drowned body on the island. Close in it sweeps (200 degrees, 7 m) and churns the water around it into a slowing pool; farther out it hurls three rocks on long, high arcs that land where you stood and splash; below half health every third move is a wave that runs out along the ground from its feet: jump it. Is each move readable, is the wave's jump timing fair, and is 1100 health (plus half per extra player) right?
 - [ ] Task 4 (flag): its fall says "The drowned jotun has fallen", sets `jotun_fallen` and raises the level cap to 30.
+
+## M61 Jarnfell
+
+Kill the jotun first (or start a world with `--seed=1234 --spawn=0,805,-2500` to stand on Jarnfell's arrival at once; the forge king's ring is at `--spawn=-413.54,645.68,-2728.70`, a mixed camp near `--spawn=-68.23,800.91,-2402.17`).
+
+- [ ] Task 1 (gates): Myrkfen's arrival now has two gates side by side, "To the Barrowlands" 4 m left and "To Jarnfell" 4 m right, the second sealed until the jotun falls. Jarnfell's arrival has "To Myrkfen" behind you. Can you tell them apart?
+- [ ] Task 1 (gravity): gravity is 18 (Barrowlands 9.8): jumps are short and low, rolls cost one and a half times the stamina, bolts drop fast. Heavy, or just tiring?
+- [ ] Task 1 (slag): the low ground is glowing slag under a black crust (shallow, like Myrkfen's water: it slows like wading). Standing in it burns: 12 fire damage a second and burn buildup. The arrival and the boss ring stay dry. Does it read as "don't stand here" from far enough?
+- [ ] Task 1 (look): black rock and ash, boulders on the slopes, a few burnt dead trees, no living ones, ash-grey cover; smoky sky. Too dark to fight in at night?
+- [ ] Task 2 (iron brute): a big armored dead with a maul (220 health, slow smash and a 180 degree sweep). Armor takes three quarters off every hit except criticals (backstab, a broken foe) and parry ripostes: poise break it, then hit it. Do the plain hits feel like they do nothing (no own sound or number yet)?
+- [ ] Task 2 (ash crawler): small fast skulls that come in packs of 4 to 6 (28 health, a bite with bleed). Does a pack feel like a swarm or like a nuisance?
+- [ ] Task 2 (forge thrall): keeps 9 to 16 m away and lobs slag at where you stood: a 2 m pool that burns for 6 s (burn buildup). Is the lob mark readable on the dark ground?
+- [ ] Task 3 (ore and coal): black ore veins and coal seams on the ground; they open only to the fen-iron pickaxe (tier 3, smithy, after the jotun: bog iron, resin, wood). Easy to spot?
+- [ ] Task 3 (tier 3): after the jotun the smithy makes the Forgeplate set (black iron, coal, hide: fire resist and health) and the workbench the Ashcloak set (hide, coal, black iron: fire resist, cheaper rolls). Are the costs right?
+- [ ] Task 3 (perks): every tree has two tier 3 perks that open at level 22; the cap is 30 after the jotun, 40 after the king.
+- [ ] Task 4 (forge king): a big armored king with a hammer on the boss island (1400 health plus half per extra player, armor 0.6). Close in a two-hit hammer combo; at mid range a slam that pulls you in for 2.5 s, then a 360 degree 8 m burst that throws you out; below half health a flood of six slag lobs that leave burning pools around the ring. Can you get out of the pull before the burst? Are the pools too many?
+- [ ] Task 4 (flag): its fall says "The forge king has fallen", sets `king_fallen` and raises the level cap to 40.
