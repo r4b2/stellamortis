@@ -185,7 +185,8 @@ func _rebuild() -> void:
 		_dummy = FenLooks.wisp(enemy.index) if wisp else DummyModel.new(enemy.index)
 		add_child(_dummy)
 	else:
-		var fen := FenLooks.model(enemy)
+		# A realm's own looks (one of the two answers, the other is empty), else the dead's.
+		var fen := FenLooks.model(enemy) + ForgeLooks.model(enemy)
 		_model = _make_model() if fen.is_empty() else fen[0]
 		if not fen.is_empty():
 			_clips = fen[1]

@@ -30,6 +30,9 @@ const ENEMY_KINDS: Array[StringName] = [
 	&"bog_wight",
 	&"wisp",
 	&"jotun",
+	&"iron_brute",
+	&"ash_crawler",
+	&"forge_thrall",
 ]
 
 ## Names of the DamageType values, for views and logs.

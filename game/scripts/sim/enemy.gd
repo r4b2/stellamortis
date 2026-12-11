@@ -387,6 +387,9 @@ func take_hit(
 		amount *= def.riposte
 	if action == Action.BROKEN and critical:
 		amount *= def.critical
+	if def.armor < 1.0 and not critical and not parried and action != Action.BROKEN:
+		amount *= def.armor
+		poise_hit *= def.armor
 	var guarded := _guards(from)
 	if guarded:
 		amount *= def.guard_damage

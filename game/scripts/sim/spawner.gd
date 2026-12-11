@@ -69,10 +69,39 @@ const FEN_RECIPES := [
 	},
 ]
 const FEN_ROAMERS := {&"drowned": 45, &"wisp": 35, &"bog_wight": 20}
+## M61: Jarnfell's iron brutes in front, forge thralls behind them, ash crawlers between.
+const JARN_RECIPES := [
+	{
+		"weight": 35,
+		"kinds":
+		[&"iron_brute", &"forge_thrall", &"ash_crawler", &"ash_crawler", &"forge_thrall", &"ash_crawler"]
+	},
+	{
+		"weight": 30,
+		"kinds":
+		[&"iron_brute", &"iron_brute", &"forge_thrall", &"forge_thrall", &"ash_crawler", &"forge_thrall"]
+	},
+	{
+		"weight": 20,
+		"kinds":
+		[&"forge_thrall", &"ash_crawler", &"ash_crawler", &"forge_thrall", &"ash_crawler", &"iron_brute"]
+	},
+	{
+		"weight": 15,
+		"kinds":
+		[&"iron_brute", &"forge_thrall", &"iron_brute", &"forge_thrall", &"forge_thrall", &"iron_brute"]
+	},
+]
+const JARN_ROAMERS := {&"ash_crawler": 55, &"iron_brute": 25, &"forge_thrall": 20}
 const CAMPS := {
 	"barrowlands": [RECIPES, ROAMERS],
 	"myrkfen": [FEN_RECIPES, FEN_ROAMERS],
+	"jarnfell": [JARN_RECIPES, JARN_ROAMERS],
 }
+## M61: a lone roamer of one of these kinds is a pack (the ash crawlers): kind -> [least, most]
+## members, all at the roamer's post, the others on a ring PACK_RING m around it.
+const PACKS := {&"ash_crawler": [4, 6]}
+const PACK_RING := 1.6
 ## The old plain mix.
 const ARCHER_SHARE := 0.25
 ## Candidates tried per camp or roamer wanted before giving up.
@@ -306,6 +335,8 @@ static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 				found.append(_point(realm, field, rng, position, camp))
 			var salt := hash(Vector3i(world_seed, realm.seed_salt, camp))
 			_dress(found.slice(first), lone, salt, realm)
+			if lone:
+				found.append_array(_pack(realm, field, found[first], salt))
 			# A camp by a shrine (M52) is drawn and counted, then dropped: the stream, the camps
 			# after it and every camp id stay what they were before shrines.
 			if ShrineSite.near_any(shrines, direction, ShrineSite.CAMP_CLEAR + CAMP_RADIUS):
@@ -478,6 +509,33 @@ static func _dress(camp: Array[SpawnPoint], lone: bool, salt: int, realm: RealmD
 	camp.sort_custom(ahead)
 	for i in camp.size():
 		camp[i].kind = Combat.enemy_kind(kinds[i])
+
+
+## The rest of a pack (PACKS) around a lone roamer `lead`, empty for any other kind: one post,
+## the members on a ring around it facing out, the count from a generator of its own.
+static func _pack(
+	realm: RealmDef, field: Terrain.Field, lead: SpawnPoint, salt: int
+) -> Array[SpawnPoint]:
+	var more: Array[SpawnPoint] = []
+	var size: Array = PACKS.get(Combat.ENEMY_KINDS[lead.kind], [])
+	if size.is_empty():
+		return more
+	var rng := RandomNumberGenerator.new()
+	rng.seed = salt + 1
+	var count := rng.randi_range(size[0], size[1]) - 1
+	var front := SimPlayer._tangent(Vector3.FORWARD, lead.up)
+	for n in count:
+		var yaw := lead.yaw + TAU * n / count
+		var out := front.rotated(lead.up, yaw) * PACK_RING
+		var member := SpawnPoint.new()
+		member.realm = realm
+		member.camp = lead.camp
+		member.kind = lead.kind
+		member.up = (lead.up * realm.radius + out).normalized()
+		member.position = realm.center + field.surface(member.up) + member.up * LIFT
+		member.yaw = yaw
+		more.append(member)
+	return more
 
 
 static func _weighted(rng: RandomNumberGenerator, items: Array, weights: Array) -> Variant:

@@ -37,6 +37,10 @@ enum Behavior { NONE, DUMMY, MELEE, RANGED, BOSS_WARDEN, BOSS_JOTUN }
 @export var guard_arc := 0.0
 @export var guard_damage := 0.2
 @export var guard_react := 0.25
+## M61: armor from every side: a hit that is no critical (heavies, counters, the daggers' lights),
+## not on a parried stagger and not on a broken enemy deals and drains this share of its damage
+## and poise (1: none). Parries and heavy attacks open it.
+@export var armor := 1.0
 ## Damage multiplier per type (Combat.DamageType): 1.0 when absent, under 1 resists, over 1
 ## weak, 0 immune. Applied before the guard and the riposte.
 @export var resist: Dictionary[int, float] = {}

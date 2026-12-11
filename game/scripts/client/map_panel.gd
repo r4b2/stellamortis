@@ -34,6 +34,10 @@ const KIND_COLORS := {
 	&"bog_wight": Color(0.55, 0.75, 0.25),
 	&"wisp": Color(0.75, 0.95, 1.0),
 	&"jotun": Color(0.75, 0.25, 0.85),
+	&"iron_brute": Color(0.5, 0.5, 0.55),
+	&"ash_crawler": Color(0.7, 0.65, 0.6),
+	&"forge_thrall": Color(0.95, 0.45, 0.2),
+	&"forge_king": Color(0.75, 0.25, 0.85),
 }
 const GATE := Color(0.45, 0.8, 0.95)
 const SITE := Color(0.75, 0.25, 0.85)
