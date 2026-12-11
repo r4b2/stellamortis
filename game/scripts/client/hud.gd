@@ -376,12 +376,12 @@ func _show_encounter() -> void:
 		Encounter.Phase.BOSS:
 			var boss := fight.boss
 			var enraged := "   ENRAGED" if boss.phase_2() else ""
-			_goal.text = "THE WARDEN" + enraged
+			_goal.text = fight.realm.boss_title.to_upper() + enraged
 			_boss_bar.visible = true
 			_boss_bar.max_value = boss.max_health
 			_boss_bar.value = boss.health
 		Encounter.Phase.CLEARED:
-			_goal.text = "THE WARDEN HAS FALLEN"
+			_goal.text = fight.realm.boss_title.to_upper() + " HAS FALLEN"
 
 
 ## Four short ticks around a gap, and a thin ring that fills while the shot charges.
