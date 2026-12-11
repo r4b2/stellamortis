@@ -7,6 +7,8 @@ extends RefCounted
 ## the numbers are the enemy's EnemyDef, the rest is the enemy's rolled back state.
 ## M49 senses: an unaware mob stands until it sees or hears a player (sense), a suspicious one
 ## turns toward the noise, only an alerted one chases.
+## M73: a hit provokes it for Tuning.hit_chase (provoked): it hunts the shooter beyond its notice
+## and leash, does not calm down, and its mates within call_radius join at once.
 
 ## Senses run on every SENSE_EVERY-th tick of an action (action_time: rolled back, the same on
 ## every peer), not every tick: the sight ray is the cost.
@@ -21,6 +23,8 @@ static func tick(enemy: Enemy, delta: float) -> void:
 		return
 	if enemy.action != Enemy.Action.RISE and enemy.action_time % SENSE_EVERY == 0:
 		sense(enemy)
+	if enemy.quiet_time == 1:
+		_call_mates(enemy)
 	var target := _target(enemy)
 	var wish := Vector3.ZERO
 	if enemy.action == Enemy.Action.RISE:
@@ -44,7 +48,7 @@ static func tick(enemy: Enemy, delta: float) -> void:
 	elif enemy.global_position.distance_to(enemy.home.origin) > 1.0:
 		wish = SimPlayer._tangent(enemy.home.origin - enemy.global_position, enemy.up)
 		enemy._turn_toward(enemy.home.origin, enemy.def.turn_rate, delta)
-	elif enemy.awareness == Enemy.Awareness.ALERTED:
+	elif enemy.awareness == Enemy.Awareness.ALERTED and not provoked(enemy):
 		# Back at its post with no one to chase: it calms down, but listens.
 		enemy.awareness = Enemy.Awareness.SUSPICIOUS
 	enemy._walk(wish, enemy.def.speed, delta)
@@ -52,15 +56,42 @@ static func tick(enemy: Enemy, delta: float) -> void:
 	enemy._sync_body()
 
 
-## The nearest player it may chase: alerted, noticed and within the leash.
+## The nearest player it may chase: alerted, noticed and within the leash; provoked, any within
+## twice the leash.
 static func _target(enemy: Enemy) -> SimPlayer:
 	if enemy.awareness != Enemy.Awareness.ALERTED:
 		return null
+	if provoked(enemy):
+		return enemy.nearest_player(enemy.def.leash * 2.0)
 	var home := enemy.home.origin
 	var target := enemy.nearest_player(enemy.def.notice + enemy.global_position.distance_to(home))
 	if target and target.global_position.distance_to(home) > enemy.def.leash:
 		return null
 	return target
+
+
+## M73: hit within the last Tuning.hit_chase seconds (quiet_time: ticks since its last damage).
+static func provoked(enemy: Enemy) -> bool:
+	return enemy.quiet_time < Combat.ticks(Tuning.data().hit_chase)
+
+
+## M73: the tick after a hit (quiet_time 1, on exactly one tick), the living mobs within its
+## call_radius are alerted and provoked too. Their quiet_time becomes 1, so their own next tick
+## counts it to 2 and the call does not spread from them (sense still alerts the next ring).
+static func _call_mates(enemy: Enemy) -> void:
+	for node in enemy.get_tree().get_nodes_in_group(Enemy.GROUP):
+		var other := node as Enemy
+		if (
+			other == enemy
+			or not other.alive()
+			or other.action == Enemy.Action.RISE
+			or not (other.def.behavior in [EnemyDef.Behavior.MELEE, EnemyDef.Behavior.RANGED])
+			or other.global_position.distance_to(enemy.global_position) > enemy.def.call_radius
+		):
+			continue
+		other.awareness = Enemy.Awareness.ALERTED
+		other.quiet_time = mini(other.quiet_time, 1)
+		SimPlayer._mutate(other)
 
 
 ## Turns to the target, attacks when it can and returns where to walk.

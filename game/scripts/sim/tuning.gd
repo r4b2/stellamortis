@@ -89,6 +89,9 @@ static var _data: Tuning
 @export var crouch_noise := 0.5
 @export var sprint_noise := 2.0
 @export var quiet_speed := 0.5
+## M73: seconds a hit keeps a mob provoked (Mob.provoked: Enemy.quiet_time below it): it hunts the
+## nearest player within twice its leash and does not calm down.
+@export var hit_chase := 5.0
 ## M60 wading (Mire): the walk scale in water `wade_depth` m deep or deeper (shallower slows
 ## less, linearly).
 @export var wade_slow := 0.6

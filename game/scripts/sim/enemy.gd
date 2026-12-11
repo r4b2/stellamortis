@@ -514,7 +514,8 @@ func reset(start: Action) -> void:
 	health = max_health
 	attack = 0
 	leap_to = Vector3.ZERO
-	quiet_time = 0
+	# M73: nothing hit it yet, so it is not provoked (Mob.provoked).
+	quiet_time = Combat.ticks(Tuning.data().hit_chase)
 	well_time = 0
 	combo = 0
 	poise_left = def.poise_max
