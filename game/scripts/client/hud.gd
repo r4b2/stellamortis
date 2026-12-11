@@ -39,6 +39,8 @@ var weapon_bar: WeaponBar
 var minimap: Minimap
 var compass: Compass
 var emote_wheel: EmoteWheel
+## M67: the build mode's piece wheel (PieceDef.IDS order).
+var piece_wheel: EmoteWheel
 var world_markers: WorldMarkers
 var chat_box: ChatBox
 var status_bars: StatusBars
@@ -164,6 +166,10 @@ func _ready() -> void:
 	root.add_child(world_markers)
 	emote_wheel = EmoteWheel.new()
 	root.add_child(emote_wheel)
+	piece_wheel = EmoteWheel.new()
+	for id in PieceDef.IDS:
+		piece_wheel.titles.append(PieceDef.by_id(id).title)
+	root.add_child(piece_wheel)
 	chat_box = ChatBox.new()
 	root.add_child(chat_box)
 	_notice = Label.new()
@@ -236,7 +242,7 @@ func _ready() -> void:
 
 ## Whether a full panel of the HUD (character, station) covers the game.
 func covering() -> bool:
-	return character.visible or station.visible
+	return character.visible or station.visible or piece_wheel.visible
 
 
 func _bar(color: Color, width: float) -> ProgressBar:

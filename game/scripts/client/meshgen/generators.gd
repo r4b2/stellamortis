@@ -135,6 +135,7 @@ static func _builtins() -> void:
 	register("crate", "prop_small", CrateKind.build)
 	register("anvil", "prop_small", AnvilKind.build)
 	register("workbench", "prop_large", WorkbenchKind.build)
+	PieceKind.register_all()
 	register("cauldron", "prop_small", CauldronKind.build)
 	register("weapon_stand", "prop_small", WeaponStandKind.build)
 	register("banner", "prop_small", BannerKind.build)

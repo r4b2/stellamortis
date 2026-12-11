@@ -30,6 +30,8 @@ const KEYS := {
 	&"chat": [KEY_ENTER, KEY_KP_ENTER],
 	&"inventory": [KEY_I, KEY_TAB],
 	&"character": [KEY_K],
+	# M67: build mode (BuildView).
+	&"build": [KEY_B],
 	&"use_1": [KEY_3],
 	&"use_2": [KEY_4],
 	&"use_3": [KEY_5],

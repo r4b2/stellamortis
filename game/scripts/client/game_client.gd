@@ -143,6 +143,7 @@ var _brain: BotBrain
 var _marks := Marks.new()
 var _shrines_view := ShrinesView.new()
 var _crafting := CraftingView.new()
+var _build := BuildView.new()
 ## Bot: the death (SimPlayer.respawns) it last pinged "help" for.
 var _helped := -1
 ## --emote: seconds the own player has stood still so far.
@@ -279,6 +280,8 @@ func _ready() -> void:
 	add_child(_shrines_view)
 	_crafting.client = self
 	add_child(_crafting)
+	_build.client = self
+	add_child(_build)
 	_world.shrines.rested_here.connect(
 		func(key: String) -> void:
 			Settings.shrines[str(_world.world_seed)] = key
@@ -616,7 +619,7 @@ func _close_inventory() -> void:
 ## at the shrine in reach (the server decides; a toast, a delta or a notice answers).
 func interact() -> void:
 	if _objects.focus_id < 0:
-		if _crafting.use():
+		if _build.use() or _crafting.use():
 			return
 		var shrine := ShrineSite.nearest(me.global_position) if me != null else null
 		if shrine != null:
@@ -656,6 +659,8 @@ func _read_controls(controls: PlayerControls) -> void:
 			or _hud.chat_box.typing
 		)
 	)
+	if scope == InputScope.FULL and _build.active:
+		scope = InputScope.WALK  # M67: LMB and Q place and take down pieces instead
 	if scope == InputScope.NONE:
 		return
 	controls.move = Input.get_vector(&"move_left", &"move_right", &"move_back", &"move_forward")
@@ -696,7 +701,9 @@ func _process(delta: float) -> void:
 	_hud.compass.visible = not _map.visible
 	var covered := _pause.visible or _map.visible or _panel.visible or _hud.covering()
 	var prompt := (
-		_objects.prompt if _objects.prompt != "" else _shrines_view.prompt + _crafting.prompt
+		_objects.prompt
+		if _objects.prompt != ""
+		else _shrines_view.prompt + _crafting.prompt + _build.prompt
 	)
 	_hud.prompt = prompt if not covered else ""
 	_hud.prompt_color = _objects.prompt_color

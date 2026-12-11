@@ -205,6 +205,16 @@ def crack(seed: int) -> list[float]:
     return out
 
 
+def hammer(seed: int) -> list[float]:
+    """Two hammer knocks on timber: a piece placed (M67)."""
+    first, second = chop(seed), chop(seed + 1)
+    gap = int(0.17 * RATE)
+    out = first + [0.0] * (gap + len(second) - len(first))
+    for i, x in enumerate(second):
+        out[gap + i] += 0.7 * x
+    return out
+
+
 def anvil(seed: int) -> list[float]:
     """A hammer on the anvil: a hard strike and a long inharmonic ring (M59 upgrade)."""
     rng = random.Random(seed)
@@ -491,6 +501,8 @@ def main() -> None:
     write("upgrade", anvil(240))
     write("socket", chime(241, [523.3, 784.0], 0.9))
     write("salvage", crack(242))
+    write("hammer", hammer(250))
+    write("unbuild", crack(251))
 
 
 if __name__ == "__main__":

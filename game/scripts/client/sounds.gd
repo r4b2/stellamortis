@@ -76,6 +76,8 @@ static var library := {
 	# M58: a tool on a tree and on rock.
 	&"chop": [SYNTH + "chop.wav"],
 	&"crack": [SYNTH + "crack.wav"],
+	&"hammer": [SYNTH + "hammer.wav"],
+	&"unbuild": [SYNTH + "unbuild.wav"],
 	# M59: station work on an item (CraftingView, by Net.SmithOp).
 	&"upgrade": [SYNTH + "upgrade.wav"],
 	&"socket": [SYNTH + "socket.wav"],
