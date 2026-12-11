@@ -29,6 +29,9 @@ func after_test() -> void:
 
 func test_station_open_keeps_the_mouse_and_the_look() -> void:
 	var client := auto_free(GameClient.new()) as GameClient
+	# Parented only in GameClient._ready, which never runs here: free them or they are orphans.
+	for view: Node in [client._shrines_view, client._crafting, client._build]:
+		auto_free(view)
 	client._hud = auto_free(Hud.new()) as Hud
 	add_child(client._hud)
 	client._rig = auto_free(CameraRig.new()) as CameraRig
