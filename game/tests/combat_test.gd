@@ -232,7 +232,8 @@ func _push(mob: Enemy, attack_id: StringName) -> float:
 
 
 func test_heavy_pushes_a_mob_further_than_a_light() -> void:
-	var mob := _mob(Vector3(0, 0, -30))
+	# Beyond the 48 m a provoked mob hunts in (M73), so only the push moves it.
+	var mob := _mob(Vector3(0, 0, -60))
 	var light := await _push(mob, &"light_1")
 	mob.reset(Enemy.Action.IDLE)
 	var heavy := await _push(mob, &"heavy")
