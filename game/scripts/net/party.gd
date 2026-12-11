@@ -299,7 +299,7 @@ func announce() -> void:
 			_fighting[fight] = true
 		elif fight.phase == Encounter.Phase.CLEARED and _fighting.has(fight):
 			_fighting.erase(fight)
-			var title := fight.realm.boss_title
+			var title := fight.realm.boss_title if fight.realm != null else "the Warden"
 			say("", "%s has fallen" % (title.left(1).to_upper() + title.substr(1)))
 
 
