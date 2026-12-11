@@ -97,8 +97,9 @@ extends Node
 ##                                  --screenshot without a role mean solo, as before M11
 
 const DEFAULT_PORT := 17777
-## Seconds the host waits for its server to open a room.
-const ROOM_TIMEOUT := 20.0
+## Seconds the host waits for its server to open a room: only the cutoff for a dead server.
+## World building grows with every realm (20 s timed out under load with three realms).
+const ROOM_TIMEOUT := 60.0
 
 ## Flags that start a game right away instead of the menu.
 const DIRECT := [

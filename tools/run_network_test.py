@@ -86,7 +86,8 @@ try:
     procs.append(host)
     code = ""
     host_lines = []
-    deadline = time.time() + 30
+    started = time.time()
+    deadline = started + 60  # main.gd ROOM_TIMEOUT
     while not code and time.time() < deadline:
         line = host.stdout.readline()
         if not line:
@@ -94,6 +95,8 @@ try:
         host_lines.append(line)
         if match := re.search(r"Hosting room ([A-Z]{8})", line):
             code = match.group(1)
+    if code:
+        print(f"The host opened room {code} after {time.time() - started:.1f} s")
     if not code:
         fail("The host bot opened no room:\n" + "".join(host_lines[-20:]))
     # Keep reading the host's output, so its pipe never fills up.
