@@ -91,8 +91,9 @@ func test_crawlers_come_in_packs_at_one_post() -> void:
 		for point: Spawner.SpawnPoint in members:
 			kinds[Combat.ENEMY_KINDS[point.kind]] = true
 		var lead: Spawner.SpawnPoint = members[0]
-		if members.size() < 2 or not members.all(
-			func(p: Spawner.SpawnPoint) -> bool: return p.kind == crawler
+		if (
+			members.size() < 2
+			or not members.all(func(p: Spawner.SpawnPoint) -> bool: return p.kind == crawler)
 		):
 			continue
 		if lead.position.distance_to(members[1].position) > Spawner.PACK_RING + 0.5:

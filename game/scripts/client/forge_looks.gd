@@ -51,7 +51,8 @@ static func model(enemy: Enemy) -> Array:
 			return [CharacterModel.new(path, held, 1.05, look), THRALL_CLIPS]
 		&"forge_king":
 			var held := {
-				"maul": ["RightHand", Gear.make(&"mace", {"haft": 1.0, "head": 0.2, "role": "iron"})],
+				"maul":
+				["RightHand", Gear.make(&"mace", {"haft": 1.0, "head": 0.2, "role": "iron"})],
 				"helm": ["Head", Gear.helm({"role": "iron"})],
 				"crown": ["Head", Gear.crown()],
 				"eyes": ["Head", Gear.eyes(Gear.EMBER, 16.0)],

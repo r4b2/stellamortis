@@ -74,22 +74,50 @@ const JARN_RECIPES := [
 	{
 		"weight": 35,
 		"kinds":
-		[&"iron_brute", &"forge_thrall", &"ash_crawler", &"ash_crawler", &"forge_thrall", &"ash_crawler"]
+		[
+			&"iron_brute",
+			&"forge_thrall",
+			&"ash_crawler",
+			&"ash_crawler",
+			&"forge_thrall",
+			&"ash_crawler"
+		]
 	},
 	{
 		"weight": 30,
 		"kinds":
-		[&"iron_brute", &"iron_brute", &"forge_thrall", &"forge_thrall", &"ash_crawler", &"forge_thrall"]
+		[
+			&"iron_brute",
+			&"iron_brute",
+			&"forge_thrall",
+			&"forge_thrall",
+			&"ash_crawler",
+			&"forge_thrall"
+		]
 	},
 	{
 		"weight": 20,
 		"kinds":
-		[&"forge_thrall", &"ash_crawler", &"ash_crawler", &"forge_thrall", &"ash_crawler", &"iron_brute"]
+		[
+			&"forge_thrall",
+			&"ash_crawler",
+			&"ash_crawler",
+			&"forge_thrall",
+			&"ash_crawler",
+			&"iron_brute"
+		]
 	},
 	{
 		"weight": 15,
 		"kinds":
-		[&"iron_brute", &"forge_thrall", &"iron_brute", &"forge_thrall", &"forge_thrall", &"iron_brute"]
+		[
+			&"iron_brute",
+			&"forge_thrall",
+			&"iron_brute",
+			&"forge_thrall",
+			&"forge_thrall",
+			&"iron_brute"
+		]
 	},
 ]
 const JARN_ROAMERS := {&"ash_crawler": 55, &"iron_brute": 25, &"forge_thrall": 20}

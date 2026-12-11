@@ -52,7 +52,12 @@ const CHUNK_DETAIL := {
 }
 ## Chunk size as a fraction of the lump, and how far out (fraction of half the lump) it sits.
 const CHUNK_SIZE := {
-	"rock": 0.45, "boulder": 0.4, "outcrop": 0.4, "bog_iron": 0.5, "ore_vein": 0.45, "coal_seam": 0.5
+	"rock": 0.45,
+	"boulder": 0.4,
+	"outcrop": 0.4,
+	"bog_iron": 0.5,
+	"ore_vein": 0.45,
+	"coal_seam": 0.5
 }
 ## Palette roles of the main lump and of every other chunk (M60: bog iron is rusty lumps).
 ## M61: black iron veins glint steel in dark rock; coal seams are near-black lumps.
