@@ -48,6 +48,8 @@ extends Resource
 @export var area_slow := 1.0
 @export var area_dps := 0.0
 @export var area_wave := 0.0
+## M61: status buildup per second (Status.Kind to points) to whoever stands in its area.
+@export var area_buildup: Dictionary[int, float] = {}
 ## Speed (m/s, along the ground) the target is pushed away from the attacker, and for how long
 ## (seconds) a hit enemy flinches. A swing in progress is only interrupted by a flinch at least as
 ## long as its poise (Enemy.poise). Players hit by enemies take the knockback (a quarter if

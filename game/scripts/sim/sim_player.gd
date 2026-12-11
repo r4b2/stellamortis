@@ -633,7 +633,7 @@ func _advance_action(
 	if queued == Queued.ROLL and stamina > 0.0:
 		queued = Queued.NOTHING
 		roll_burden = burden
-		_spend(roll_stamina_of(t, burden) * stats.roll_cost, t)
+		_spend(roll_stamina_of(t, burden) * stats.roll_cost * Mire.roll_scale(global_position), t)
 		# Without a direction: where the camera looks (Valheim).
 		action_dir = look_forward
 		if wish.length_squared() > 0.01:

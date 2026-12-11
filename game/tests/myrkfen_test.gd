@@ -78,8 +78,9 @@ func test_wading_slows_by_depth() -> void:
 
 func test_the_gates_come_with_the_seed() -> void:
 	Layout.set_world_seed(SEEDS[0])
-	var gates := Layout.portals()
-	assert_int(gates.size()).is_equal(2)
+	# M61: Jarnfell's pair follows (jarnfell_test).
+	var gates := Layout.portals().slice(0, 2)
+	assert_int(Layout.portals().size()).is_equal(4)
 	assert_str(Layout.place_at(gates[0].position)).is_equal("barrowlands")
 	assert_str(gates[0].needs_flag).is_equal("warden_fallen")
 	assert_str(Layout.place_at(gates[1].position)).is_equal("myrkfen")
@@ -90,7 +91,7 @@ func test_the_gates_come_with_the_seed() -> void:
 		assert_str(Layout.place_at(there)).is_equal(gate.realm)
 		assert_object(Layout.portal_at(there)).is_null()
 	Layout.set_world_seed(SEEDS[1])
-	assert_int(Layout.portals().size()).is_equal(2)
+	assert_int(Layout.portals().size()).is_equal(4)
 
 
 func test_the_fen_has_its_own_scatter() -> void:

@@ -26,6 +26,9 @@ const REED_DEPTH := 0.6
 const REED_WATER := 0.35
 const REED_SHORE := 0.8
 const REED_SHORE_SHARE := 0.6
+## M61, Jarnfell (Scatter.JARN): ash fields: pebbles and slag clinker, burnt stumps and logs,
+## a few tufts of ash-grey grass (the palette's grass), by a roll under each running share.
+const ASH_KINDS := [[Kind.PEBBLE, 0.5], [Kind.GRASS_TUFT, 0.7], [Kind.STUMP, 0.8], [Kind.LOG, 0.86]]
 ## Chance of a candidate bearing anything at density 1.0, per habitat.
 const CHANCE := {Habitat.WOOD: 0.45, Habitat.FRINGE: 0.55, Habitat.MOOR: 0.65}
 ## Per habitat: the kinds and their weights (picked by a roll over the sum).
@@ -108,6 +111,7 @@ static func points(
 	var solids: Dictionary = {}
 	var cover_by_kind := _weights()
 	var fen := realm.biome == Scatter.FEN
+	var ash := realm.biome == Scatter.JARN
 	for iy in count_y:
 		for ix in count_x:
 			var jitter_x := rng.randf()
@@ -141,6 +145,8 @@ static func points(
 			var kind := _kind(pick, habitat, height, flat, cover_by_kind)
 			if fen and (dry < 0.0 or (dry < REED_SHORE and pick < REED_SHORE_SHARE)):
 				kind = Kind.REED
+			elif ash:
+				kind = _ash_kind(pick)
 			if kind < 0:
 				continue
 			point.kind = kind as Kind
@@ -173,6 +179,14 @@ static func _kind(
 	var at := pick * total
 	for entry: Array in list:
 		if at < entry[2]:
+			return entry[0]
+	return -1
+
+
+## M61: Jarnfell's cover by the roll (ASH_KINDS), -1 for none.
+static func _ash_kind(pick: float) -> int:
+	for entry: Array in ASH_KINDS:
+		if pick < entry[1]:
 			return entry[0]
 	return -1
 

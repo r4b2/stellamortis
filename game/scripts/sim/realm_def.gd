@@ -41,6 +41,11 @@ const DRY_BLEND := 40.0
 @export var water_floor := 0.0
 @export var dry_rise := 0.0
 @export var boss_island := 0.0
+## M61: the liquid under water_level is slag, not water: it glows and burns whoever stands in it
+## (Mire.catch, Tuning.slag_dps and slag_burn) instead of only slowing the walk.
+@export var slag := false
+## M61: stamina a roll costs here, times the usual (Mire.roll_scale; heavy ground costs more).
+@export var roll_cost := 1.0
 ## How its boss is named ("Facing the Warden").
 @export var boss_title := "the Warden"
 ## The enemy kind of its boss (Combat.ENEMY_KINDS), raised by its Encounter.

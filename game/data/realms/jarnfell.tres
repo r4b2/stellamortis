@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RealmDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/realm_def.gd" id="1_realm"]
+
+[resource]
+script = ExtResource("1_realm")
+id = "jarnfell"
+title = "Jarnfell"
+center = Vector3(0, 0, -2500)
+radius = 800.0
+gravity = 18.0
+seed_salt = 130363
+biome = "jarnfell"
+arrival = Vector3(0, 1, 0)
+north_pole = Vector3(0, 0, 1)
+weather = Dictionary[StringName, float]({
+&"clear": 4.0,
+&"mist": 3.0
+})
+boss_flag = &"king_fallen"
+water_level = -2.0
+slag = true
+water_floor = 0.8
+dry_rise = 3.0
+boss_island = 2.0
+roll_cost = 1.5
+boss_title = "the forge king"
+boss_kind = &"warden"
+moor_height = 3.0
+moor_wavelength = 70.0
+hill_height = 10.0
+hill_wavelength = 220.0
+ridge_height = 24.0
+ridge_wavelength = 160.0
+ridge_mask_wavelength = 500.0

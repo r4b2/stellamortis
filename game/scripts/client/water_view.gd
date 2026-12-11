@@ -6,9 +6,12 @@ extends RefCounted
 ## chunk jobs from the points the ground mesh is made of (worker safe), one MeshInstance3D per
 ## chunk with water, drawn by water.gdshader.
 
-# shortcut: one material for every realm (the first one's palette), fine while the Barrowlands
-# is the only realm with water; key it by realm id when M60 brings Myrkfen.
-static var _material: ShaderMaterial
+## Slag: how bright its glow is and how slowly it heaves.
+const SLAG_GLOW := 2.2
+const SLAG_FLOW := 0.2
+
+## Realm id -> its material (M61: each realm's palette, and Jarnfell's slag glows).
+static var _materials := {}
 
 
 ## Mesh arrays of the water over a span x span grid of realm-relative surface points that come
@@ -55,12 +58,20 @@ static func make(arrays_of: Array, realm: RealmDef) -> MeshInstance3D:
 	return node
 
 
-## The water material of a realm (colors from its palette). Main thread.
+## The water material of a realm (colors from its palette). Slag (RealmDef.slag, M61) glows in
+## the palette's ember, the danger color: in Jarnfell nothing else glows warm but torches.
+## Main thread.
 static func material(realm: RealmDef) -> ShaderMaterial:
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = load("res://shaders/water.gdshader")
-		var color := Palette.of(realm.id).color(&"water")
-		_material.set_shader_parameter("water_color", color)
-		_material.set_shader_parameter("roughness", color.a)
-	return _material
+	if not _materials.has(realm.id):
+		var made := ShaderMaterial.new()
+		made.shader = load("res://shaders/water.gdshader")
+		var palette := Palette.of(realm.id)
+		made.set_shader_parameter("water_color", palette.color(&"water"))
+		made.set_shader_parameter("roughness", palette.color(&"water").a)
+		if realm.slag:
+			made.set_shader_parameter("glow_color", palette.color(&"ember"))
+			made.set_shader_parameter("glow", SLAG_GLOW)
+			made.set_shader_parameter("rim_color", palette.color(&"ember"))
+			made.set_shader_parameter("wave_speed", SLAG_FLOW)
+		_materials[realm.id] = made
+	return _materials[realm.id]

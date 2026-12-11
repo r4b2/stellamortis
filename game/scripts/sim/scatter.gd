@@ -115,6 +115,16 @@ const FEN_RESIN_SHARE := 0.5
 ## Bog iron: the chance of a candidate in water no deeper than FEN_IRON_DEPTH meters.
 const FEN_IRON_CHANCE := 0.03
 const FEN_IRON_DEPTH := 0.7
+## M61, Jarnfell (RealmDef.biome JARN): black rock everywhere, many boulders and outcrops,
+## more on the slopes; burnt dead trees here and there where the wood noise is high and the
+## ground stands clear of the slag. Heights there are meters above the slag line.
+const JARN := "jarnfell"
+const JARN_ROCK_CHANCE := 0.06
+const JARN_SHARES := Vector2(0.45, 0.85)
+const JARN_STEEP_CHANCE := 0.4
+const JARN_DEAD_CHANCE := 0.025
+const JARN_WOOD_FROM := 0.0
+const JARN_TREE_DRY := 1.0
 ## Candidates this close (m) to a chunk's edge, from the chunks around it, take part in its
 ## spacing: more than the biggest room plus the biggest body.
 const BAND := 16.0
@@ -269,7 +279,9 @@ static func _candidates(
 			var wood := forest.get_noise_3d(at.x, at.y, at.z)
 			var old_wood := age_noise.get_noise_3d(at.x, at.y, at.z) + (variant - 0.5) * AGE_BLUR
 			var kind: int = Kind.BOG_IRON
-			if realm.biome != FEN:
+			if realm.biome == JARN:
+				kind = _jarn_kind(roll, variant, dry, flat, wood, old_wood)
+			elif realm.biome != FEN:
 				kind = _kind(roll, variant, height, flat, wood, old_wood)
 			elif dry >= 0.0:
 				kind = _fen_kind(roll, variant, dry, flat, wood, old_wood)
@@ -442,6 +454,27 @@ static func _fen_dead(age: Age, variant: float) -> int:
 ## Whether a fen candidate `depth` meters under the water line is bog iron.
 static func _bog_iron(roll: float, depth: float) -> bool:
 	return depth < FEN_IRON_DEPTH and roll < FEN_IRON_CHANCE
+
+
+## The Jarnfell kind at a spot (see JARN), -1 for none; `dry` is meters above the slag line.
+static func _jarn_kind(
+	roll: float, variant: float, dry: float, flat: float, wood: float, old_wood: float
+) -> int:
+	if flat < STEEP:
+		return _rock(variant, STEEP_SHARES) if roll < JARN_STEEP_CHANCE else -1
+	if roll < JARN_ROCK_CHANCE:
+		return _rock(variant, JARN_SHARES)
+	roll -= JARN_ROCK_CHANCE
+	if roll < JARN_DEAD_CHANCE:
+		if wood > JARN_WOOD_FROM and dry > JARN_TREE_DRY and flat > TREE_SLOPE:
+			var age := Age.GROWN
+			if old_wood > OLD_FROM:
+				age = Age.OLD
+			elif old_wood < YOUNG_BELOW:
+				age = Age.YOUNG
+			return tree(Species.DEAD_TREE, age)
+		return -1
+	return -1
 
 
 ## A rock, boulder or outcrop by the variant roll: under shares.x a rock, under shares.y a

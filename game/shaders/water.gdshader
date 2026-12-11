@@ -14,6 +14,9 @@ uniform float rim_depth = 0.35;
 uniform float clear_depth = 1.6;
 uniform float wave_height = 0.04;
 uniform float wave_speed = 0.6;
+// M61 slag: an emission that glows through cracks in a dark crust (0: water, no glow).
+uniform vec3 glow_color : source_color = vec3(1.0, 0.35, 0.1);
+uniform float glow = 0.0;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
 
 void vertex() {
@@ -37,4 +40,13 @@ void fragment() {
 	ALPHA = mix(0.55, 0.94, smoothstep(0.0, clear_depth, under));
 	ROUGHNESS = roughness;
 	SPECULAR = 0.3;
+	if (glow > 0.0) {
+		// Slag is opaque: cracks of glow that crawl slowly over the crust, brightest at the rim.
+		vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float crack = sin(world.x * 0.9 + TIME * 0.3) * sin(world.z * 0.8 - TIME * 0.25)
+			+ 0.5 * sin(dot(world, vec3(0.37, 0.21, -0.43)) * 2.1 + TIME * 0.4);
+		float hot = smoothstep(0.35, 0.95, crack) + rim * 0.8;
+		ALPHA = 1.0;
+		EMISSION = glow_color * glow * clamp(hot, 0.15, 1.0);
+	}
 }

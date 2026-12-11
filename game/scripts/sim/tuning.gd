@@ -93,6 +93,10 @@ static var _data: Tuning
 ## less, linearly).
 @export var wade_slow := 0.6
 @export var wade_depth := 0.8
+## M61 slag (Mire.catch): fire damage per second to whoever stands in it, and burn buildup per
+## second (Status.Kind.BURN; a meter is full at 1000).
+@export var slag_dps := 12.0
+@export var slag_burn := 300.0
 ## M49 backstab: a melee hit within this arc (degrees) of an unaware enemy's back deals this
 ## many times (WeaponType.backstab for the daggers) and empties its poise.
 @export var backstab := 2.0

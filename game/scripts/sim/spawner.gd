@@ -81,7 +81,7 @@ const ATTEMPTS := 8
 const LIFT := 0.1
 ## Pool slots from here on are the spawner's; the first ones are the realms' bosses (World.
 ## _add_pool, one per realm: raise this with the realm count).
-const FIRST_SLOT := 2
+const FIRST_SLOT := 3
 ## A camp wakes when a player is this close (m), and sleeps when all are farther than SLEEP.
 const WAKE := 90.0
 const SLEEP := 140.0
@@ -304,9 +304,8 @@ static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 			var first := found.size()
 			for position in members:
 				found.append(_point(realm, field, rng, position, camp))
-			_dress(
-				found.slice(first), lone, hash(Vector3i(world_seed, realm.seed_salt, camp)), realm
-			)
+			var salt := hash(Vector3i(world_seed, realm.seed_salt, camp))
+			_dress(found.slice(first), lone, salt, realm)
 			# A camp by a shrine (M52) is drawn and counted, then dropped: the stream, the camps
 			# after it and every camp id stay what they were before shrines.
 			if ShrineSite.near_any(shrines, direction, ShrineSite.CAMP_CLEAR + CAMP_RADIUS):
@@ -384,13 +383,20 @@ static func _fits(
 		return false
 	if field.site.covers(direction, CAMP_RADIUS):
 		return false
-	if not _walkable(field, direction) or solids.blocked(direction):
+	if not _walkable(field, direction) or _in_slag(realm, field, direction):
+		return false
+	if solids.blocked(direction):
 		return false
 	var near := cos(UNIT_GAP / realm.radius)
 	for other in centers:
 		if direction.dot(other) > near:
 			return false
 	return true
+
+
+## M61: nobody stands in a slag realm's slag (in water they may: the fen's drowned wade).
+static func _in_slag(realm: RealmDef, field: Terrain.Field, direction: Vector3) -> bool:
+	return realm.slag and field.water_depth(direction) > 0.0
 
 
 static func _walkable(field: Terrain.Field, direction: Vector3) -> bool:
@@ -416,7 +422,9 @@ static func _members(
 			var distance := CAMP_RADIUS * sqrt(rng.randf())
 			var offset := (east * cos(angle) + north * sin(angle)) * distance
 			var direction := (center * realm.radius + offset).normalized()
-			if not _walkable(field, direction) or solids.blocked(direction):
+			if not _walkable(field, direction) or _in_slag(realm, field, direction):
+				continue
+			if solids.blocked(direction):
 				continue
 			var spot := field.surface(direction)
 			var apart := true
