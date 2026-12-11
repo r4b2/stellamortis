@@ -7,6 +7,8 @@ extends RefCounted
 
 const DROWNED_SKIN := Color(0.26, 0.32, 0.27)
 const WIGHT_SKIN := Color(0.42, 0.44, 0.36)
+## The jotun: grey-green drowned skin, bog weed for hair.
+const JOTUN_SKIN := Color(0.33, 0.37, 0.34)
 ## The wisp's light: its one meaning is "this one bursts".
 const WISP_LIGHT := Color(0.62, 0.95, 0.82)
 const WISP_HOVER := 0.75
@@ -34,6 +36,15 @@ static func model(enemy: Enemy) -> Array:
 			var look := {"skin": WIGHT_SKIN, "hair": &"hair_c"}
 			var path := CharacterModel.body_path(&"dead_female")
 			return [CharacterModel.new(path, held, 1.08, look), WIGHT_CLIPS]
+		&"jotun":
+			var held := {
+				"eyes": ["Head", Gear.eyes(Gear.EMBER, 16.0)],
+				"horns": ["Head", Gear.horns({"size": 1.2, "role": "rot"})],
+			}
+			var look := {"skin": JOTUN_SKIN, "hair": &"hair_a"}
+			var path := CharacterModel.body_path(&"berserker")
+			var giant := CharacterModel.new(path, held, enemy.height / SimPlayer.HEIGHT, look)
+			return [giant, EnemyView.WARDEN_CLIPS]
 	return []
 
 

@@ -349,7 +349,7 @@ func striking() -> bool:
 
 ## The boss is below half health.
 func phase_2() -> bool:
-	return def.behavior == EnemyDef.Behavior.BOSS_WARDEN and health < max_health / 2.0
+	return def.is_boss() and health < max_health / 2.0
 
 
 ## Windup length scale (the Warden speeds up in phase 2).
@@ -526,8 +526,7 @@ func reset(start: Action) -> void:
 ## Woken or reset: unaware (camps wake whole at Spawner.WAKE; unaware is a state after waking),
 ## a boss alerted.
 func _start_unaware() -> void:
-	var boss := def.behavior == EnemyDef.Behavior.BOSS_WARDEN
-	awareness = Awareness.ALERTED if boss else Awareness.UNAWARE
+	awareness = Awareness.ALERTED if def.is_boss() else Awareness.UNAWARE
 
 
 ## Rises with health for this many players (def.per_player of def.health for each beyond the
@@ -578,6 +577,8 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 			Mob.tick(self, delta)
 		EnemyDef.Behavior.BOSS_WARDEN:
 			Warden.tick(self, delta)
+		EnemyDef.Behavior.BOSS_JOTUN:
+			Jotun.tick(self, delta)
 
 
 ## Nearest living player within range, null if none.

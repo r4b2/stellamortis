@@ -1,6 +1,6 @@
 # M60 Myrkfen
 
-Status: planned.
+Status: built 2026-12-11 (v0.50.0, protocol 55), play-test pending.
 
 ## Goal
 

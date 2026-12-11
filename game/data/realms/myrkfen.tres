@@ -31,3 +31,5 @@ hill_wavelength = 250.0
 ridge_height = 8.0
 ridge_wavelength = 200.0
 ridge_mask_wavelength = 700.0
+boss_title = "the drowned jotun"
+boss_kind = &"jotun"

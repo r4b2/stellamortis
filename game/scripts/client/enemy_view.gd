@@ -151,7 +151,7 @@ func _init(of: Enemy) -> void:
 
 ## Whether the slot's kind is the boss (iron, giant sounds, the well, its bar on the HUD).
 func _boss() -> bool:
-	return enemy.def.behavior == EnemyDef.Behavior.BOSS_WARDEN
+	return enemy.def.is_boss()
 
 
 ## Dresses the slot as its kind: drops the old model and well (with its loop), builds the new.
@@ -193,7 +193,7 @@ func _rebuild() -> void:
 	_bar.position.y = enemy.height + 0.5
 	_status.height = enemy.height
 	_status.bar_top = _bar.position.y
-	if _boss():
+	if enemy.def.well_attack != &"":
 		_add_well()
 
 

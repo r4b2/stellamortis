@@ -73,7 +73,7 @@ enum SmithOp { UPGRADE, SOCKET, UNSOCKET, SALVAGE, REROLL }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 54
+const PROTOCOL_VERSION := 55
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads

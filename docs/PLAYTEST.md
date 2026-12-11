@@ -517,3 +517,20 @@ Start with `--debug-smith` (20 iron scrap, 10 wood, a Kaun and a Thurs rune in t
 - [ ] Task 1 (sockets): loot and crafted gear roll 0 to 2 sockets by rarity (commons at most one, epics one or two, legendaries two). Do sockets come often enough to matter?
 - [ ] Task 2 (salvage and reforge): Salvage at the smithy breaks a bag item into half its materials and the upgrades spent on it, plus rune dust per rune. After the Warden falls Reforge rerolls one attribute for 3 rune dust and 2 iron scrap. Is dust easy enough to come by (the dead drop it, barrow elites more), and are the two dust recipes (Thurs rune from dust and stone, Kaun rune from dust and ember) worth it?
 - [ ] Task 2 (look and sound): the panels' rows (item name in its rarity color, cost against the bag, buttons greyed when it cannot be done), the anvil ring on an upgrade, the click and chime on a rune, the crack on a salvage; the tooltip shows the level, the sockets and what a rune does in weapons and in armor. Is anything hard to read or too loud?
+
+## M60 Myrkfen
+
+Kill the Warden first (or start a world with `--seed=1234 --spawn=-2500,803,1800` to stand on Myrkfen's arrival at once; the jotun's ring is at `--spawn=-2240.784,599.2321,2266.0`, a mixed camp near `--spawn=-1758.33,317.30,1791.08`).
+
+- [ ] Task 1 (gate): behind the Barrowlands' arrival stands "To Myrkfen", sealed (no veil, "(sealed)") until the Warden falls; then it takes you to Myrkfen's arrival, where "To the Barrowlands" stands behind you. A downed player cannot be carried through. Is the gate easy to find?
+- [ ] Task 1 (gravity): jumps float about three times as far (a sprint jump about 27 m). Is moving across the moor fun, or too floaty to fight in? Bolts fly flatter.
+- [ ] Task 1 (water): the moor is shallow black water, never deeper than about a meter; wading slows you (down to 60% at 0.8 m). The arrival and the boss island stay dry. Does the slow read from the splashes, and is it too much?
+- [ ] Task 1 (look): dead trees and young birches on the dry ground, reeds in the shallows and on the shore, denser fog, a green-grey palette. In one screenshot a large grey disc stood in the sky (seen from Myrkfen's arrival looking back): is it there in play (likely the other realm's far shell)? The F3 scatter count read 0.00 M there.
+- [ ] Task 2 (drowned): melee dead in green-black skin with rotten blades; they leap at you from up to 11 m. Can you read the leap and roll it?
+- [ ] Task 2 (bog wight): keeps 8 to 15 m away and spits a lobbed poison glob at where you stood (a mark shows where it lands): a green pool stays 5 s, slows you to half and poisons. Does the mark give you enough time?
+- [ ] Task 2 (wisp): a pale floating light that comes close and bursts (360 degrees, 2.6 m, spirit and fire). It dies in the burst and gives no XP; killing it first at range does. Is the burst readable and roll-able?
+- [ ] Task 3 (resin and bog iron): about half of the fen's grown dead trees have amber resin lumps (axe: wood and resin), rusty bog iron lumps lie in the shallow water (iron pickaxe: bog iron). Are they easy to spot?
+- [ ] Task 3 (tier 2): once the Warden has fallen, the smithy makes the Fen-Iron set (bog iron and hide: health and poison resist) and the workbench the Resin-Hardened set (hide and resin: stamina regen and frost resist). Are the costs right?
+- [ ] Task 3 (perks): every tree has two tier 2 perks that open at level 12 ("Opens at level 12" in the tooltip); the cap is 20 after the Warden. Worth the wait?
+- [ ] Task 4 (jotun): a giant drowned body on the island. Close in it sweeps (200 degrees, 7 m) and churns the water around it into a slowing pool; farther out it hurls three rocks on long, high arcs that land where you stood and splash; below half health every third move is a wave that runs out along the ground from its feet: jump it. Is each move readable, is the wave's jump timing fair, and is 1100 health (plus half per extra player) right?
+- [ ] Task 4 (flag): its fall says "The drowned jotun has fallen", sets `jotun_fallen` and raises the level cap to 30.

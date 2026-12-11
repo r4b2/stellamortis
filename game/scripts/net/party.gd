@@ -57,7 +57,8 @@ var players: Node
 var emotes := {}
 ## Peer id -> name (GameServer's dictionary), for the system lines.
 var names := {}
-## The realms' boss fights (World.encounters): "The Warden has fallen" when one is cleared.
+## The realms' boss fights (World.encounters): "The Warden has fallen" when one is cleared
+## (RealmDef.boss_title).
 var encounters: Array[Encounter] = []
 ## Shared map pins: id -> pin (pin_of form); saved in the world file.
 var pins := {}
@@ -298,7 +299,8 @@ func announce() -> void:
 			_fighting[fight] = true
 		elif fight.phase == Encounter.Phase.CLEARED and _fighting.has(fight):
 			_fighting.erase(fight)
-			say("", "The Warden has fallen")
+			var title := fight.realm.boss_title
+			say("", "%s has fallen" % (title.left(1).to_upper() + title.substr(1)))
 
 
 ## Anyone may take a shared pin away (friends only, like the rest of the game).

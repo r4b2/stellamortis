@@ -9,7 +9,7 @@ extends RefCounted
 ## - Downed: health 0, no action, a crawl; the clock is the action's own (action_length, shorter
 ##   by Tuning.revive_shrink per earlier revive, `revives`). It runs out, or no standing ally is
 ##   in range any more (a wipe), and the player is DEAD (grave and respawn as any death).
-## - Only the Warden's hits and bolts reach a downed player, and they kill; others pass. Enemies
+## - Only a boss's hits and bolts reach a downed player, and they kill; others pass. Enemies
 ##   never pick a downed player as a target (fallen).
 ## - Revive: the reviver holds USE, free (NONE) and still, within Tuning.revive_range of a downed
 ##   player; its own revive_progress counts the ticks and resets on letting go, moving, acting or
@@ -84,12 +84,12 @@ static func crawl(p: SimPlayer, wish: Vector3, t: Tuning) -> Vector3:
 
 
 ## An enemy's hit or bolt reaching p (SimPlayer._take): true when p is downed and nothing more
-## happens there (the Warden's hit kills, any other passes). A standing p loses its revive hold.
+## happens there (a boss's hit kills, any other passes). A standing p loses its revive hold.
 static func struck(p: SimPlayer, enemy: Enemy) -> bool:
 	if p.action != SimPlayer.Action.DOWNED:
 		p.revive_progress = 0
 		return false
-	if enemy.def.behavior == EnemyDef.Behavior.BOSS_WARDEN:
+	if enemy.def.is_boss():
 		_die(p, Combat.ENEMY_KINDS[enemy.kind])
 	return true
 

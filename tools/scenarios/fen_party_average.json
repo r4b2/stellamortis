@@ -1,0 +1,32 @@
+{
+  "about": "three average bots against a mixed Myrkfen camp (drowned, bog wights, wisps) for 120 s, under its low gravity (M60)",
+  "seed": 1234,
+  "spawn": "-1758.33,317.30,1791.08",
+  "duration": 120,
+  "party": [
+    {
+      "skill": "average",
+      "goal": "camp",
+      "seed": 1
+    },
+    {
+      "skill": "average",
+      "goal": "camp",
+      "seed": 2
+    },
+    {
+      "skill": "average",
+      "goal": "camp",
+      "seed": 3
+    }
+  ],
+  "expect": {
+    "desyncs_max": 0,
+    "script_errors_max": 0,
+    "tps_min": 29,
+    "tick_avg_ms_max": 20,
+    "snap_max_m": 2.0,
+    "kills_min": 2,
+    "hits_min": 10
+  }
+}
