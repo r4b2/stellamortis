@@ -563,3 +563,9 @@ Any world. `--debug-build` (server, solo passes it on) gives wood, stone, hide a
 - [ ] Task 2 (build mode look): the ghost is the piece in see-through green or red. G held is the piece wheel (17 pieces: timber floor, wall, half wall, roof, door, stairs, beam, fence, torch; stone floor, wall, half wall, stairs; workbench, forge, chest, bed). Is the wheel readable at 17 segments? Do the timber and stone pieces read as Viking work in the realm's palette?
 - [ ] Task 2 (sound and dust): two hammer knocks and wood chips when a piece is placed, a crack and stone dust when one comes down. Too loud, too quiet?
 - [ ] Task 3 (stations): a built workbench or forge is a station like the arrival's (E opens its panel; upgrades work at the same level as the arrival's). The forge glows and throws embers. The chest piece stands but stores nothing yet (M68).
+## M73 Play-test fixes
+
+- [ ] Task 2 (crossbow reload): after a shot the crossbow reloads for about 1.4 s (0.3 s recover and 1.1 s reload; the bow only the 0.3 s). The crosshair ring empties, dim, while it reloads. Does the crossbow still feel worth carrying next to the bow? Is 1.1 s right?
+- [ ] Task 2 (tap): a click shorter than 0.2 s (bow 0.15 s) lets the shot down instead of firing a weak bolt, and costs nothing. Does a quick shot still come out when you mean one?
+- [ ] Task 2 (a shot enemy fights back): shoot a camp from 30 to 40 m. The enemy you hit and its mates within about 14 m come for you for 5 s after each hit, then go back to their posts if you stopped shooting. Do they come far enough? Does a camp across the way join when it should not?
+- [ ] Task 2 (`--debug-gates`, server, solo passes it on): every realm gate is open from the start, on a client too, so the Myrkfen and Jarnfell gates can be walked through without the bosses. The world save then counts every boss as fallen: use a throwaway `--world`.
