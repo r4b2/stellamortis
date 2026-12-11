@@ -48,6 +48,14 @@ const IDS: Array[StringName] = [
 	&"ranger_steady",
 	&"crafter_bog",
 	&"crafter_load",
+	&"forgeplate",
+	&"ashcloak",
+	&"warrior_anvil",
+	&"warrior_bellows",
+	&"ranger_ash",
+	&"ranger_iron",
+	&"crafter_coal",
+	&"crafter_smelter",
 ]
 
 static var _defs := {}

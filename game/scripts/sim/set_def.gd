@@ -4,7 +4,14 @@ extends Resource
 ## Files live in res://data/sets/, the id is the file name.
 
 const IDS: Array[StringName] = [
-	&"barrow_king", &"barrow_guard", &"scrapiron", &"bonehide", &"feniron", &"resinhide"
+	&"barrow_king",
+	&"barrow_guard",
+	&"scrapiron",
+	&"bonehide",
+	&"feniron",
+	&"resinhide",
+	&"forgeplate",
+	&"ashcloak",
 ]
 
 static var _defs := {}

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+id = &"leggings_ash"
+title = "Ash-Cloak Leggings"
+kind = 3
+slot = 6
+stack = 1
+rarity = 0
+weight = 3.0
+defense = 3
+look = &"greaves"
+look_params = { "role": "cloth_dark", "trim": "leather" }
+set_id = &"ashcloak"

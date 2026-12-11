@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+id = &"legs_forge"
+title = "Forge-Plate Greaves"
+kind = 3
+slot = 6
+stack = 1
+rarity = 0
+weight = 7.0
+defense = 6
+look = &"greaves"
+look_params = { "role": "iron", "trim": "iron" }
+set_id = &"forgeplate"

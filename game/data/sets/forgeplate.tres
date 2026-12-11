@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SetDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/set_def.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+id = &"forgeplate"
+title = "Forge-Plate"
+pieces = 3
+perks = Array[StringName]([&"forgeplate"])

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/loot_table.gd" id="1_loot"]
+
+[resource]
+script = ExtResource("1_loot")
+rolls = 3
+entries = Array[Dictionary]([{"item": &"black_iron", "weight": 35, "min": 2, "max": 4, "chance": 1.0}, {"item": &"coal", "weight": 25, "min": 1, "max": 3, "chance": 1.0}, {"item": &"hide", "weight": 15, "min": 1, "max": 2, "chance": 0.8}, {"item": &"bandage", "weight": 8, "min": 1, "max": 1, "chance": 1.0}, {"item": &"mace_iron", "weight": 4, "min": 1, "max": 1, "chance": 1.0}, {"item": &"rune_dust", "weight": 6, "min": 1, "max": 2, "chance": 1.0}, {"item": &"rune_stone", "weight": 2, "min": 1, "max": 1, "chance": 1.0}])
+rarity = Array[int]([60, 30, 9, 1])

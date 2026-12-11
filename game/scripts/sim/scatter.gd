@@ -37,6 +37,9 @@ enum Kind {
 	## M60: Myrkfen's dead trees that weep resin, and bog iron lumps in its shallow water.
 	RESIN_TREE,
 	BOG_IRON,
+	## M61: Jarnfell's black iron veins (near the slag) and coal seams, tier 3 pickaxe nodes.
+	ORE_VEIN,
+	COAL_SEAM,
 }
 enum Species { PINE, SPRUCE, BIRCH, OAK, DEAD_TREE }
 
@@ -125,6 +128,10 @@ const JARN_STEEP_CHANCE := 0.4
 const JARN_DEAD_CHANCE := 0.025
 const JARN_WOOD_FROM := 0.0
 const JARN_TREE_DRY := 1.0
+## Ore veins within JARN_ORE_NEAR m over the slag line, coal seams anywhere flat enough.
+const JARN_ORE_CHANCE := 0.02
+const JARN_ORE_NEAR := 4.0
+const JARN_COAL_CHANCE := 0.012
 ## Candidates this close (m) to a chunk's edge, from the chunks around it, take part in its
 ## spacing: more than the biggest room plus the biggest body.
 const BAND := 16.0
@@ -474,6 +481,12 @@ static func _jarn_kind(
 				age = Age.YOUNG
 			return tree(Species.DEAD_TREE, age)
 		return -1
+	roll -= JARN_DEAD_CHANCE
+	if roll < JARN_ORE_CHANCE:
+		return Kind.ORE_VEIN if dry < JARN_ORE_NEAR else -1
+	roll -= JARN_ORE_CHANCE
+	if roll < JARN_COAL_CHANCE:
+		return Kind.COAL_SEAM
 	return -1
 
 

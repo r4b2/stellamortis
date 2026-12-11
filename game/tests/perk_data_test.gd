@@ -57,7 +57,7 @@ func test_every_perk_and_set_loads() -> void:
 func test_prerequisites_stay_in_the_tree_without_cycles() -> void:
 	for tree in Perks.TREES:
 		var perks := Perks.of_tree(tree)
-		assert_int(perks.size()).is_between(8, 12)
+		assert_int(perks.size()).is_between(8, 14)
 		var known: Array[StringName] = []
 		# IDS order lists a prerequisite before what needs it: no cycle can pass.
 		for perk in perks:

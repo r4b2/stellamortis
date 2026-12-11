@@ -18,6 +18,7 @@ notice = 18.0
 leash = 30.0
 rest = 0.6
 attacks = Array[StringName]([&"crawler_bite"])
+loot = &"ash_crawler"
 poise_max = 20
 sight = 14.0
 hearing = 8.0

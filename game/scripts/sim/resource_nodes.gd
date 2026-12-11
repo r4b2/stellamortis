@@ -26,6 +26,10 @@ static func def_of(kind: int) -> NodeDef:
 		id = &"resin_tree"
 	elif kind == Scatter.Kind.BOG_IRON:
 		id = &"bog_iron"
+	elif kind == Scatter.Kind.ORE_VEIN:
+		id = &"ore_vein"
+	elif kind == Scatter.Kind.COAL_SEAM:
+		id = &"coal_seam"
 	else:
 		return null
 	if not _defs.has(id):

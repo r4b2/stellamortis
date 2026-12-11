@@ -147,3 +147,70 @@ func test_camps_keep_out_of_the_slag() -> void:
 	assert_int(found.size()).is_greater(50)
 	for point in found:
 		assert_float(field.water_depth(point.up)).is_equal(0.0)
+
+
+## Heavy gravity: a jump on Jarnfell's ground rises about jump_speed^2 / 2g (half the
+## Barrowlands'), and the walker still lands and walks on.
+func test_jumps_are_short_under_heavy_gravity() -> void:
+	var jarn := _jarn()
+	var world := auto_free(World.new(false)) as World
+	add_child(world)
+	world.build(SEEDS[0], "test")
+	world.chunks.anchors = func() -> Array: return []
+	var feet := Terrain.surface(jarn, SEEDS[0], jarn.arrival)
+	world.chunks.ensure_around(feet, 30.0)
+	var player := SimPlayer.new()
+	player.peer_id = 1
+	world.players.add_child(player)
+	player.place(feet + jarn.arrival.normalized() * 0.1)
+	for i in 10:
+		await get_tree().physics_frame
+		player.step(Vector2.ZERO, 0.0, 0, DELTA)
+	var ground := player.global_position.distance_to(jarn.center)
+	var highest := ground
+	for i in 45:
+		await get_tree().physics_frame
+		var buttons: int = PlayerControls.Buttons.JUMP if i == 0 else 0
+		player.step(Vector2(0, 1), 0.0, buttons, DELTA)
+		highest = maxf(highest, player.global_position.distance_to(jarn.center))
+	var t := Tuning.data()
+	var expected := t.jump_speed * t.jump_speed / (2.0 * jarn.gravity)
+	assert_float(highest - ground).is_between(expected * 0.6, expected * 1.4)
+	assert_bool(player.grounded).is_true()
+
+
+## M61 task 3: black iron veins by the slag and coal seams, tier 3 pickaxe nodes: the iron
+## pickaxe bounces off them, the fen-iron one (a jotun_fallen recipe) cuts them; two sets, and
+## two tier 3 perks per tree that open only once two bosses have raised the cap.
+func test_ore_and_coal_open_to_the_tier_three_pickaxe() -> void:
+	var jarn := _jarn()
+	var found := {}
+	var arrival := Terrain.chunk_at(jarn, jarn.arrival)
+	for dx in range(-6, 7):
+		for dy in range(-6, 7):
+			var chunk := Vector3i(arrival.x, arrival.y + dx, arrival.z + dy)
+			for point in Scatter.points(jarn, SEEDS[0], chunk):
+				found[point.kind] = point
+	assert_bool(found.has(Scatter.Kind.ORE_VEIN)).is_true()
+	assert_bool(found.has(Scatter.Kind.COAL_SEAM)).is_true()
+	var iron := Items.by_id(&"pickaxe_iron")
+	var fen := Items.by_id(&"pickaxe_fen")
+	for kind: int in [Scatter.Kind.ORE_VEIN, Scatter.Kind.COAL_SEAM]:
+		var point: Scatter.Point = found[kind]
+		assert_bool(Scatter.is_tree(kind)).is_false()
+		assert_int(ResourceNodes.def_of(kind).tier).is_equal(3)
+		assert_float(ResourceNodes.hit_of(point, iron, 1.0)).is_equal(0.0)
+		assert_float(ResourceNodes.hit_of(point, fen, 1.0)).is_greater(0.0)
+	assert_bool(ResourceNodes.def_of(Scatter.Kind.ORE_VEIN).drops.has(&"black_iron")).is_true()
+	assert_bool(ResourceNodes.def_of(Scatter.Kind.COAL_SEAM).drops.has(&"coal")).is_true()
+	assert_str(String(Recipe.by_id(&"pickaxe_fen").needs_flag)).is_equal("jotun_fallen")
+	for id in [&"helm_forge", &"chest_forge", &"legs_forge", &"hood_ash", &"jerkin_ash"]:
+		assert_str(String(Recipe.by_id(id).needs_flag)).is_equal("jotun_fallen")
+		assert_object(SetDef.by_id(Items.by_id(id).set_id)).is_not_null()
+	var levels := Levels.data()
+	for tree in Perks.TREES:
+		var tier_three := Perks.of_tree(tree).filter(func(p: Perk) -> bool: return p.level > 12)
+		assert_int(tier_three.size()).is_equal(2)
+		for perk: Perk in tier_three:
+			assert_int(perk.level).is_greater(levels.cap(1))
+			assert_int(perk.level).is_less_equal(levels.cap(2))

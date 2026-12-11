@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+id = &"ashcloak"
+title = "Ash-Cloak"
+text = "Cloth soaked in ash: fire hurts 2 less and rolls cost 10% less."
+attributes = Dictionary[StringName, int]({&"resist_fire": 2, &"roll_cost": 10})

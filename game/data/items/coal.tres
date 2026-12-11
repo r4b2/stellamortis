@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+id = &"coal"
+title = "Coal"
+kind = 5
+slot = 0
+stack = 50
+rarity = 0
+weight = 0.5
+look = &"coal_seam"

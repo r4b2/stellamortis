@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+id = &"chest_forge"
+title = "Forge-Plate Cuirass"
+kind = 3
+slot = 5
+stack = 1
+rarity = 0
+weight = 11.0
+defense = 9
+look = &"cuirass"
+look_params = { "role": "iron", "trim": "iron", "plates": 5 }
+set_id = &"forgeplate"

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Perk" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/perk.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+id = &"forgeplate"
+title = "Forge-Plate"
+text = "Black iron from the dead forges: fire hurts 3 less and health grows by 25."
+attributes = Dictionary[StringName, int]({&"resist_fire": 3, &"health": 25})

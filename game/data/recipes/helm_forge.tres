@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Recipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/recipe.gd" id="1_x"]
+
+[resource]
+script = ExtResource("1_x")
+id = &"helm_forge"
+station = &"smithy"
+inputs = Dictionary[StringName, int]({&"black_iron": 8, &"coal": 4, &"hide": 2})
+output = &"helm_forge"
+count = 1
+needs_flag = &"jotun_fallen"
