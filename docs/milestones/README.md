@@ -73,6 +73,8 @@ M24 comes first and needs nothing. M36 and M37 are built. M38 and M39 need M36 a
 
 M46 (damage types) opens the combat block and needs M23. M47 needs M46 and M39. M48 needs M47. M49 needs M47. M50 needs M46. M51 needs M23 and M46. M52 needs M38. M53 needs M46, M50, M51 and M52. M54 and M55 are independent of combat and can be built any time after M24; M55 needs M54. M56 needs M52. After a change to combat, enemies or netcode the M24 suite is run and its expectations are updated.
 
+Play-test of 2026-12-11 (decided by the user): M73 play-test fixes, M74 jump slam and sheathe, M75 places to find, M76 wildlife come next, in that order, then M63 and M64, then M62, then M65, M66, M68 to M72. M73 needs M67. M74 needs M73. M75 needs M74. M76 needs M75. M70 needs M76 (its wild herds moved there).
+
 M57 (levels, perks, sets) needs M23's items and M51's attributes. M58 needs M23 and M57. M59 needs M58 and M51. M60 to M62 (the realms) each need M58 and the realm before them; M60 needs M45's water. M63 needs M38, M51 and M52. M64 needs M46, M50 and M51. M65 needs M44 and M64. M66 needs M52. M67 needs M58. M68 needs M67 and M57. M69 needs M67 and M57; M70 needs M69; M71 needs M69 (M70 only for troughs). M72 needs M67, M64 and M65. M58 to M70 build their models with the kit of M36 and by the style sheet.
 
 Built chain, for the record: M19 (hit feel) was independent beside M20; M20, M21, M22 were a chain; M23 needed M22's world flags and M21's kinds.
