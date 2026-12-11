@@ -43,6 +43,12 @@ static func fill(
 		controls.throw_item = Items.index(StringName(plan.trim_prefix("throw:")))
 		controls.buttons = b.THROW if fmod(seconds, 3.0) < 0.2 and seconds > 2.0 else 0
 		return
+	if plan == "walk":
+		# M73 screenshots (wading): walks along --look.
+		controls.move = Vector2(0.0, 1.0)
+		controls.yaw = yaw
+		controls.pitch = pitch
+		return
 	if plan == "shoot":
 		controls.move = Vector2.ZERO
 		controls.yaw = yaw

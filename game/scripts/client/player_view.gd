@@ -15,6 +15,14 @@ const WALK_CLIP_SPEED := 1.8
 const ROLL_CLIP_TRAVEL := 0.6
 ## M56: where in Death01 a downed body stops falling (slumped, propped on an arm).
 const DOWNED_HOLD := 0.35
+## M73: UAL's sit is on a chair; on the ground the model sinks by the seat's height while it plays.
+const SIT_CLIP := &"Sitting_Idle"
+const SIT_DROP := 0.45
+## M73: in water deeper than this (m, Mire.wade_depth) a player wades: the walk clip at its own
+## pace instead of a slowed jog, and a splash every WADE_STRIDE meters instead of every STRIDE.
+const WADE_WALK := 0.2
+const STRIDE := 1.7
+const WADE_STRIDE := 0.9
 
 var player: SimPlayer
 var _model: CharacterModel
@@ -250,7 +258,7 @@ func _footsteps(_delta: float) -> void:
 	if not player.grounded or not walking or moved > 2.0:
 		return
 	_stride += moved
-	if _stride < 1.7:
+	if _stride < (WADE_STRIDE if Mire.wade_depth(feet) > 0.0 else STRIDE):
 		return
 	_stride = 0.0
 	# M49: crouched steps are quieter (as enemies hear them, Mob.noise).
@@ -273,6 +281,7 @@ func _footsteps(_delta: float) -> void:
 
 
 func _pose() -> void:
+	_model.position = Vector3.ZERO
 	var t := Tuning.data()
 	var time := player.action_time + NetworkTime.tick_factor
 	match player.action:
@@ -405,6 +414,8 @@ func _locomotion(t: Tuning) -> void:
 		if _emote != 0 and _pose_emote():
 			return
 		_model.loop(player.weapon_type().idle_clip)
+	elif Mire.wade_depth(player.global_position) > WADE_WALK:
+		_model.loop(&"Walk", speed / WALK_CLIP_SPEED)
 	elif speed < (walk + sprint) / 2.0:
 		_model.loop(&"Jog_Fwd", speed / walk * 0.8)
 	else:
@@ -430,6 +441,8 @@ func _pose_emote() -> bool:
 		return false
 	if row[2]:
 		_model.loop(clip)
+		if clip == SIT_CLIP:
+			_model.position = Vector3.DOWN * SIT_DROP
 		return true
 	var length := _model.animation.get_animation(clip).length
 	if _emote_time >= length:

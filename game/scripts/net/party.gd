@@ -16,13 +16,14 @@ enum PinIcon { MARK, CAMP, LOOT, DANGER, HOME }
 const STILL_SPEED := 0.4
 ## [title, clip, loops]; index 0 is no emote. Loops last until the player moves and are sent to
 ## late joiners, one-shots play once. UAL has no wave, cheer or bow clip, and its sit is on a
-## chair (floats without one): "rest" crouches. Every clip is checked to exist (emote_test.gd).
+## chair: "rest" sits with the model lowered (PlayerView.SIT_DROP, M73), and "hail" raises a
+## hand (its rail call leaned on a missing rail). Every clip is checked to exist (emote_test.gd).
 const EMOTES := [
 	["", &"", false],
-	["hail", &"Idle_Rail_Call", false],
+	["hail", &"Spell_Simple_Enter", false],
 	["point", &"Spell_Simple_Idle", true],
 	["dance", &"Dance", true],
-	["rest", &"Crouch_Idle", true],
+	["rest", &"Sitting_Idle", true],
 	["kneel", &"Fixing_Kneeling", true],
 	["yes", &"Yes", false],
 	["no", &"Idle_No", false],
