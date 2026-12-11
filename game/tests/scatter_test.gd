@@ -4,8 +4,9 @@ extends GdUnitTestSuite
 
 const SEED := 1234
 ## A hash of the points of a patch of chunks around the arrival under SEED. If this changes on
-## purpose (new numbers in Scatter), print patch_hash() and update it.
-const PATCH_HASH := -204578283318816918
+## purpose (new numbers in Scatter; M73: the Barrowlands water_floor), print patch_hash() and
+## update it (and raise Scatter.VERSION).
+const PATCH_HASH := -4462211298070388300
 const PATCH := 2
 
 

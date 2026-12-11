@@ -174,7 +174,8 @@ func test_a_full_pool_wakes_nothing_more_and_a_fight_is_never_freed() -> void:
 		if _awake_slots() > World.POOL - Spawner.FIRST_SLOT - _size(0):
 			break
 		if _spawner._centers[other].distance_to(home) > Spawner.WAKE + 20.0:
-			var filler := _first(other)
+			# A unit, not a camp id: dropped camps (shrines, M73 tarns) leave gaps in the ids.
+			var filler: Spawner.SpawnPoint = _spawner._units[other][0]
 			fillers.append(other)
 			_stand(filler, 5.0)
 			_update()

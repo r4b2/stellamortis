@@ -43,7 +43,8 @@ func test_water_in_a_tarn() -> void:
 	var field := Terrain.Field.new(realm, SEED)
 	# The tarn of the play-test notes, about 117 m from the arrival.
 	var direction := (Vector3(2391.511, 986.267, 1839.451) - realm.center).normalized()
-	assert_float(field.water_depth(direction)).is_greater(1.0)
+	# M73: at most the realm's water_floor deep.
+	assert_float(field.water_depth(direction)).is_greater(0.5)
 	var bottom := realm.center + field.surface(direction)
 	assert_int(AmbientEffects.footing(realm, SEED, bottom)).is_equal(AmbientEffects.Ground.WATER)
 

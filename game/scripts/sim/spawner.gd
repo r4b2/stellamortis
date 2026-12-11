@@ -369,6 +369,9 @@ static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 			# after it and every camp id stay what they were before shrines.
 			if ShrineSite.near_any(shrines, direction, ShrineSite.CAMP_CLEAR + CAMP_RADIUS):
 				found.resize(first)
+			# M73: so is a camp with anyone in the water outside the fen (whose drowned wade).
+			elif _wet(realm, field, found.slice(first)):
+				found.resize(first)
 			centers.append(direction)
 			camp += 1
 			made += 1
@@ -456,6 +459,13 @@ static func _fits(
 ## M61: nobody stands in a slag realm's slag (in water they may: the fen's drowned wade).
 static func _in_slag(realm: RealmDef, field: Terrain.Field, direction: Vector3) -> bool:
 	return realm.slag and field.water_depth(direction) > 0.0
+
+
+## M73: whether any of these points stands in water, in a realm other than the fen.
+static func _wet(realm: RealmDef, field: Terrain.Field, members: Array[SpawnPoint]) -> bool:
+	if realm.biome == Scatter.FEN:
+		return false
+	return members.any(func(point: SpawnPoint) -> bool: return field.water_depth(point.up) > 0.0)
 
 
 static func _walkable(field: Terrain.Field, direction: Vector3) -> bool:
