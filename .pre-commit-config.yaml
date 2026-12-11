@@ -2,11 +2,12 @@
 repos:
   - repo: local
     hooks:
-      # The full local check before every push (skip once with: git push --no-verify).
+      # The full local check before every push that changes more than docs
+      # (docs/ and *.md only: skipped; skip once with: git push --no-verify).
       - id: check
         name: Local check (tools/check.py)
         entry: python tools/check.py
         language: system
-        always_run: true
+        exclude: '(^docs/|\.md$)'
         pass_filenames: false
         stages: [pre-push]
