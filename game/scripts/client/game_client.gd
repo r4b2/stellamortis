@@ -22,8 +22,6 @@ const SILENT_LEAVE := 8.0
 const BEND_RADIUS := 0.9
 ## Other bodies farther than this from the own player bend nothing.
 const BEND_REACH := 30.0
-## Meters from a drop or chest within which a ping says "loot" (M54).
-const LOOT_PING_REACH := 1.5
 
 var net: Net
 var player_name := "player"
@@ -191,7 +189,7 @@ func _ready() -> void:
 	_hud.world_markers.marks = _marks
 	_hud.world_markers.camera = _rig.camera
 	_hud.world_markers.players = _world.players
-	_hud.world_markers.objects = _objects
+	_hud.compass.objects = _objects
 	_hud.character.net = net
 	_hud.character.closed.connect(_grab)
 	_map.marks = _marks
@@ -511,32 +509,15 @@ func _on_marked(peer_id: int, kind: int, at: Vector3, enemy: int) -> void:
 	Sounds.ui(self, &"ping")
 
 
-## The ping key: the camera's ray picks the spot and the kind (an enemy, near a drop or chest,
-## the own body when down or dead, else the ground looked at); the server decides and relays.
+## The ping key: the aim's ray picks the spot and the kind (Marks.pick; the own body when down
+## or dead); the server decides and relays.
 func ping() -> void:
 	if Downed.fallen(me):
 		net.mark.rpc_id(1, Party.Mark.HELP, me.global_position, -1)
 		return
-	var from := _rig.camera.global_position
-	var query := PhysicsRayQueryParameters3D.create(
-		from,
-		from - _rig.camera.global_basis.z * Party.PING_REACH,
-		SimPlayer.LAYER_WORLD | SimPlayer.LAYER_ENEMIES
-	)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return
-	var enemy := hit["collider"] as Enemy
-	if enemy != null:
-		net.mark.rpc_id(1, Party.Mark.ENEMY, enemy.global_position, enemy.index)
-		return
-	var at: Vector3 = hit["position"]
-	var kind := Party.Mark.LOOK
-	for spot in _objects.spots():
-		if spot.distance_to(at) < LOOT_PING_REACH:
-			kind = Party.Mark.LOOT
-			at = spot
-	net.mark.rpc_id(1, kind, at, -1)
+	var picked := Marks.pick(me, -_rig.camera.global_basis.z, _objects.spots())
+	if not picked.is_empty():
+		net.mark.rpc_id(1, picked[0], picked[1], picked[2])
 
 
 ## The map's editor placed a pin: shared ones go to the server, personal ones into the
@@ -920,7 +901,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if bot or _hud.chat_box.typing:
 		return
 	var motion := event as InputEventMouseMotion
-	if motion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if motion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not _hud.covering():
 		_rig.look(motion.screen_relative)
 	elif event.is_action_pressed(&"pause") and _panel.visible:
 		_close_inventory()
@@ -974,7 +955,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	):
 		ping()
-	elif event is InputEventMouseButton and event.is_pressed() and me != null:
+	elif (
+		event is InputEventMouseButton and event.is_pressed() and me != null and not _hud.covering()
+	):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"interact"):
 		interact()

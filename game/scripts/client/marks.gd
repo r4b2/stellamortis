@@ -16,6 +16,8 @@ const KIND_COLORS := [
 	Color(0.78, 0.12, 0.16),
 ]
 const DOWN := 4
+## A loot spot within this of the aim ray is the target of a loot ping.
+const LOOT_REACH := 1.5
 ## By Party.PinIcon.
 const ICON_TITLES := ["mark", "camp", "loot", "danger", "home"]
 const SHARED := Color(0.95, 0.85, 0.6)
@@ -40,6 +42,35 @@ static func ping_text(ping: Dictionary) -> String:
 static func pin_text(pin: Dictionary) -> String:
 	var label: String = pin["label"]
 	return label if label != "" else ICON_TITLES[int(pin["icon"])]
+
+
+## What a ping at the aim says: [Party.Mark kind, spot, enemy index (-1 for none)], empty when it
+## hits nothing. The ray starts at the player's head and runs along `aim` (the camera's forward),
+## not at the camera 4.5 m behind, so trunks between camera and player never catch it. An enemy
+## counts by its capsule (Combat.enemy_on_segment) if nothing in the world is nearer; else the
+## loot spot nearest the ray; else the ground looked at.
+static func pick(me: SimPlayer, aim: Vector3, spots: Array[Vector3]) -> Array:
+	var from := me.global_position + me.up * Combat.AIM_HEAD
+	var to := from + aim * Party.PING_REACH
+	var wall := Combat.ray(me, from, to)
+	var end := to if wall.is_empty() else wall["position"] as Vector3
+	var enemy := Combat.enemy_on_segment(me, from, end)
+	if enemy != null:
+		return [Party.Mark.ENEMY, enemy.global_position, enemy.index]
+	var best := LOOT_REACH
+	var spot := Vector3.ZERO
+	for candidate in spots:
+		var d := candidate.distance_to(
+			Geometry3D.get_closest_point_to_segment(candidate, from, end)
+		)
+		if d < best:
+			best = d
+			spot = candidate
+	if best < LOOT_REACH:
+		return [Party.Mark.LOOT, spot, -1]
+	if wall.is_empty():
+		return []
+	return [Party.Mark.LOOK, end, -1]
 
 
 ## A pin's icon centered on a point, `radius` pixels.

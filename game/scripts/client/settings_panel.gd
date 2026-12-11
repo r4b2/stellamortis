@@ -81,6 +81,24 @@ func _ready() -> void:
 	)
 	add_child(Menus.row("Pings and names on screen", marks))
 
+	var crosshair := CheckBox.new()
+	crosshair.button_pressed = Settings.crosshair
+	crosshair.toggled.connect(
+		func(on: bool) -> void:
+			Settings.crosshair = on
+			Settings.save()
+	)
+	add_child(Menus.row("Crosshair dot", crosshair))
+
+	var hints := CheckBox.new()
+	hints.button_pressed = Settings.hints
+	hints.toggled.connect(
+		func(on: bool) -> void:
+			Settings.hints = on
+			Settings.save()
+	)
+	add_child(Menus.row("Key hints", hints))
+
 	var chat := CheckBox.new()
 	chat.button_pressed = Settings.chat
 	chat.toggled.connect(

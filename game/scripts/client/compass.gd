@@ -23,6 +23,8 @@ var camera: Camera3D
 var world: World
 ## Pings and pins (M54).
 var marks: Marks
+## M73: the own grave with XP in it is a marker of the compass (it has no mark on screen).
+var objects: ObjectsView
 
 var _look := Vector3.BACK
 
@@ -111,6 +113,10 @@ func _draw() -> void:
 			var color := MapPanel.OWN if compass_degrees == 0 else TEXT
 			draw_string(font, Vector2(x - 5.0, base - 4.0), letter, 0, -1, 15, color)
 	var extra := marks.entries(realm) if marks != null else []
+	var grave := objects.own_grave() if objects != null else null
+	if grave != null and Layout.realm_at(grave.rest) == realm:
+		var direction := (grave.rest - realm.center).normalized()
+		extra.append([direction, ObjectsView.GraveLook.BONE, "your grave"])
 	var fallen := Encounter.flag_set(self, realm.boss_flag)
 	for entry in markers(realm, world.world_seed, fallen, extra):
 		var direction: Vector3 = entry[0]

@@ -5,14 +5,27 @@ extends CanvasLayer
 ## has fallen (PLAN §4.6). Thin bars, spaced capitals in Cinzel (OFL), parchment and old
 ## blood colors: grim and quiet, not a toy.
 
+## One binding per line (M73), shown while Settings.hints is on.
 const HINT := (
-	"Sword: LMB attack   Q heavy (hold: charge; after a block: counter)   F weapon skill\n"
-	+ "RMB shield (just before a hit: parry)   attack in the air: jump attack\n"
-	+ "Crossbow: RMB aim   hold LMB to draw, release to shoot\n"
-	+ "1 / 2 / wheel weapon   Ctrl / C roll   Shift sprint   Space jump   R drink flask\n"
-	+ "E pick up / open / light or rest at a shrine (then M: travel)   Z crouch\n"
+	"LMB attack   Q heavy (hold: charge)   F weapon skill\n"
+	+ "after a block: Q counter\n"
+	+ "RMB shield (just before a hit: parry)\n"
+	+ "attack in the air: jump attack\n"
+	+ "Crossbow: RMB aim, hold LMB to draw, release to shoot\n"
+	+ "1 / 2 / wheel: weapon\n"
+	+ "Ctrl / C roll\n"
+	+ "Shift sprint\n"
+	+ "Space jump\n"
+	+ "R drink flask\n"
+	+ "Z crouch\n"
+	+ "E pick up / open / light or rest at a shrine (then M: travel)\n"
 	+ "hold E by a downed ally: lift them\n"
-	+ "G emotes   MMB ping   K character   Esc menu   F3 debug   F4 graphics"
+	+ "G emotes\n"
+	+ "MMB ping\n"
+	+ "K character\n"
+	+ "Esc menu\n"
+	+ "F3 debug\n"
+	+ "F4 graphics"
 )
 const TEXT := Menus.PARCHMENT
 const HEALTH := Color(0.62, 0.12, 0.1)
@@ -51,6 +64,7 @@ var station: StationPanel
 ## Flat damage off per type from the own worn gear (Stats.resist of the client's copy):
 ## hits of those types pop tinted.
 var worn_resist: Dictionary[int, float] = {}
+var _hint: Label
 var _health: ProgressBar
 var _flask: Label
 var _rest: ProgressBar
@@ -112,6 +126,7 @@ func _ready() -> void:
 	box.add_child(status_bars)
 
 	var hint := Label.new()
+	_hint = hint
 	hint.text = HINT
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.modulate = Color(1, 1, 1, 0.45)
@@ -307,7 +322,9 @@ func _process(delta: float) -> void:
 	var crossbow := player.weapon_type().ranged
 	weapon_bar.set_active(player.weapon)
 	weapon_bar.show_skill(player.weapon_type().skill != &"", player.skill_cooldown)
-	_crosshair.visible = crossbow and player.action != SimPlayer.Action.DEAD
+	_hint.visible = Settings.hints
+	_crosshair.ring = crossbow
+	_crosshair.visible = player.action != SimPlayer.Action.DEAD and (crossbow or Settings.crosshair)
 	var draw := 0.0
 	if player.action == SimPlayer.Action.DRAW:
 		draw = clampf(float(player.action_time) / player.draw_ticks(), 0.0, 1.0)
@@ -393,9 +410,16 @@ func _show_encounter() -> void:
 
 
 ## Four short ticks around a gap, and a thin ring that fills while the shot charges (charge 0..1)
-## and empties, dim, while the next shot reloads (charge -1..0, M73).
+## and empties, dim, while the next shot reloads (charge -1..0, M73), with the ranged weapon;
+## otherwise a 2 px dot (Settings.crosshair).
 class Crosshair:
 	extends Control
+
+	var ring := true:
+		set(value):
+			if value != ring:
+				ring = value
+				queue_redraw()
 
 	var charge := 0.0:
 		set(value):
@@ -404,6 +428,9 @@ class Crosshair:
 				queue_redraw()
 
 	func _draw() -> void:
+		if not ring:
+			draw_circle(Vector2.ZERO, 1.0, Color(TEXT, 0.85))
+			return
 		var tick := Color(TEXT, 0.85)
 		for direction: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			draw_line(direction * 5.0, direction * 11.0, tick, 1.5, true)

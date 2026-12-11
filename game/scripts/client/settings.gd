@@ -21,6 +21,9 @@ static var vsync := true
 static var minimap := true
 ## Pings and the names of players out of view on screen (M54, WorldMarkers).
 static var marks := true
+## M73: a 2 px dot at the screen center when the crossbow ring is not shown, and the key hints.
+static var crosshair := true
+static var hints := true
 ## The chat box (M55): on or off, seconds before a line fades, text size.
 static var chat := true
 static var chat_fade := 15.0
@@ -65,6 +68,8 @@ static func load_saved() -> void:
 	vsync = bool(config.get_value("display", "vsync", vsync))
 	minimap = bool(config.get_value("display", "minimap", minimap))
 	marks = bool(config.get_value("display", "marks", marks))
+	crosshair = bool(config.get_value("display", "crosshair", crosshair))
+	hints = bool(config.get_value("display", "hints", hints))
 	chat = bool(config.get_value("display", "chat", chat))
 	chat_fade = clampf(float(config.get_value("display", "chat_fade", chat_fade)), 5.0, 60.0)
 	chat_size = clampi(int(config.get_value("display", "chat_size", chat_size)), 14, 22)
@@ -96,6 +101,8 @@ static func save() -> void:
 	config.set_value("display", "vsync", vsync)
 	config.set_value("display", "minimap", minimap)
 	config.set_value("display", "marks", marks)
+	config.set_value("display", "crosshair", crosshair)
+	config.set_value("display", "hints", hints)
 	config.set_value("display", "chat", chat)
 	config.set_value("display", "chat_fade", chat_fade)
 	config.set_value("display", "chat_size", chat_size)
