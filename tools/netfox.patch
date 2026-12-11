@@ -1,5 +1,5 @@
 diff --git a/netfox/serializers/sparse-snapshot-serializer.gd b/netfox/serializers/sparse-snapshot-serializer.gd
-index 6fcde16..5e1ff3d 100644
+index 6fcde16..f87d9e1 100644
 --- a/netfox/serializers/sparse-snapshot-serializer.gd
 +++ b/netfox/serializers/sparse-snapshot-serializer.gd
 @@ -4,7 +4,7 @@ class_name _SparseSnapshotSerializer
@@ -55,6 +55,19 @@ index 6fcde16..5e1ff3d 100644
  
  		# Write frame into output buffer
  		packet_buffer.push(frame_buffer.data_array)
+@@ -75,9 +82,10 @@ func read_from(peer: int, properties: _PropertyPool, buffer: StreamPeerBuffer, i
+ 		# Resolve to identifier
+ 		var identifier := _get_identity_server()._resolve_reference(peer, idref)
+ 		if not identifier:
+-			# TODO(#563): Handle unknown IDs gracefully
++			# Stellamortis patch: skip only this node (its data is read already), not every node
++			# after it: a peer that has not spawned a new player yet lost the whole tick's state
+ 			_logger.warning("Received unknown identity reference %s, skipping data", [idref])
+-			break
++			continue
+ 		var node := identifier.get_subject() as Node
+ 
+ 		# Read changed properties
 diff --git a/netfox/servers/network-synchronization-server.gd b/netfox/servers/network-synchronization-server.gd
 index d78e1b7..02e62b1 100644
 --- a/netfox/servers/network-synchronization-server.gd

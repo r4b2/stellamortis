@@ -209,6 +209,10 @@ func _spawn_player(data: Array) -> Node:
 	body.player_name = player_name
 	body.body = data[3]
 	body.networked(peer_id, visual)
+	# The own body's ground stands before its first predicted tick, as the server's did
+	# (GameServer): a client away from the pinned arrival would stream it and fall meanwhile.
+	if peer_id == multiplayer.get_unique_id():
+		chunks.ensure_around(data[2])
 	body.place(data[2], Vector3.BACK)
 	if visual:
 		var own := peer_id == multiplayer.get_unique_id()
