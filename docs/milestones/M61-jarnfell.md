@@ -31,6 +31,22 @@ M60 (the second realm and every hook a realm needs). File level detail below (20
 - Tier 3: `Recipe.needs_flag` `jotun_fallen`; sets like `feniron`/`resinhide` (3 pieces, one set perk, `perk_data_test`); tier 3 perks are tree perks with `Perk.level` (M60's tier 2 opens at 12; `Levels.cap` is 10 + 10 per flag, so tier 3 at 22 needs two fallen bosses). The trees hold 12 perks each and `perk_data_test` allows 8 to 12 and caps the sums (`LIMITS`): raise both on purpose.
 - Gravity: Myrkfen's 3.5 m/s² carried a sprint jump about 27 m (inside `TerrainChunks.LOAD_RADIUS` 150). At 18 m/s² check `StepUp.try`, jump heights, `Combat.aim_target` for bolts (they drop fast) and lobbed shots (`GroundAreas.lob` takes any gravity).
 
+### Re-check (2026-12-11, v0.50, protocol 55)
+
+The code wins where it differs; these are the choices the tasks follow.
+
+- Realm sizes: the Barrowlands' radius is 1000 (reach 1300), Myrkfen's 800 (reach 1100). Jarnfell at center (0, 0, -2500), radius 800: about 4970 m from both, no reach overlaps. Nothing else stands near it (the old hub at the origin is gone).
+- Gates: `_gate_pair` puts every gate on the arrival's back line (`GATE_BEHIND` 10 m, side 0). Side offset by index: a realm with both a way back and a way on gets the way back at `GATE_SIDE` m left and the way on at `GATE_SIDE` m right; a realm with one gate keeps it in the middle (the Barrowlands' gate and every test that walks it stay where they are). `Arena.add_arrival_solids` and `_portal` already build from `Layout.portals()` positions; the arrival torches stand 3 m behind at 5.5 m to each side, clear of gates 10 m behind at ±4 m. `portals()` order stays `[B->M, M->B, M->J, J->M]` (tests index 0 and 1).
+- Slag is the realm's liquid: `RealmDef.slag` (bool) makes `water_level` a slag level. Wading depth (`Mire.wade_depth`) is reused as "in slag"; the burn is `Tuning.slag_dps` (fire) and `slag_burn` buildup per second in `Mire.catch`, nothing in `sim_player.gd`. The water shaping numbers (`water_floor`, `dry_rise`, `boss_island`) keep the slag shallow, the arrival and the boss disc dry, so "rivers" are shallow slag pools in the low ground (a true river course would need new terrain shaping: an open item). `WaterView` keys its material by realm (the shortcut comment there) and the water shader gets an emission for slag (palette role `slag`, in every palette and `docs/STYLE.md`). Scatter and cover already skip the ground under the line; `Spawner._fits`/`_members` skip it too in a slag realm (Jarnfell only, so the other realms' streams stay).
+- "Rolls cost more": `RealmDef.roll_cost` (1.0 default, Jarnfell 1.5), read through `Mire.roll_scale(feet)` on the one line in `SimPlayer` that spends roll stamina. Jumps and bolts follow the gravity already.
+- Armor (`EnemyDef.armor`, 1.0 = none): in `Enemy.take_hit`, a hit that is not a `critical` (heavies, counters, daggers' lights), not on a parried STAGGER and not on a BROKEN enemy deals and drains `armor` of its damage and poise. One line beside the guard; works for bolts and throws the same way.
+- Crawler packs: a lone roamer whose kind is in `Spawner.PACKS` (kind -> [min, max]) becomes a pack at its point: `PACK_MIN` to `PACK_MAX` members on a ring `PACK_RING` m around the one post, all in the roamer's camp (unit), drawn from a generator of its own so the layout stream stays. Units already take any member count (`_units`, `_wake_near` needs that many free slots).
+- Area burn: `AttackDef.area_buildup` (status points per second inside an area, M60 areas had none) read in `Mire.catch` through `Status.hit_player`; the M60 areas keep none.
+- The king's throw back: `King` (`sim/king.gd`) starts a 360° burst attack with a big `knockback` on the tick its well ends (player knockback from an enemy hit already exists in `SimPlayer._take_hit`). Phase 2 flood: its shot is a fan of lobbed slag (`spread_degrees` 360) that leaves long burning areas around it.
+- Tier 3 tool: no `tool_tier` 3 item exists yet (the iron pickaxe is 2): a fen-iron pickaxe from a `jotun_fallen` recipe opens the tier 3 nodes.
+- Trees hold 12 perks; tier 3 adds 2 per tree at level 22: `perk_data_test` allows up to 14, and its limits rise where the new perks need it.
+- `bot_brain.gd` is at 996 lines: `_wants(&"boss")` reads `is_boss()` of the kind instead of naming kinds (same line count).
+
 ## Tasks
 
 1. **Realm and biome (Sonnet).** Realm def, shaping, slag view and burn zone, scatter, light, ambience.
