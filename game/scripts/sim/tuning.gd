@@ -222,6 +222,12 @@ static var _data: Tuning
 @export var poison_time := 20.0
 @export var poison_damage := 1.0
 
+@export_group("Building")
+## M67: pieces a world may hold (join snapshot, collision and frame cost; a first guess).
+@export var piece_budget := 2000
+## Meters from a player's feet to a piece's origin it may place or take down.
+@export var build_reach := 8.0
+
 
 static func data() -> Tuning:
 	if _data == null:

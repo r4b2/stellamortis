@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PieceDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/piece_def.gd" id="1_piece"]
+
+[resource]
+script = ExtResource("1_piece")
+id = &"forge"
+title = "Forge"
+look = "piece_forge"
+size = Vector3(2.2, 1.2, 1)
+center = Vector3(0, 0.6, 0)
+tilt = 0.0000
+snaps = PackedVector3Array(0, 0, 0)
+cost = Dictionary[StringName, int]({&"stone": 10, &"wood": 4, &"iron_scrap": 5})
+health = 400.0
+use = &"smithy"

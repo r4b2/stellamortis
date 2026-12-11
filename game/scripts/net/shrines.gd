@@ -45,9 +45,13 @@ func _init() -> void:
 	add_to_group(GROUP)
 
 
-## Where a player (re)spawns: the ring around the shrine it last rested at, else the ring around
-## the first realm's arrival. Called inside the rolled back tick (SimPlayer._respawn).
+## Where a player (re)spawns: beside its bed (M67), else the ring around the shrine it last rested
+## at, else the ring around the first realm's arrival. Called inside the rolled back tick
+## (SimPlayer._respawn).
 static func respawn_point(player: SimPlayer) -> Vector3:
+	var bed: Variant = Building.bed_spot(player)
+	if bed is Vector3:
+		return bed
 	var shrines: Shrines = null
 	if player.is_inside_tree():
 		shrines = player.get_tree().get_first_node_in_group(GROUP) as Shrines
@@ -56,6 +60,9 @@ static func respawn_point(player: SimPlayer) -> Vector3:
 
 ## The same for a peer id (the join spawn, before its body exists); shrines may be null.
 static func spawn_of(shrines: Shrines, peer_id: int) -> Vector3:
+	var bed: Variant = Building.spot_of(Building.of(shrines), peer_id)
+	if bed is Vector3:
+		return bed
 	if shrines != null:
 		var site := ShrineSite.by_key(String(shrines.rested.get(peer_id, "")))
 		if site != null:

@@ -26,6 +26,9 @@ signal travel_requested(peer_id: int, key: String)
 signal perk_intent_received(peer_id: int, op: int, id: String)
 signal craft_requested(peer_id: int, recipe_id: String)
 signal smith_requested(peer_id: int, op: int, cell: int, arg: int)
+signal build_requested(peer_id: int, piece_id: String, at: Transform3D)
+signal unbuild_requested(peer_id: int, id: int)
+signal use_piece_requested(peer_id: int, id: int)
 # Client side.
 signal rejected(reason: String)
 signal ponged(sent_ms: int)
@@ -63,6 +66,11 @@ signal node_felled_received(key: Vector4i, index: int)
 signal node_regrown_received(key: Vector4i, index: int)
 signal node_hit_received(key: Vector4i, index: int, bounced: bool)
 signal smithed_received(op: int, cell: int)
+signal pieces_received(list: Array)
+signal piece_placed_received(data: Array)
+signal piece_removed_received(id: int)
+signal piece_changed_received(id: int, flags: Dictionary)
+signal bed_received(id: int)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
@@ -398,3 +406,52 @@ func smith(op: int, cell: int, arg: int) -> void:
 @rpc("authority", "reliable")
 func smithed(op: int, cell: int) -> void:
 	smithed_received.emit(op, cell)
+
+
+## M67: a client places a piece (PieceDef id) at a frame its build mode snapped; Building.place
+## decides.
+@rpc("any_peer", "reliable")
+func build(piece_id: String, at: Transform3D) -> void:
+	build_requested.emit(multiplayer.get_remote_sender_id(), piece_id.left(64), at)
+
+
+## M67: a client takes a piece down (Building.remove).
+@rpc("any_peer", "reliable")
+func unbuild(id: int) -> void:
+	unbuild_requested.emit(multiplayer.get_remote_sender_id(), id)
+
+
+## M67: E on a piece: a door, a bed (Building.use).
+@rpc("any_peer", "reliable")
+func use_piece(id: int) -> void:
+	use_piece_requested.emit(multiplayer.get_remote_sender_id(), id)
+
+
+## M67: the pieces of a cell the player came near (Pieces.to_net each).
+@rpc("authority", "reliable")
+func pieces(list: Array) -> void:
+	pieces_received.emit(list)
+
+
+## A piece was placed, to everyone.
+@rpc("authority", "reliable")
+func piece_placed(data: Array) -> void:
+	piece_placed_received.emit(data)
+
+
+## A piece was taken down, to everyone.
+@rpc("authority", "reliable")
+func piece_removed(id: int) -> void:
+	piece_removed_received.emit(id)
+
+
+## A piece's flags changed (a door, a bed's owner), to everyone.
+@rpc("authority", "reliable")
+func piece_changed(id: int, flags: Dictionary) -> void:
+	piece_changed_received.emit(id, flags)
+
+
+## The own bed's piece id (0: none), at join and when it changes.
+@rpc("authority", "reliable")
+func bed(id: int) -> void:
+	bed_received.emit(id)

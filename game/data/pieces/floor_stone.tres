@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PieceDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/piece_def.gd" id="1_piece"]
+
+[resource]
+script = ExtResource("1_piece")
+id = &"floor_stone"
+title = "Stone floor"
+look = "piece_floor_stone"
+size = Vector3(2, 0.2, 2)
+center = Vector3(0, -0.1, 0)
+tilt = 0.0000
+snaps = PackedVector3Array(0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0, -1, -1, 0, 1, -1, 0, -1)
+cost = Dictionary[StringName, int]({&"stone": 4})
+health = 500.0
+use = &""

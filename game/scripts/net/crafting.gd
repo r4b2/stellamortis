@@ -55,7 +55,10 @@ func craft(peer_id: int, recipe_id: StringName) -> bool:
 	return true
 
 
-## Whether a player stands within reach of a station (Recipe.STATIONS member), with the slack.
+## Whether a player stands within reach of a station (Recipe.STATIONS member), with the slack:
+## the one by the arrival or a built one (M67).
 static func in_reach(player: SimPlayer, station: StringName) -> bool:
 	var post := Layout.station_post(Recipe.STATIONS.find(station))
-	return player.global_position.distance_to(post[0]) <= Recipe.REACH + REACH_SLACK
+	if player.global_position.distance_to(post[0]) <= Recipe.REACH + REACH_SLACK:
+		return true
+	return Building.station_near(player, player.global_position, station, REACH_SLACK)

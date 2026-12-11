@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PieceDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/piece_def.gd" id="1_piece"]
+
+[resource]
+script = ExtResource("1_piece")
+id = &"wall_wood"
+title = "Wooden wall"
+look = "piece_wall_wood"
+size = Vector3(2, 3, 0.2)
+center = Vector3(0, 1.5, 0)
+tilt = 0.0000
+snaps = PackedVector3Array(0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 3, 0, 1, 3, 0, -1, 3, 0)
+cost = Dictionary[StringName, int]({&"wood": 4})
+health = 300.0
+use = &""

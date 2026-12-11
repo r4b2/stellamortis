@@ -25,6 +25,8 @@ var spawner: Spawner
 var shrines: Shrines
 ## Felled trees and broken rock (M58), on every peer.
 var gathering: Gathering
+## Built pieces (M67), on every peer.
+var building: Building
 var _spawner: MultiplayerSpawner
 var _enemies: Node3D
 
@@ -54,6 +56,9 @@ func _ready() -> void:
 	gathering = Gathering.new()
 	gathering.players = players
 	add_child(gathering)
+	building = Building.new()
+	building.players = players
+	add_child(building)
 	_add_dummies()
 	_add_pool()
 
@@ -62,6 +67,7 @@ func _ready() -> void:
 func listen(net: Net) -> void:
 	shrines.listen(net)
 	gathering.listen(net)
+	building.listen(net)
 
 
 ## Builds what is generated from the seed: the terrain collision of every realm, streamed

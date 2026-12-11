@@ -59,6 +59,9 @@ var debug_belt := false
 ## Debug (--debug-smith, M59): joining players carry iron scrap, wood and two runes, and their
 ## main hand has two sockets (the `smith` bot goal, screenshots of the station panels).
 var debug_smith := false
+## Debug (--debug-build, M67): joining players carry wood, stone, hide and iron scrap (the `build`
+## bot goal, screenshots of build mode).
+var debug_build := false
 ## Debug (--debug-level=N): joining players reach level N and take the first perks they can.
 var debug_level := 0
 ## Debug (--debug-wield=ITEM): joining players wield ITEM (set 1, or set 2 when it shoots), for
@@ -218,6 +221,7 @@ func start(port: int) -> void:
 	_world.gathering.server = true
 	WorldSave.restore_nodes(saved, _world.gathering)
 	NetworkRollback.after_process_tick.connect(_world.gathering.after_tick)
+	_add_building(saved)
 	var crafting := Crafting.new()
 	crafting.world = _world
 	crafting.inventories = _inventories
@@ -401,7 +405,8 @@ func save_world() -> void:
 		_looting.world_seconds,
 		_party.pins_to_list(),
 		_world.shrines.lit_to_list(),
-		_world.gathering.felled
+		_world.gathering.felled,
+		_world.building.pieces
 	)
 	if not WorldSave.write(world_name, data):
 		push_error("Could not save world %s" % world_name)
@@ -560,6 +565,8 @@ func _on_hello(
 	var shrine: Variant = CharacterSave.shrines_of(character.get("shrines")).get(str(world_seed))
 	_world.shrines.join(id, shrine if shrine is String else "")
 	_world.gathering.join(id)
+	# M67: an owned bed is where the player wakes (Shrines.spawn_of asks Building first).
+	_world.building.join(id, CharacterSave.clean_id(player_id))
 	var at := Shrines.spawn_of(_world.shrines, id)
 	if not spawn_list.is_empty():
 		at = spawn_list[_spawned % spawn_list.size()]
@@ -587,6 +594,9 @@ func _on_hello(
 		inventory.cells[Inventory.Cell.BOLTS] = Inventory.Stack.new(&"bolt_fire", 30)
 	if debug_smith:
 		_debug_smith(inventory)
+	if debug_build:
+		for entry: Array in [[&"wood", 120], [&"stone", 40], [&"hide", 8], [&"iron_scrap", 10]]:
+			inventory.add(entry[0], entry[1])
 	if debug_wield != &"" and Items.by_id(debug_wield) != null:
 		var ranged := Items.by_id(debug_wield).slot == ItemDef.Slot.RANGED
 		var cell := Inventory.Cell.RANGED if ranged else Inventory.Cell.MAIN
@@ -736,6 +746,7 @@ func _remove_player(id: int) -> void:
 	_built.erase(id)
 	_world.shrines.leave(id)
 	_world.gathering.leave(id)
+	_world.building.leave(id)
 	_inventories.remove_peer(id)
 	_leveling.remove_peer(id)
 	_character_dirty.erase(id)
@@ -786,3 +797,28 @@ func _debug_smith(inventory: Inventory) -> void:
 	var main := inventory.at(Inventory.Cell.MAIN)
 	if main != null and Upgrades.socketable(Items.by_id(main.id)):
 		main.sockets = Upgrades.MAX_SOCKETS
+
+
+## M67: built pieces, from the world file, and the intents that change them.
+func _add_building(saved: Dictionary) -> void:
+	var building := _world.building
+	building.net = net
+	building.inventories = _inventories
+	building.looting = _looting
+	building.server = true
+	building.restore(Pieces.from_dict(saved.get("pieces")))
+	net.build_requested.connect(
+		func(id: int, piece_id: String, at: Transform3D) -> void:
+			if _heard.has(id):
+				building.place(id, StringName(piece_id), at)
+	)
+	net.unbuild_requested.connect(
+		func(id: int, piece: int) -> void:
+			if _heard.has(id):
+				building.remove(id, piece)
+	)
+	net.use_piece_requested.connect(
+		func(id: int, piece: int) -> void:
+			if _heard.has(id):
+				building.use(id, piece)
+	)

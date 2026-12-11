@@ -116,3 +116,5 @@ frost_regen = 0.5
 frost_taken = 1.2
 poison_time = 20.0
 poison_damage = 1.0
+piece_budget = 2000
+build_reach = 8.0

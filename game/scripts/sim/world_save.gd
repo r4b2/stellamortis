@@ -10,8 +10,9 @@ extends RefCounted
 
 ## The file format version (SaveFile keeps a newer file aside). 2 (M51): item instances carry a
 ## rarity and attributes; version 1 files read as they are (every item its def's rarity). 3
-## (M59): items carry an upgrade level, sockets and runes; older files read with none.
-const VERSION := 3
+## (M59): items carry an upgrade level, sockets and runes; older files read with none. 4 (M67):
+## built pieces (`"pieces"`, Pieces.to_dict); older files have none.
+const VERSION := 4
 const FOLDER := "user://worlds/"
 
 
@@ -42,7 +43,8 @@ static func capture(
 	world_seconds: float,
 	pins := [],
 	shrines := [],
-	felled := {}
+	felled := {},
+	pieces: Pieces = null
 ) -> Dictionary:
 	var bosses := {}
 	for fight in world.encounters:
@@ -65,6 +67,7 @@ static func capture(
 		"pins": pins,
 		"shrines": shrines,
 		"nodes": {"scatter": Scatter.VERSION, "felled": ResourceNodes.to_list(felled)},
+		"pieces": pieces.to_dict() if pieces != null else {},
 	}
 
 
