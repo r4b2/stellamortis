@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AnimalDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/animal_def.gd" id="1_animal"]
+
+[resource]
+script = ExtResource("1_animal")
+id = &"hare"
+title = "Hare"
+herds = Dictionary[String, int]({"barrowlands": 50})
+herd_min = 1
+herd_max = 2
+spread = 4.0
+roam = 18.0
+speed = 1.0
+run_speed = 10.0
+hit_speed = 1.2
+health = 10.0
+flee_radius = 14.0
+calm_time = 4.0
+radius = 0.25
+max_depth = 0.0
+drops = Dictionary[StringName, Vector2i]({&"meat_raw": Vector2i(1, 1), &"hide": Vector2i(1, 1)})
+regrow = 600.0

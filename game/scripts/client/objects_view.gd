@@ -34,6 +34,7 @@ const RARITY_SOUNDS: Array[StringName] = [&"loot_rare", &"loot_epic", &"loot_leg
 const BEAM_HEIGHT := 7.0
 const ITEM_SOLID := {
 	&"hide": Color(0.5, 0.33, 0.2),
+	&"meat_raw": Color(0.55, 0.2, 0.18),
 	&"iron_scrap": Color(0.55, 0.57, 0.62),
 	&"bone": Color(0.88, 0.85, 0.74),
 	&"ember": Color(1.0, 0.45, 0.12),

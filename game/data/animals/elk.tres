@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AnimalDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/animal_def.gd" id="1_animal"]
+
+[resource]
+script = ExtResource("1_animal")
+id = &"elk"
+title = "Elk"
+herds = Dictionary[String, int]({"myrkfen": 40})
+herd_min = 2
+herd_max = 4
+spread = 10.0
+roam = 40.0
+speed = 1.5
+run_speed = 8.0
+hit_speed = 1.25
+health = 120.0
+flee_radius = 35.0
+calm_time = 7.0
+radius = 0.55
+max_depth = 0.7
+drops = Dictionary[StringName, Vector2i]({&"meat_raw": Vector2i(3, 5), &"hide": Vector2i(2, 3)})
+regrow = 1200.0

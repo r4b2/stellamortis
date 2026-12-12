@@ -74,6 +74,7 @@ signal piece_placed_received(data: Array)
 signal piece_removed_received(id: int)
 signal piece_changed_received(id: int, flags: Dictionary)
 signal bed_received(id: int)
+signal animals_received(data: PackedByteArray)
 
 ## What a client asks of its inventory (inventory_intent). Append only.
 enum Op { MOVE, SPLIT, EQUIP, UNEQUIP, DROP, SORT, STORE_MATCHING, USE }
@@ -84,7 +85,7 @@ enum SmithOp { UPGRADE, SOCKET, UNSOCKET, SALVAGE, REROLL }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 59
+const PROTOCOL_VERSION := 60
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads
@@ -477,3 +478,9 @@ func piece_changed(id: int, flags: Dictionary) -> void:
 @rpc("authority", "reliable")
 func bed(id: int) -> void:
 	bed_received.emit(id)
+
+
+## M76: the awake animals near the own player (Animals.encode), a few times a second.
+@rpc("authority", "unreliable")
+func animals(data: PackedByteArray) -> void:
+	animals_received.emit(data)

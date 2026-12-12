@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AnimalDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/animal_def.gd" id="1_animal"]
+
+[resource]
+script = ExtResource("1_animal")
+id = &"ash_goat"
+title = "Ash goat"
+herds = Dictionary[String, int]({"jarnfell": 45})
+herd_min = 3
+herd_max = 6
+spread = 8.0
+roam = 30.0
+speed = 1.2
+run_speed = 7.0
+hit_speed = 1.25
+health = 45.0
+flee_radius = 25.0
+calm_time = 5.0
+radius = 0.4
+max_depth = 0.0
+drops = Dictionary[StringName, Vector2i]({&"meat_raw": Vector2i(1, 2), &"hide": Vector2i(1, 2)})
+regrow = 900.0

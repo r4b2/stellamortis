@@ -5,7 +5,8 @@ extends RefCounted
 ## world objects (drops, chests with their opened state, graves) and the shared map pins (M54,
 ## `Party.pins_from`; no version change, an older file has none) and the lit shrines (M52,
 ## `Shrines.lit_from`, the same) and the felled nodes (M58, `"nodes"`: the Scatter.VERSION they
-## were felled under and ResourceNodes.to_list; the same). Everything else is generated
+## were felled under and ResourceNodes.to_list; the same) and the hunted animals (M76, `"animals"`,
+## Animals.to_save, put in by GameServer; the same). Everything else is generated
 ## from the seed. Pure data in and out: GameServer decides when to read and write.
 
 ## The file format version (SaveFile keeps a newer file aside). 2 (M51): item instances carry a

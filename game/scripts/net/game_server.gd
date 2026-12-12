@@ -231,6 +231,7 @@ func start(port: int) -> void:
 	WorldSave.restore_nodes(saved, _world.gathering)
 	NetworkRollback.after_process_tick.connect(_world.gathering.after_tick)
 	_add_building(saved)
+	_add_animals(saved)
 	var crafting := Crafting.new()
 	crafting.world = _world
 	crafting.inventories = _inventories
@@ -423,6 +424,7 @@ func save_world() -> void:
 		_world.building.pieces
 	)
 	data["places"] = _world.places.to_list()
+	data["animals"] = _world.animals.to_save()
 	if not WorldSave.write(world_name, data):
 		push_error("Could not save world %s" % world_name)
 
@@ -581,6 +583,7 @@ func _on_hello(
 	_world.shrines.join(id, shrine if shrine is String else "")
 	_world.places.join(id)
 	_world.gathering.join(id)
+	_world.animals.join(id)
 	# M67: an owned bed is where the player wakes (Shrines.spawn_of asks Building first).
 	_world.building.join(id, CharacterSave.clean_id(player_id))
 	var at := Shrines.spawn_of(_world.shrines, id)
@@ -763,6 +766,7 @@ func _remove_player(id: int) -> void:
 	_world.shrines.leave(id)
 	_world.places.leave(id)
 	_world.gathering.leave(id)
+	_world.animals.leave(id)
 	_world.building.leave(id)
 	_inventories.remove_peer(id)
 	_leveling.remove_peer(id)
@@ -839,3 +843,13 @@ func _add_building(saved: Dictionary) -> void:
 			if _heard.has(id):
 				building.use(id, piece)
 	)
+
+
+## M76: the wild animals run on the server (Animals), their kills kept in the world file.
+func _add_animals(saved: Dictionary) -> void:
+	var animals := _world.animals
+	animals.net = net
+	animals.looting = _looting
+	animals.server = true
+	animals.restore(saved.get("animals"))
+	NetworkRollback.after_process_tick.connect(animals.after_tick)

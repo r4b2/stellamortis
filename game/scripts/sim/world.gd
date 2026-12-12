@@ -29,6 +29,8 @@ var places: Places
 var gathering: Gathering
 ## Built pieces (M67), on every peer.
 var building: Building
+## Wild animals (M76), on every peer: the server moves them, clients draw what it sends.
+var animals: Animals
 var _spawner: MultiplayerSpawner
 var _enemies: Node3D
 
@@ -64,6 +66,11 @@ func _ready() -> void:
 	building = Building.new()
 	building.players = players
 	add_child(building)
+	animals = Animals.new()
+	animals.players = players
+	add_child(animals)
+	if visual:
+		add_child(AnimalsView.new(animals))
 	_add_dummies()
 	_add_pool()
 
@@ -77,6 +84,7 @@ func listen(net: Net) -> void:
 	add_child(places_view)
 	gathering.listen(net)
 	building.listen(net)
+	animals.listen(net)
 
 
 ## Builds what is generated from the seed: the terrain collision of every realm, streamed
@@ -96,6 +104,9 @@ func build(new_seed: int, new_name: String) -> void:
 		chunks.felled = gathering.felled
 		gathering.chunks = chunks
 	add_child(chunks)
+	if animals != null:
+		animals.chunks = chunks
+		animals.world_seed = new_seed
 	for realm in Layout.realms():
 		chunks.pin_around(Terrain.surface(realm, new_seed, realm.arrival))
 	_post_dummies()

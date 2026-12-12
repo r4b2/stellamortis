@@ -609,3 +609,11 @@ Any world. `--debug-build` (server, solo passes it on) gives wood, stone, hide a
 - [ ] Task 2 (camps): some ruins (60 %) and towers (70 %) hold a camp of 3 to 5 that rises when you come within 90 m and is never inside a wall. Does a place camp plus a drawn camp nearby ever feel like too many at once (the pool holds 19)?
 - [ ] Task 2 (found places): walking within 20 m of a place's edge marks it found; found places show on the map and minimap as an icon (broken wall, tent, tower, chest) in light stone, unfound ones do not show at all. A friend who joins later sees the ones already found; a reload of the world keeps them.
 
+## M76 Wildlife
+
+- [ ] Task 2 (herds): walking the Barrowlands, how often do you meet deer, hares or boars (115 herds, 338 animals under seed 1234; Myrkfen 40 elk herds, Jarnfell 45 ash goat herds)? Too many, too few, too close to the arrival (none within 70 m)? Do they wake before you see them (herds wake within 140 m of a player)?
+- [ ] Task 2 (behavior): they wander, graze and idle near their herd's place and run when you come close (deer 30 m, hare 14 m, boar 18 m, elk 35 m, goat 25 m; crouched at half). Does fleeing look right, and do they calm down and stop at a sensible distance? Do they get stuck on trees, rocks, ruins or built walls, or walk into tarns (they should turn away; elk wade)?
+- [ ] Task 2 (hunting): hit one with a melee swing: the whole herd runs, the struck one faster. Shoot one with the crossbow or bow: the bolt flies on through it (the hit only counts on the server). Kill one: raw meat and hide fall where it lies. Health: hare 10, goat 45, deer 50, boar 80, elk 120. Is the hit visible enough without a flinch (task 3 adds it)?
+- [ ] Task 2 (sync): with a friend, both see the same animals in the same places; movement looks smooth (positions come 5 times a second and are eased). A herd you hunted out stays smaller after a restart of the world until its time has passed (10 to 20 minutes of world time).
+- [ ] Task 2 (look, minimal): a dead animal lies on its side, still, for 4 s, then is gone (task 3 gives it a real fall and fade).
+
