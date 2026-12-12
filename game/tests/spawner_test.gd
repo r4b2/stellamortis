@@ -109,6 +109,43 @@ func test_camps_mix_kinds_and_archers_stand_behind_bearers() -> void:
 	assert_int(behind).is_greater(0)
 
 
+## M75: camps lean toward the paths between places: more of them within CampPaths.WIDTH of a path
+## than that band's share of the ground.
+func test_camps_lean_toward_the_paths_between_places() -> void:
+	var paths := CampPaths.of(PoiSite.all(_realm, SEED))
+	assert_int(paths.size()).is_greater(PoiSite.all(_realm, SEED).size() - 1)
+	var near := 0
+	var camps := 0
+	var seen := {}
+	for point in Spawner.points(_realm, SEED):
+		if seen.has(point.camp):
+			continue
+		seen[point.camp] = true
+		if _size(point.camp) < Spawner.CAMP_MIN:
+			continue
+		camps += 1
+		near += 1 if CampPaths.off_path(paths, point.up) * _realm.radius < CampPaths.WIDTH else 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var ground := 0
+	for i in 2000:
+		var off := CampPaths.off_path(paths, Spawner._random_direction(rng))
+		ground += 1 if off * _realm.radius < CampPaths.WIDTH else 0
+	assert_float(float(near) / camps).is_greater(1.5 * ground / 2000.0)
+
+
+func test_off_path_measures_to_the_arc_or_its_nearer_end() -> void:
+	var a := Vector3(1, 0, 0)
+	var b := Vector3(0, 1, 0)
+	var paths: Array[PackedVector3Array] = [PackedVector3Array([a, b, a.cross(b)])]
+	var middle := Vector3(1, 1, 0.2).normalized()
+	assert_float(CampPaths.off_path(paths, middle)).is_equal_approx(asin(middle.z), 1e-5)
+	var past := Vector3(1, -0.3, 0).normalized()
+	assert_float(CampPaths.off_path(paths, past)).is_equal_approx(acos(past.dot(a)), 1e-5)
+	assert_float(CampPaths.weight([], middle, 1000.0)).is_equal(1.0)
+	assert_float(CampPaths.weight(paths, -middle, 1000.0)).is_equal(CampPaths.FLOOR)
+
+
 func test_points_are_the_same_for_a_seed_and_laid_out_as_designed() -> void:
 	var a := Spawner.points(_realm, SEED)
 	var b := Spawner._find_points(_realm, SEED)  # not the cache: found again
@@ -123,7 +160,10 @@ func test_points_are_the_same_for_a_seed_and_laid_out_as_designed() -> void:
 	var arrival := Terrain.surface(_realm, SEED, _realm.arrival)
 	for point in a:
 		sizes[point.camp] = int(sizes.get(point.camp, 0)) + 1
-		assert_float(point.position.distance_to(arrival)).is_greater(Spawner.ARRIVAL_CLEAR - 5.0)
+	for point in a:
+		# M75: lone roamers keep their own, shorter arrival gap.
+		var gap := Spawner.ROAMER_ARRIVAL_CLEAR if sizes[point.camp] == 1 else Spawner.ARRIVAL_CLEAR
+		assert_float(point.position.distance_to(arrival)).is_greater(gap - 5.0)
 		var flat := Terrain.normal(_realm, SEED, point.up).dot(point.up)
 		assert_float(flat).is_greater(Spawner.WALKABLE - 0.1)
 	var lone := 0
@@ -169,27 +209,25 @@ func test_a_full_pool_wakes_nothing_more_and_a_fight_is_never_freed() -> void:
 	var point := _first(0)
 	var home := point.position
 	# Fill the pool with other camps until camp 0 no longer fits.
-	var fillers := []
 	for other in range(1, _spawner.unit_count()):
 		if _awake_slots() > World.POOL - Spawner.FIRST_SLOT - _size(0):
 			break
 		if _spawner._centers[other].distance_to(home) > Spawner.WAKE + 20.0:
 			# A unit, not a camp id: dropped camps (shrines, M73 tarns) leave gaps in the ids.
 			var filler: Spawner.SpawnPoint = _spawner._units[other][0]
-			fillers.append(other)
 			_stand(filler, 5.0)
 			_update()
 	_stand(point, 60.0)
 	_update()
 	assert_int(_awake(0)).is_equal(0)
-	# Let the fillers go: the camp wakes.
-	_stand(point, FAR)
-	for other: int in fillers:
-		for slot: int in _spawner.slots_of(other).values():
-			_world.pool_slot(slot).quiet_time = 1000
+	# Let them all go (M75: camps near a filler or the far spot woke too): the camp wakes. A
+	# dead player is nobody's, so every quiet camp sleeps.
+	_player.action = SimPlayer.Action.DEAD
+	for slot in range(Spawner.FIRST_SLOT, World.POOL):
+		_world.pool_slot(slot).quiet_time = 1000
 	_update(2)
-	for other: int in fillers:
-		assert_int(_awake(other)).is_equal(0)
+	_player.action = SimPlayer.Action.NONE
+	assert_int(_awake_slots()).is_equal(0)
 	_stand(point, 60.0)
 	_update()
 	assert_int(_awake(0)).is_equal(_size(0))

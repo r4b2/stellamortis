@@ -18,9 +18,10 @@ signal killed(enemy: Enemy, boss: bool)
 
 ## Camps of CAMP_MIN to CAMP_MAX around a center, one per CAMP_AREA m2 of ground; lone roamers
 ## one per ROAMER_AREA. A player walking 6 m/s sweeps about 180 m of wake range, so one camp
-## per 60000 m2 (about 245 m apart) is something to meet every minute or two.
-const CAMP_AREA := 60000.0
-const ROAMER_AREA := 150000.0
+## per 60000 m2 (about 245 m apart) was something to meet every minute or two; the play-test of
+## 2026-12-11 found that empty, so M75 halved it (the load test against the pool decides).
+const CAMP_AREA := 30000.0
+const ROAMER_AREA := CAMP_AREA * 2.5
 const CAMP_MIN := 3
 const CAMP_MAX := 6
 ## Members stand within this many meters of the camp's center, at least MEMBER_GAP apart.
@@ -31,6 +32,8 @@ const MEMBER_TRIES := 8
 const UNIT_GAP := 80.0
 ## Nothing lives this close to a realm's arrival: farther than WAKE, so arriving is calm.
 const ARRIVAL_CLEAR := 120.0
+## M75: lone roamers may come closer: one wakes as a player arrives, the camps still do not.
+const ROAMER_ARRIVAL_CLEAR := 60.0
 ## M75: a place's camp has the id PLACE_CAMP + the place's index (a drawn camp's id is its count,
 ## far below), so the drawn camps keep theirs; PLACE_CAMP_MAX is its largest size.
 const PLACE_CAMP := 100000
@@ -229,9 +232,12 @@ class Solids:
 		_field = Terrain.Field.new(for_realm, for_seed)
 
 	## A body of this radius at a direction overlaps a solid (the chunk's and the ones across
-	## its edges, found by looking a few meters to each side).
+	## its edges: without places from the chunk's band, with them by looking a few meters to
+	## each side).
 	func blocked(direction: Vector3) -> bool:
 		var spot := _field.surface(direction)
+		if not with_places:
+			return _hits(_solids(Terrain.chunk_at(realm, direction)), spot, direction)
 		var east := direction.cross(Vector3.UP if absf(direction.y) < 0.9 else Vector3.RIGHT)
 		east = east.normalized()
 		var north := direction.cross(east)
@@ -246,22 +252,33 @@ class Solids:
 			if seen.has(chunk):
 				continue
 			seen[chunk] = true
-			for solid: ScatterShape.Solid in _solids(chunk):
-				var apart := solid.transform.origin - spot
-				apart -= direction * apart.dot(direction)
-				var reach := solid.shape.footprint(solid.extents()) + SOLID_GAP
-				if apart.length() < reach:
-					return true
+			if _hits(_solids(chunk), spot, direction):
+				return true
 		return false
 
+	func _hits(solids: Array[ScatterShape.Solid], spot: Vector3, direction: Vector3) -> bool:
+		for solid in solids:
+			var apart := solid.transform.origin - spot
+			apart -= direction * apart.dot(direction)
+			if apart.length() < solid.shape.footprint(solid.extents()) + SOLID_GAP:
+				return true
+		return false
+
+	## M75: without places a chunk's solids include its band's candidates (Scatter.
+	## points_and_band, a superset of the neighbours' solids there), so `points` builds only
+	## the chunks its posts stand in, not the ones LOOK reaches into (the cost is the chunks:
+	## a third less time under seed 1234).
 	func _solids(chunk: Vector3i) -> Array[ScatterShape.Solid]:
 		if not _by_chunk.has(chunk):
 			# Without the shrines (M52): camps near one are dropped after the draw anyway, and a
 			# shrine refusing a camp in _fits would shift the random stream.
+			var both := Scatter.points_and_band(realm, world_seed, chunk, with_places)
 			var points: Array[Scatter.Point] = []
-			for point in Scatter.points(realm, world_seed, chunk, with_places):
+			for point: Scatter.Point in both[0]:
 				if point.kind != Scatter.Kind.SHRINE:
 					points.append(point)
+			if not with_places:
+				points.append_array(both[1])
 			_by_chunk[chunk] = ScatterShape.solids(points)
 		return _by_chunk[chunk]
 
@@ -320,8 +337,8 @@ func _ready() -> void:
 
 
 ## The camps and roamers of a realm under a seed, in a fixed order. Cached per realm and seed
-## (about a second to find): the array is a copy, the SpawnPoints are shared and nobody may
-## change them.
+## (seconds in a debug build: the chunks Solids builds): the array is a copy, the SpawnPoints
+## are shared and nobody may change them.
 static func points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 	var key := [
 		realm.id,
@@ -360,15 +377,25 @@ static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 	var centers: Array[Vector3] = []
 	var shrines := ShrineSite.all(realm, world_seed)
 	var places := PoiSite.all(realm, world_seed)
+	var paths := CampPaths.of(places)
+	# M75: the path weight's own stream, one number per camp candidate, so leaning toward the
+	# paths moves the main stream only by the candidates it turns down (like any other test).
+	var lean := RandomNumberGenerator.new()
+	lean.seed = rng.seed + 1
 	var camp := 0
 	for lone in [false, true]:
 		var wanted := roundi(area / (ROAMER_AREA if lone else CAMP_AREA))
+		var clear := ROAMER_ARRIVAL_CLEAR if lone else ARRIVAL_CLEAR
 		var made := 0
 		var tries := 0
 		while made < wanted and tries < wanted * ATTEMPTS:
-			tries += 1
 			var direction := _random_direction(rng)
-			if not _fits(realm, field, solids, direction, centers):
+			# Turned down before the costly tests and not counted as a try: CampPaths.FLOOR
+			# keeps the loop short (at most 1 / FLOOR candidates a try).
+			if not lone and lean.randf() > CampPaths.weight(paths, direction, realm.radius):
+				continue
+			tries += 1
+			if not _fits(realm, field, solids, direction, centers, clear):
 				continue
 			var count := 1 if lone else rng.randi_range(CAMP_MIN, CAMP_MAX)
 			var members := _members(realm, field, solids, rng, direction, count)
@@ -496,15 +523,16 @@ static func _random_direction(rng: RandomNumberGenerator) -> Vector3:
 	return Vector3(r * cos(angle), r * sin(angle), z)
 
 
-## A camp or roamer may stand here: walkable, clear of the arrival and of the others.
+## A camp or roamer may stand here: walkable, `clear` m from the arrival and clear of the others.
 static func _fits(
 	realm: RealmDef,
 	field: Terrain.Field,
 	solids: Solids,
 	direction: Vector3,
-	centers: Array[Vector3]
+	centers: Array[Vector3],
+	clear := ARRIVAL_CLEAR
 ) -> bool:
-	if direction.dot(realm.arrival.normalized()) > cos(ARRIVAL_CLEAR / realm.radius):
+	if direction.dot(realm.arrival.normalized()) > cos(clear / realm.radius):
 		return false
 	if field.site.covers(direction, CAMP_RADIUS):
 		return false

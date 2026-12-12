@@ -183,6 +183,16 @@ static func tree(species: Species, age: Age) -> Kind:
 static func points(
 	realm: RealmDef, world_seed: int, chunk: Vector3i, with_places := true
 ) -> Array[Point]:
+	return points_and_band(realm, world_seed, chunk, with_places)[0]
+
+
+## M75: [points(), the candidates of the chunks around within BAND of this chunk's edges before
+## spacing]. The second is a superset of what those chunks stand there, but for their boss ring,
+## shrines and places: Spawner.Solids sees across a chunk's edges with it, without building the
+## chunks around.
+static func points_and_band(
+	realm: RealmDef, world_seed: int, chunk: Vector3i, with_places := true
+) -> Array[Array]:
 	var field := Terrain.Field.new(realm, world_seed)
 	var forest := _noise(realm, world_seed, 11, FOREST_WAVELENGTH)
 	var age := _noise(realm, world_seed, 13, AGE_WAVELENGTH)
@@ -213,7 +223,7 @@ static func points(
 	found.append_array(_ring(realm, field, chunk))
 	found.append_array(_shrines(realm, chunk, shrines))
 	found.append_array(_places(realm, field, chunk, places))
-	return found
+	return [found, around]
 
 
 static func _noise(
