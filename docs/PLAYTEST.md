@@ -608,6 +608,9 @@ Any world. `--debug-build` (server, solo passes it on) gives wood, stone, hide a
 - [ ] Task 2 (chests): a lone chest stands alone in the open and opens at once; a ruin's chest stands in the middle of its walls, shut ("The guards still stand") while the ruin's camp lives. The loot is a notch above a kill's and below an elite's chest (tables `chest_lone`, `chest_ruin`). An opened chest stays opened after a save and reload.
 - [ ] Task 2 (camps): some ruins (60 %) and towers (70 %) hold a camp of 3 to 5 that rises when you come within 90 m and is never inside a wall. Does a place camp plus a drawn camp nearby ever feel like too many at once (the pool holds 19)?
 - [ ] Task 2 (found places): walking within 20 m of a place's edge marks it found; found places show on the map and minimap as an icon (broken wall, tent, tower, chest) in light stone, unfound ones do not show at all. A friend who joins later sees the ones already found; a reload of the world keeps them.
+- [ ] Task 3 (density): camps stand about twice as close as before (Barrowlands 364 camps under seed 1234, was 177; roamers 146, was 75). Is a walk between places now a few minutes of travel with something to meet, or too crowded? With friends spread out, camps that do not fit in the pool of 19 wait: does a camp ever seem missing where the map shows one?
+- [ ] Task 3 (paths): camps gather along the lines between places to find (about half of them within 100 m of such a line). Walking from one ruin or tower to the next, do you meet more camps than off the lines?
+- [ ] Task 3 (arrival): camps still keep 120 m from the arrival, a lone roamer may stand 60 m away. Does arriving stay calm enough, or does a roamer walk into the stations and gates?
 
 ## M76 Wildlife
 
