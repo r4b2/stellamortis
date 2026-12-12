@@ -208,9 +208,9 @@ func test_walking_toward_a_camp_wakes_it_and_walking_away_frees_it() -> void:
 func test_a_full_pool_wakes_nothing_more_and_a_fight_is_never_freed() -> void:
 	var point := _first(0)
 	var home := point.position
-	# Fill the pool with other camps until camp 0 no longer fits.
+	# Fill the pool (up to MAX_AWAKE) with other camps until camp 0 no longer fits.
 	for other in range(1, _spawner.unit_count()):
-		if _awake_slots() > World.POOL - Spawner.FIRST_SLOT - _size(0):
+		if _awake_slots() > Spawner.MAX_AWAKE - _size(0):
 			break
 		if _spawner._centers[other].distance_to(home) > Spawner.WAKE + 20.0:
 			# A unit, not a camp id: dropped camps (shrines, M73 tarns) leave gaps in the ids.
@@ -246,6 +246,29 @@ func test_a_full_pool_wakes_nothing_more_and_a_fight_is_never_freed() -> void:
 	enemy.action = Enemy.Action.IDLE
 	_update()
 	assert_int(_awake(0)).is_equal(0)
+
+
+func test_camps_wake_only_up_to_max_awake() -> void:
+	assert_int(Spawner.MAX_AWAKE).is_less(World.POOL - Spawner.FIRST_SLOT)
+	var biggest := 0
+	for unit in _spawner.unit_count():
+		biggest = maxi(biggest, _spawner._units[unit].size())
+	# Every camp still fits under the cap.
+	assert_int(biggest).is_less_equal(Spawner.MAX_AWAKE)
+	# Walk from camp to camp (woken camps stay awake: enemies are not ticked here), and on past
+	# the cap: the pool's other slots stay free.
+	var most := 0
+	var past := 0
+	for unit in range(0, _spawner.unit_count(), 7):
+		_stand(_spawner._units[unit][0], 5.0)
+		_update()
+		most = maxi(most, _awake_slots())
+		assert_int(_awake_slots()).is_less_equal(Spawner.MAX_AWAKE)
+		if most > Spawner.MAX_AWAKE - 3:
+			past += 1
+			if past > 6:
+				break
+	assert_int(most).is_greater(Spawner.MAX_AWAKE - 3)
 
 
 func test_a_rolled_back_wake_is_made_good() -> void:

@@ -154,6 +154,11 @@ const FIRST_SLOT := 3
 ## A camp wakes when a player is this close (m), and sleeps when all are farther than SLEEP.
 const WAKE := 90.0
 const SLEEP := 140.0
+## M75: camps wake while the awake slots stay at or below this (of the 19 spawner slots; the
+## bosses' are not counted). The load test of PLAN §8 held 29 tps up to about 15 to 18 awake, and
+## M75's denser camps filled the pool wherever six bots spread: 14 leaves headroom, above any one
+## camp (6 at most) so every camp can still wake.
+const MAX_AWAKE := 14
 ## The decision runs every this many ticks.
 const PERIOD := 6
 ## Seconds a fallen enemy lies there before its slot is free again.
@@ -887,11 +892,15 @@ func _free(enemy: Enemy) -> void:
 	SimPlayer._mutate(enemy)
 
 
-## Camps within WAKE of a player, nearest first, as long as free slots are left for them.
+## Camps within WAKE of a player, nearest first, as long as free slots under MAX_AWAKE are left
+## for them.
 func _wake_near(players: Array[SimPlayer], tick: int) -> void:
 	if players.is_empty():
 		return
 	var free := _free_slots()
+	# Slots past MAX_AWAKE stay free: the lowest indices are popped first, so drop from the front.
+	var used := World.POOL - FIRST_SLOT - free.size()
+	free = free.slice(free.size() - clampi(MAX_AWAKE - used, 0, free.size()))
 	if free.is_empty():
 		return
 	var near: Array[Vector2] = []
