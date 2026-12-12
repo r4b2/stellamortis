@@ -40,6 +40,9 @@ UNWEIGHTED = ("root",)
 
 # docs/STYLE.md section 5: triangles of one animal, full level (budgets.tres "animal").
 BUDGET = 1000
+# The grazing head reaches this near the ground (m); the feet sink at most GRAZE_SINK.
+GRAZE_REACH = 0.12
+GRAZE_SINK = 0.04
 
 # Kinds. Lengths in meters, angles in degrees. Forward is +f, up +z, left +x (the animal's left).
 #  realm: palette; L: pelvis to shoulder; zb: spine height; rise: chest above the rump;
@@ -47,37 +50,37 @@ BUDGET = 1000
 #  leg, hind zigzag); neck: (length, angle up, base radius, top radius); head: (length, angle,
 #  half height and width at the skull, half height and width at the nose); ears: (length, width,
 #  out, back) or None; tail: (length, radius, up); gait: (walk seconds, walk swing, run seconds,
-#  run swing, lift); graze: neck angle down; extras: antler, horns, tusks, ridge, beard, rump,
+#  run swing, lift); graze: (spine pitch down, the neck's angle from horizontal, fore knee fold), the head is solved to put the nose on the ground (hare: no pitch or fold); extras: antler, horns, tusks, ridge, beard, rump,
 #  socks (the lower legs get the belly role), hop (hare: bounds at every speed).
 SPECS = {
     "deer": dict(
         realm="barrowlands", L=0.95, zb=0.98, rise=0.04, bh=0.22, bw=0.13, leg=(0.048, 0.058, 1.0),
         neck=(0.50, 48, 0.085, 0.055), head=(0.30, -28, 0.05, 0.045, 0.028, 0.026),
-        ears=(0.15, 0.06, 55, 10), tail=(0.12, 0.03, 35), gait=(1.3, 22, 0.6, 38, 38), graze=88,
+        ears=(0.15, 0.06, 55, 10), tail=(0.12, 0.03, 35), gait=(1.3, 22, 0.6, 38, 38), graze=(24, -75, 50),
         antler="deer", rump=True,
     ),
     "hare": dict(
         realm="barrowlands", L=0.24, zb=0.2, rise=0.0, bh=0.075, bw=0.052, leg=(0.024, 0.034, 2.2),
         neck=(0.07, 25, 0.04, 0.034), head=(0.11, -18, 0.04, 0.034, 0.02, 0.016),
-        ears=(0.18, 0.045, 14, 6), tail=(0.05, 0.026, 40), gait=(0.9, 26, 0.5, 46, 50), graze=55,
+        ears=(0.18, 0.045, 14, 6), tail=(0.05, 0.026, 40), gait=(0.9, 26, 0.5, 46, 50), graze=(0, -30, 0),
         hop=True, rump=True,
     ),
     "boar": dict(
         realm="barrowlands", L=0.72, zb=0.58, rise=0.07, bh=0.24, bw=0.19, leg=(0.05, 0.058, 0.6),
         neck=(0.20, 6, 0.17, 0.15), head=(0.42, -22, 0.13, 0.1, 0.055, 0.05),
-        ears=(0.1, 0.055, 25, 35), tail=(0.2, 0.014, 20), gait=(1.0, 24, 0.5, 40, 34), graze=60,
+        ears=(0.1, 0.055, 25, 35), tail=(0.2, 0.014, 20), gait=(1.0, 24, 0.5, 40, 34), graze=(14, -60, 40),
         tusks=True, ridge=True,
     ),
     "elk": dict(
         realm="myrkfen", L=1.4, zb=1.55, rise=0.1, bh=0.4, bw=0.25, leg=(0.08, 0.095, 0.9),
         neck=(0.66, 32, 0.19, 0.13), head=(0.56, -32, 0.115, 0.09, 0.08, 0.07),
-        ears=(0.22, 0.08, 60, 6), tail=(0.1, 0.04, 20), gait=(1.6, 20, 0.75, 34, 40), graze=90,
+        ears=(0.22, 0.08, 60, 6), tail=(0.1, 0.04, 20), gait=(1.6, 20, 0.75, 34, 40), graze=(36, -80, 68),
         antler="elk", socks=True,
     ),
     "ash_goat": dict(
         realm="jarnfell", L=0.8, zb=0.8, rise=0.03, bh=0.2, bw=0.13, leg=(0.042, 0.05, 0.8),
         neck=(0.34, 40, 0.07, 0.055), head=(0.25, -20, 0.052, 0.046, 0.03, 0.028),
-        ears=(0.11, 0.05, 80, 0), tail=(0.07, 0.025, 50), gait=(1.1, 22, 0.55, 40, 40), graze=85,
+        ears=(0.11, 0.05, 80, 0), tail=(0.07, 0.025, 50), gait=(1.1, 22, 0.55, 40, 40), graze=(25, -72, 48),
         horns=True, beard=True, socks=True,
     ),
 }  # fmt: skip
@@ -115,6 +118,10 @@ def check(kind: str, stats: dict) -> list[str]:
         found.append(f"{kind}: {stats['triangles']} triangles over the budget {BUDGET}")
     if abs(stats["min_z"]) > 0.02:
         found.append(f"{kind}: the lowest point is at z={stats['min_z']:.3f}, not on the ground")
+    if stats["graze_head_z"] > GRAZE_REACH:
+        found.append(f"{kind}: the grazing head is {stats['graze_head_z']:.2f} m up, over {GRAZE_REACH}")
+    if stats["graze_min_z"] < -GRAZE_SINK:
+        found.append(f"{kind}: grazing sinks the feet {-stats['graze_min_z']:.2f} m into the ground")
     if sorted(stats["clips"]) != sorted(CLIPS):
         found.append(f"{kind}: clips {sorted(stats['clips'])}, expected {sorted(CLIPS)}")
     for name, frames in stats["clips"].items():
@@ -450,21 +457,22 @@ def build(bpy, kind: str, spec: dict, out_dir: str | None) -> dict:
         world = Matrix.Rotation(rad(rz), 3, "Z") @ Matrix.Rotation(rad(rx), 3, "X")
         return rest[bone].inverted() @ world @ rest[bone]
 
-    # Where the nose lands when the neck goes down by a and the head by b (2D, f and z).
-    def nose_z(a: float, b: float) -> float:
-        va = (n1[0] - n0[0], n1[1] - n0[1])
-        c, s = math.cos(rad(a)), math.sin(rad(a))
-        tip_neck = (n0[0] + va[0] * c + va[1] * s, n0[1] - va[0] * s + va[1] * c)
-        total = rad(a + b)
-        c, s = math.cos(total), math.sin(total)
-        return tip_neck[1] + (-head_dir[0] * s + head_dir[1] * c) * h_len
+    # Where the nose lands (2D, f and z) when the spine pitches down by p, the neck goes down by a
+    # more and the head by b more: the neck base turns about the middle of the body, the head
+    # follows the neck.
+    def nose_z(p: float, a: float, b: float) -> float:
+        pivot = (0.0, zb + rise * 0.4)
+        df, dz = n0[0] - pivot[0], n0[1] - pivot[1]
+        cp, sp = math.cos(rad(p)), math.sin(rad(p))
+        base = (pivot[0] + df * cp + dz * sp, pivot[1] - df * sp + dz * cp)
+        neck_angle = rad(n_ang - p - a)
+        tip = (base[0] + n_len * math.cos(neck_angle), base[1] + n_len * math.sin(neck_angle))
+        head_angle = rad(h_ang - p - a - b)
+        return tip[1] + math.sin(head_angle) * h_len
 
-    graze_neck = spec["graze"]
-    graze_head = 0.0
-    for b in range(0, 80):  # the head angle that puts the nose near the ground, if it can
-        if nose_z(graze_neck, b) < 0.07 + h_nh:
-            break
-        graze_head = b + 1.0
+    graze_pitch, graze_neck_world, graze_knee = spec["graze"]
+    graze_neck = n_ang - graze_pitch - graze_neck_world  # the neck bone's own turn
+    graze_head = min(range(-90, 91), key=lambda b: nose_z(graze_pitch, graze_neck, b))
     walk_t, walk_swing, run_t, run_swing, lift = spec["gait"]
     hop = spec.get("hop", False)
 
@@ -500,7 +508,12 @@ def build(bpy, kind: str, spec: dict, out_dir: str | None) -> dict:
             out["root"] = (0, 0, 0)
             out["neck"] = (graze_neck + 2 * math.sin(tau * u * 2), 3 * math.sin(tau * u))
             out["head"] = (graze_head + 3 * chew, 0)
-            out["spine"] = (0.5 * math.sin(tau * u * 2), 0)
+            out["spine"] = (graze_pitch + 0.5 * math.sin(tau * u * 2), 0)
+            # Both fore legs fold at the knee (upper forward, lower back, foot flat), so the
+            # shoulders sink and the muzzle reaches the grass; the spine's pitch is undone first.
+            out["fore_upper.L"] = out["fore_upper.R"] = (-(graze_knee + graze_pitch), 0)
+            out["fore_lower.L"] = out["fore_lower.R"] = (2 * graze_knee, 0)
+            out["fore_foot.L"] = out["fore_foot.R"] = (-graze_knee, 0)
             if spec.get("ears"):
                 out["ear.L"] = (0, 16 * max(0.0, math.sin(tau * u * 3)) ** 8)
                 out["ear.R"] = (0, -5 * math.sin(tau * u * 2))
@@ -576,6 +589,45 @@ def build(bpy, kind: str, spec: dict, out_dir: str | None) -> dict:
         pb.rotation_quaternion = (1, 0, 0, 0)
         pb.location = (0, 0, 0)
 
+    def set_pose(clip_name: str, at: float) -> None:
+        data = pose(clip_name, at)
+        for pb in rig.pose.bones:
+            entry = data.get(pb.name, (0.0, 0.0))
+            pb.rotation_quaternion = basis(pb.name, entry[0], entry[1]).to_quaternion()
+            pb.location = (0, 0, 0)
+            if pb.name == "root":
+                pb.location = rest["root"].inverted() @ Vector((0, 0, entry[2] if len(entry) > 2 else 0.0))
+        bpy.context.view_layer.update()
+
+    # The deformed Graze pose: the lowest point of the body (the feet) and of the head's vertices.
+    set_pose("Graze", 0.3)
+    deformed = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    head_group = obj.vertex_groups["head"].index
+    graze_head_z = min(
+        v.co.z for v in deformed.vertices if any(g.group == head_group and g.weight > 0.5 for g in v.groups)
+    )
+    graze_min_z = min(v.co.z for v in deformed.vertices)
+
+    preview = os.environ.get("ANIMAL_PREVIEW")  # "PATH.png:Clip:u" renders one pose from the side
+    if preview:
+        path, clip_name, at = preview.split(":")
+        set_pose(clip_name, float(at))
+        scene = bpy.context.scene
+        scene.render.engine = "BLENDER_WORKBENCH"
+        scene.render.resolution_x, scene.render.resolution_y = 900, 600
+        scene.render.filepath = path
+        cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+        cam.data.type = "ORTHO"
+        cam.data.ortho_scale = max(obj.dimensions) * 1.4
+        cam.location = (max(obj.dimensions) * 3, 0, zb * 0.6)
+        cam.rotation_euler = (math.pi / 2, 0, math.pi / 2)
+        scene.collection.objects.link(cam)
+        scene.camera = cam
+        bpy.ops.render.render(write_still=True)
+    for pb in rig.pose.bones:
+        pb.rotation_quaternion = (1, 0, 0, 0)
+        pb.location = (0, 0, 0)
+
     # ---- numbers for check() ----------------------------------------------------------------
     used = {obj.vertex_groups[g.group].name for v in mesh.vertices for g in v.groups if g.weight > 0}
     unweighted = [
@@ -595,6 +647,8 @@ def build(bpy, kind: str, spec: dict, out_dir: str | None) -> dict:
         "bad_weight_sums": bad,
         "unweighted_bones": unweighted,
         "min_z": min(v.co.z for v in mesh.vertices),
+        "graze_head_z": round(graze_head_z, 3),
+        "graze_min_z": round(graze_min_z, 3),
         "size": [round(x, 2) for x in obj.dimensions],
         "clips": {a.name.removesuffix("_Loop"): int(a.frame_range[1] - a.frame_range[0]) for a in bpy.data.actions},
     }
