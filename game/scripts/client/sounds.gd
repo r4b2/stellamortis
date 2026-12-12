@@ -85,6 +85,14 @@ static var library := {
 	&"upgrade": [SYNTH + "upgrade.wav"],
 	&"socket": [SYNTH + "socket.wav"],
 	&"salvage": [SYNTH + "salvage.wav"],
+	# M76: an animal's call by kind (AnimalsView), its hit and its death.
+	&"animal_deer": [SYNTH + "animal_deer.wav"],
+	&"animal_hare": [SYNTH + "animal_hare.wav"],
+	&"animal_boar": [SYNTH + "animal_boar.wav"],
+	&"animal_elk": [SYNTH + "animal_elk.wav"],
+	&"animal_ash_goat": [SYNTH + "animal_ash_goat.wav"],
+	&"animal_hit": [SYNTH + "animal_hit.wav"],
+	&"animal_death": [SYNTH + "animal_death.wav"],
 }
 static var _streams := {}
 

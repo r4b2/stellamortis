@@ -2,7 +2,7 @@
 telegraph cue, embers, the portal hum and travel shimmer, the gravity well rumble, a jump pad
 whoom, and ambience loops (wind for the keep and the Barrows, torch crackle; M44: rain and a
 gale; M45: splashes underfoot; M46: hit layers for fire, frost, poison and spirit; M54: the
-ping, a small bell; M56: the downed horn; M53: a pot shattering, a flame whoosh). Standard library
+ping, a small bell; M56: the downed horn; M53: a pot shattering, a flame whoosh; M76: animal calls). Standard library
 only; the output is checked in, so run this only to change a sound:
 
     python tools/make_sounds.py
@@ -467,6 +467,29 @@ def flame(seed: int) -> list[float]:
     return out
 
 
+def voice(seed: int, length: float, pitch: tuple[float, float], formant: float, rough: float,
+          pulse: float = 0.0, bleat: float = 0.0) -> list[float]:
+    """An animal's voice (M76): a pulse train that glides from pitch[0] to pitch[1] Hz through a
+    band filter at `formant`; `rough` adds noise, `pulse` a stutter of that many Hz (a bark or
+    grunt), `bleat` a fast wobble of the pitch (a goat)."""
+    rng = random.Random(seed)
+    band = Filter()
+    phase = 0.0
+    out = []
+    for i in range(int(length * RATE)):
+        t = i / RATE
+        u = t / length
+        hz = pitch[0] + (pitch[1] - pitch[0]) * u
+        if bleat:
+            hz *= 1.0 + 0.06 * math.sin(2 * math.pi * bleat * t)
+        phase = (phase + hz / RATE) % 1.0
+        source = (1.0 - 2.0 * phase) + rng.uniform(-1, 1) * rough
+        _, b, _ = band.step(source, formant * (1.0 + 0.3 * math.sin(math.pi * u)), 2.0)
+        gate = 1.0 if not pulse else 0.5 + 0.5 * math.sin(2 * math.pi * pulse * t)
+        out.append(b * gate * envelope(t, length, 0.02, length * 0.4))
+    return out
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     write("twang", twang(30))
@@ -503,6 +526,14 @@ def main() -> None:
     write("salvage", crack(242))
     write("hammer", hammer(250))
     write("unbuild", crack(251))
+    # M76: animal calls, hit and death (AnimalsView; Sounds.library animal_*).
+    write("animal_deer", voice(300, 0.35, (180, 130), 700, 0.25, 14))
+    write("animal_hare", voice(301, 0.18, (1200, 1800), 2600, 0.1))
+    write("animal_boar", voice(302, 0.5, (90, 70), 380, 0.5, 9))
+    write("animal_elk", voice(303, 1.4, (260, 700), 1200, 0.08))
+    write("animal_ash_goat", voice(304, 0.7, (420, 330), 1500, 0.15, 0.0, 30))
+    write("animal_hit", voice(305, 0.28, (700, 400), 1800, 0.3))
+    write("animal_death", voice(306, 0.9, (500, 120), 900, 0.3))
 
 
 if __name__ == "__main__":
