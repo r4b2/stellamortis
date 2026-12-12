@@ -1,6 +1,6 @@
 # M74 Jump slam and sheathe
 
-Status: Planned.
+Status: built (2026-12-12, v0.54.0), play-test pending.
 
 ## Goal
 
