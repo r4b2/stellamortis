@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PoiDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/poi_def.gd" id="1_poi"]
+
+[resource]
+script = ExtResource("1_poi")
+id = &"ruin"
+count = Dictionary[String, int]({"barrowlands": 8, "myrkfen": 5, "jarnfell": 5})
+radius = 9.0
+max_spread = 2.0
+parts = Array[Dictionary]([{"kind": "ruin_wall", "at": Vector2(-2.5, 5.0), "yaw": 0.0, "size": 0.5}, {"kind": "ruin_wall", "at": Vector2(5.0, 1.0), "yaw": 90.0, "size": 0.3}, {"kind": "ruin_wall", "at": Vector2(-5.0, -1.5), "yaw": 90.0, "size": 0.2}, {"kind": "ruin_wall", "at": Vector2(2.0, -5.0), "yaw": 0.0, "size": 0.6}])

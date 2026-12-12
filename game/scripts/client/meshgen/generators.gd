@@ -137,6 +137,10 @@ static func _builtins() -> void:
 	register("workbench", "prop_large", WorkbenchKind.build)
 	PieceKind.register_all()
 	register("cauldron", "prop_small", CauldronKind.build)
+	# shortcut: M75 task 1 stands the places' walls and towers with stand-in models; task 2
+	# replaces these two with their own generators.
+	register("ruin_wall", "building_piece", PieceKind.build.bind("wall_stone"))
+	register("watchtower", "standing_stone", StandingStoneKind.build)
 	register("weapon_stand", "prop_small", WeaponStandKind.build)
 	register("banner", "prop_small", BannerKind.build)
 	register("training_dummy", "prop_small", TrainingDummyKind.build)

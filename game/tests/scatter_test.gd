@@ -5,8 +5,11 @@ extends GdUnitTestSuite
 const SEED := 1234
 ## A hash of the points of a patch of chunks around the arrival under SEED. If this changes on
 ## purpose (new numbers in Scatter; M73: the Barrowlands water_floor), print patch_hash() and
-## update it (and raise Scatter.VERSION).
-const PATCH_HASH := -4462211298070388300
+## update it (and raise Scatter.VERSION). M75: a place to find stands in the patch.
+const PATCH_HASH := 1175846391835297224
+## The same patch without the places (Scatter.points' with_places false, what Spawner draws its
+## camps against): unchanged since M73, so every camp id holds.
+const BEFORE_PLACES_HASH := -4462211298070388300
 const PATCH := 2
 
 
@@ -23,10 +26,10 @@ func _chunks() -> Array[Vector3i]:
 	return found
 
 
-func _patch_hash(world_seed: int) -> int:
+func _patch_hash(world_seed: int, with_places := true) -> int:
 	var h := 1469598103934665603
 	for chunk in _chunks():
-		for point in Scatter.points(_realm(), world_seed, chunk):
+		for point in Scatter.points(_realm(), world_seed, chunk, with_places):
 			# M52's shrine 0 stands by the arrival on purpose; the rest must not move.
 			if point.kind == Scatter.Kind.SHRINE:
 				continue
@@ -39,6 +42,7 @@ func _patch_hash(world_seed: int) -> int:
 func test_same_inputs_same_points() -> void:
 	assert_int(_patch_hash(SEED)).is_equal(_patch_hash(SEED))
 	assert_int(_patch_hash(SEED)).is_equal(PATCH_HASH)
+	assert_int(_patch_hash(SEED, false)).is_equal(BEFORE_PLACES_HASH)
 	assert_int(_patch_hash(SEED + 1)).is_not_equal(_patch_hash(SEED))
 
 

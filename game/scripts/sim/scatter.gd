@@ -40,6 +40,12 @@ enum Kind {
 	## M61: Jarnfell's black iron veins (near the slag) and coal seams, tier 3 pickaxe nodes.
 	ORE_VEIN,
 	COAL_SEAM,
+	## M75: the solid parts of the places to find (PoiSite, after the shrines).
+	RUIN_WALL,
+	WATCHTOWER,
+	BARREL,
+	CRATE,
+	CAULDRON,
 }
 enum Species { PINE, SPRUCE, BIRCH, OAK, DEAD_TREE }
 
@@ -48,7 +54,8 @@ enum Age { YOUNG, GROWN, OLD }
 ## M58: the points are gameplay now (felled nodes are saved by their index). Raise this with any
 ## change to what `points` returns: a world saved under another version forgets its felled nodes.
 ## 2 (M73): the Barrowlands' water_floor reshapes its tarns and their shores.
-const VERSION := 2
+## 3 (M75): the places to find clear their footprints and stand their parts.
+const VERSION := 3
 
 ## Candidate spacing in meters (one jittered candidate per square of this size).
 const SPACING := 5.0
@@ -170,13 +177,20 @@ static func tree(species: Species, age: Age) -> Kind:
 	return (species * 3 + age) as Kind
 
 
-## The points of chunk (face, x, y) (Terrain.chunk_at), in a fixed order.
-static func points(realm: RealmDef, world_seed: int, chunk: Vector3i) -> Array[Point]:
+## The points of chunk (face, x, y) (Terrain.chunk_at), in a fixed order. Without `with_places`
+## the places to find (PoiSite) neither clear their ground nor stand their parts: the scatter as
+## it was before them, which Spawner draws its camps against so their ids hold.
+static func points(
+	realm: RealmDef, world_seed: int, chunk: Vector3i, with_places := true
+) -> Array[Point]:
 	var field := Terrain.Field.new(realm, world_seed)
 	var forest := _noise(realm, world_seed, 11, FOREST_WAVELENGTH)
 	var age := _noise(realm, world_seed, 13, AGE_WAVELENGTH)
 	var shrines := ShrineSite.all(realm, world_seed)
-	var mine := _candidates(realm, field, forest, age, world_seed, chunk, [], shrines)
+	var places: Array[PoiSite] = []
+	if with_places:
+		places = PoiSite.all(realm, world_seed)
+	var mine := _candidates(realm, field, forest, age, world_seed, chunk, [], shrines, places)
 	# The candidates of the chunks around, near this chunk's edges, only to push mine away.
 	var frame := _frame(realm, chunk)
 	var around: Array[Point] = []
@@ -191,11 +205,14 @@ static func points(realm: RealmDef, world_seed: int, chunk: Vector3i) -> Array[P
 			if not seen.has(other):
 				seen[other] = true
 				around.append_array(
-					_candidates(realm, field, forest, age, world_seed, other, frame, shrines)
+					_candidates(
+						realm, field, forest, age, world_seed, other, frame, shrines, places
+					)
 				)
 	var found := _spaced(mine, around)
 	found.append_array(_ring(realm, field, chunk))
 	found.append_array(_shrines(realm, chunk, shrines))
+	found.append_array(_places(realm, field, chunk, places))
 	return found
 
 
@@ -238,7 +255,8 @@ static func _candidates(
 	world_seed: int,
 	chunk: Vector3i,
 	band: Array,
-	shrines: Array[ShrineSite]
+	shrines: Array[ShrineSite],
+	places: Array[PoiSite]
 ) -> Array[Point]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector4i(world_seed, realm.seed_salt, chunk.x, chunk.y * 4096 + chunk.z))
@@ -308,6 +326,8 @@ static func _candidates(
 			if site.covers(direction, point.body):
 				continue
 			if ShrineSite.near_any(shrines, direction, ShrineSite.CLEAR + point.body):
+				continue
+			if PoiSite.near_any(places, direction, point.body):
 				continue
 			point.up = direction
 			point.position = direction * (realm.radius + height)
@@ -389,6 +409,28 @@ static func _shrines(realm: RealmDef, chunk: Vector3i, shrines: Array[ShrineSite
 		point.size = 0.4
 		point.rank = 0.0
 		found.append(point)
+	return found
+
+
+## The solid parts of the places (PoiSite) that fall in this chunk, after the shrines, in the
+## places' order then their parts'.
+static func _places(
+	realm: RealmDef, field: Terrain.Field, chunk: Vector3i, places: Array[PoiSite]
+) -> Array[Point]:
+	var found: Array[Point] = []
+	for site in places:
+		for part: Dictionary in site.def.parts:
+			var direction := site.spot(part["at"])
+			if Terrain.chunk_at(realm, direction) != chunk:
+				continue
+			var point := Point.new()
+			point.kind = int(Kind[String(part["kind"]).to_upper()]) as Kind
+			point.up = direction
+			point.position = field.surface(direction)
+			point.yaw = site.yaw + deg_to_rad(float(part.get("yaw", 0.0)))
+			point.size = float(part.get("size", 0.4))
+			point.rank = 0.0
+			found.append(point)
 	return found
 
 

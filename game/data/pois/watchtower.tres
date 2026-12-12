@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PoiDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/poi_def.gd" id="1_poi"]
+
+[resource]
+script = ExtResource("1_poi")
+id = &"watchtower"
+count = Dictionary[String, int]({"barrowlands": 6, "myrkfen": 4, "jarnfell": 4})
+radius = 5.0
+max_spread = 1.5
+parts = Array[Dictionary]([{"kind": "watchtower", "at": Vector2(0.0, 0.0), "yaw": 0.0, "size": 0.4}])

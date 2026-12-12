@@ -207,12 +207,16 @@ class Solids:
 	extends RefCounted
 	var realm: RealmDef
 	var world_seed: int
+	## M75: the places' parts count (and their cleared ground is clear). `points` draws without
+	## them, so the stream and every camp id stay what they were before places.
+	var with_places := true
 	var _field: Terrain.Field
 	var _by_chunk := {}
 
-	func _init(for_realm: RealmDef, for_seed: int) -> void:
+	func _init(for_realm: RealmDef, for_seed: int, places := true) -> void:
 		realm = for_realm
 		world_seed = for_seed
+		with_places = places
 		_field = Terrain.Field.new(for_realm, for_seed)
 
 	## A body of this radius at a direction overlaps a solid (the chunk's and the ones across
@@ -246,7 +250,7 @@ class Solids:
 			# Without the shrines (M52): camps near one are dropped after the draw anyway, and a
 			# shrine refusing a camp in _fits would shift the random stream.
 			var points: Array[Scatter.Point] = []
-			for point in Scatter.points(realm, world_seed, chunk):
+			for point in Scatter.points(realm, world_seed, chunk, with_places):
 				if point.kind != Scatter.Kind.SHRINE:
 					points.append(point)
 			_by_chunk[chunk] = ScatterShape.solids(points)
@@ -337,13 +341,14 @@ static func points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 
 static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 	var field := Terrain.Field.new(realm, world_seed)
-	var solids := Solids.new(realm, world_seed)
+	var solids := Solids.new(realm, world_seed, false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector2i(world_seed, realm.seed_salt)) + 23
 	var area := 4.0 * PI * realm.radius * realm.radius
 	var found: Array[SpawnPoint] = []
 	var centers: Array[Vector3] = []
 	var shrines := ShrineSite.all(realm, world_seed)
+	var places := PoiSite.all(realm, world_seed)
 	var camp := 0
 	for lone in [false, true]:
 		var wanted := roundi(area / (ROAMER_AREA if lone else CAMP_AREA))
@@ -371,6 +376,9 @@ static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 				found.resize(first)
 			# M73: so is a camp with anyone in the water outside the fen (whose drowned wade).
 			elif _wet(realm, field, found.slice(first)):
+				found.resize(first)
+			# M75: and a camp on a place to find (task 2 gives some places camps of their own).
+			elif PoiSite.near_any(places, direction, PoiSite.CAMP_CLEAR + CAMP_RADIUS):
 				found.resize(first)
 			centers.append(direction)
 			camp += 1

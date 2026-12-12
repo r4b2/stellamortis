@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PoiDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/poi_def.gd" id="1_poi"]
+
+[resource]
+script = ExtResource("1_poi")
+id = &"lone_chest"
+count = Dictionary[String, int]({"barrowlands": 10, "myrkfen": 6, "jarnfell": 6})
+radius = 3.0
+max_spread = 1.0
+parts = Array[Dictionary]([])

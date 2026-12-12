@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PoiDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/poi_def.gd" id="1_poi"]
+
+[resource]
+script = ExtResource("1_poi")
+id = &"abandoned_camp"
+count = Dictionary[String, int]({"barrowlands": 8, "myrkfen": 5, "jarnfell": 5})
+radius = 7.0
+max_spread = 1.5
+parts = Array[Dictionary]([{"kind": "barrel", "at": Vector2(2.2, 1.0), "yaw": 0.0, "size": 0.4}, {"kind": "barrel", "at": Vector2(2.9, 0.1), "yaw": 40.0, "size": 0.3}, {"kind": "crate", "at": Vector2(-2.5, 1.4), "yaw": 10.0, "size": 0.4}, {"kind": "crate", "at": Vector2(-2.6, 2.4), "yaw": 35.0, "size": 0.3}, {"kind": "cauldron", "at": Vector2(0.0, -2.6), "yaw": 0.0, "size": 0.4}])
