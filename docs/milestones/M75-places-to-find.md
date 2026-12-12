@@ -1,6 +1,6 @@
 # M75 Places to find
 
-Status: Planned.
+Status: Planned (tasks 1 and 2 built 2026-12-12).
 
 ## Goal
 

@@ -17,6 +17,12 @@ const LEDGE_OUT := 1.1
 const SIDES: Array[int] = [8, 6, 6]
 const RINGS: Array[int] = [9, 5, 3]
 const FALLEN: Array[int] = [4, 2, 0]
+## Dark openings of the full level: [facet, height, size]: a doorway and two arrow slits.
+const OPENINGS := [
+	[0, 0.75, Vector3(0.7, 1.5, 0.14)],
+	[3, 4.4, Vector3(0.12, 0.6, 0.14)],
+	[6, 6.4, Vector3(0.12, 0.6, 0.14)],
+]
 
 
 static func build(rng: RandomNumberGenerator, palette: Palette, lod: int) -> Array:
@@ -41,6 +47,17 @@ static func build(rng: RandomNumberGenerator, palette: Palette, lod: int) -> Arr
 	shaft = MeshKit.chip(shaft, planes)
 	var parts: Array = [MeshKit.paint(shaft, palette.color(&"stone"), rng, Vector3.DOWN, look)]
 	if lod == Budgets.FULL:
+		# A doorway and two arrow slits, dark boxes set into three of the shaft's facets.
+		for opening: Array in OPENINGS:
+			var side: int = opening[0]
+			var y: float = opening[1]
+			var angle := phase + (side + 0.5) * TAU / SIDES[lod]
+			var r := half * lerpf(FOOT, TOP, (y + SINK) / (h + SINK)) * cos(PI / SIDES[lod])
+			var hole := PropKit.box(
+				palette, rng, &"stone_dark", opening[2], Vector3.ZERO, look, lod, 0.0
+			)
+			var at := Vector3(cos(angle) * r, y, sin(angle) * r)
+			parts.append(PropKit.moved(hole, at, PI * 0.5 - angle))
 		# Two beam stumps of the floor stick out of the shaft at the ledge.
 		for n in 2:
 			var angle := phase + rng.randf_range(0.0, TAU)

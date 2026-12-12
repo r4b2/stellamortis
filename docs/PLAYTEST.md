@@ -601,3 +601,11 @@ Any world. `--debug-build` (server, solo passes it on) gives wood, stone, hide a
 - [ ] Task 2 (emotes): "wait", "rest", "kneel" and "dance" put the weapons away while they play and draw them when you move; "hail", "yes", "no" and "point" keep them in hand. Sit at a shrine (rest) and look at the hips and back.
 - [ ] Task 2 (sync): a friend joining while you stand sheathed sees you sheathed. Pressing H twice in a second is limited (two changes per second).
 - [ ] Task 2 (sound): a short click on sheathing and a blade sound on drawing (the existing `load` and `draw_sword` sounds, quiet). Too loud next to footsteps? Fine on a join, when everyone's sheathed state arrives at once?
+
+## M75 Places to find
+
+- [ ] Task 2 (looks): ruin walls (laid stone courses, broken tops, blocks fallen beside) and watchtowers (a tapering shaft with a ledge, a doorway, arrow slits, a broken top) read as built stone next to the standing stones and outcrops, not as boxes; the watchtower is solid and cannot be climbed. Cold fires (a ring of stones, ash, two charred logs) lie at the abandoned camps beside their barrels, crates and cauldron.
+- [ ] Task 2 (chests): a lone chest stands alone in the open and opens at once; a ruin's chest stands in the middle of its walls, shut ("The guards still stand") while the ruin's camp lives. The loot is a notch above a kill's and below an elite's chest (tables `chest_lone`, `chest_ruin`). An opened chest stays opened after a save and reload.
+- [ ] Task 2 (camps): some ruins (60 %) and towers (70 %) hold a camp of 3 to 5 that rises when you come within 90 m and is never inside a wall. Does a place camp plus a drawn camp nearby ever feel like too many at once (the pool holds 19)?
+- [ ] Task 2 (found places): walking within 20 m of a place's edge marks it found; found places show on the map and minimap as an icon (broken wall, tent, tower, chest) in light stone, unfound ones do not show at all. A friend who joins later sees the ones already found; a reload of the world keeps them.
+
