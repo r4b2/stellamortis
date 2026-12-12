@@ -229,14 +229,15 @@ func test_the_elite_chest_opens_once_and_only_when_its_camp_is_clear() -> void:
 	assert_int(spot.unit).is_greater_equal(0)
 	var chest_id := -1
 	for id: int in _looting.objects.entries:
-		if _looting.objects.at(id).kind == WorldObjects.Kind.CHEST:
+		var entry := _looting.objects.at(id)
+		if entry.kind == WorldObjects.Kind.CHEST and entry.flags.get("key") == spot.key():
 			chest_id = id
 			break
 	assert_int(chest_id).is_greater(0)
 	# The chest stands behind its camp, on walkable ground, and is seeded once.
 	assert_bool(_looting.objects.has_chest(spot.key())).is_true()
 	_looting.seed_chests()
-	assert_int(_chests()).is_equal(_spawner.chest_spots.size())
+	assert_int(_elite_chests()).is_equal(_spawner.chest_spots.size())
 	var camp_point := _first(spot.camp)
 	_stand(camp_point, 80.0)
 	_world.chunks.ensure_around(spot.position)
@@ -338,7 +339,7 @@ func test_a_drop_nobody_takes_expires() -> void:
 	assert_object(_looting.objects.at(id)).is_null()
 	assert_array(_removed).contains([id])
 	# Chests do not expire.
-	assert_int(_chests()).is_equal(_spawner.chest_spots.size())
+	assert_int(_elite_chests()).is_equal(_spawner.chest_spots.size())
 
 
 func test_objects_survive_a_round_trip_and_a_hostile_file() -> void:
@@ -384,4 +385,14 @@ func _chests() -> int:
 	var count := 0
 	for id: int in _looting.objects.entries:
 		count += int(_looting.objects.at(id).kind == WorldObjects.Kind.CHEST)
+	return count
+
+
+## The elite camps' chests only (M75's place chests are keyed "poi:...").
+func _elite_chests() -> int:
+	var count := 0
+	for id: int in _looting.objects.entries:
+		var entry := _looting.objects.at(id)
+		var place := str(entry.flags.get("key", "")).begins_with("poi:")
+		count += int(entry.kind == WorldObjects.Kind.CHEST and not place)
 	return count
