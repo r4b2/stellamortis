@@ -36,6 +36,8 @@ var mode := Mode.IDLE
 var facing := Vector3.FORWARD
 ## Set by a hit until the next send (the view's flinch).
 var hit := false
+## Debug (Animals._debug_stage): stays where it is, in its mode.
+var frozen := false
 ## Seconds left as a corpse.
 var dead_left := 0.0
 var _target := Vector3.ZERO
@@ -116,7 +118,7 @@ func step(dt: float, players: Array[Node], loaded: bool) -> void:
 	if not alive():
 		dead_left -= dt
 		return
-	if not loaded:
+	if not loaded or frozen:
 		return
 	var up := (global_position - herd.realm.center).normalized()
 	_think(dt, players)

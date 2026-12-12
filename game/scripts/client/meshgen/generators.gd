@@ -132,6 +132,8 @@ static func _builtins() -> void:
 	register("chest", "prop_small", ChestKind.build)
 	register("chest_lid", "prop_small", ChestKind.lid)
 	register("barrel", "prop_small", BarrelKind.build)
+	for id: String in BirdKind.POSES:
+		register(id, "prop_small", BirdKind.build.bind(BirdKind.POSES[id]))
 	register("crate", "prop_small", CrateKind.build)
 	register("anvil", "prop_small", AnvilKind.build)
 	register("workbench", "prop_large", WorkbenchKind.build)

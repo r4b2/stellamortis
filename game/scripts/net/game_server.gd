@@ -80,6 +80,9 @@ var debug_status := -1
 ## Debug (--debug-gates, M73): every boss counts as fallen from the start, so every realm gate is
 ## open (the world save keeps that: use a throwaway world).
 var debug_gates := false
+## Debug (--debug-animals=SECONDS, M76): an animal dies that long after the server started.
+var debug_animals := 0.0
+var debug_animals_mode := "run"
 ## Opens a room in this lobby and takes players over WebRTC instead of ENet.
 var lobby_url := ""
 ## Where the room code goes once the room is open ("!reason" if it can't be), for the host's
@@ -851,5 +854,7 @@ func _add_animals(saved: Dictionary) -> void:
 	animals.net = net
 	animals.looting = _looting
 	animals.server = true
+	animals.debug_kill_at = debug_animals
+	animals.debug_mode = debug_animals_mode
 	animals.restore(saved.get("animals"))
 	NetworkRollback.after_process_tick.connect(animals.after_tick)

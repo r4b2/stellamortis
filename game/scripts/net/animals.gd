@@ -54,6 +54,11 @@ var world_seed := 0
 var net: Net
 var looting: Looting
 var server := false
+## Debug (--debug-animals=SECONDS:MODE): that many seconds after the server started, the nearest
+## herd stands in a row ahead of the first player (screenshots). MODE: graze, idle, walk, still
+## (running in place), run or dead.
+var debug_kill_at := 0.0
+var debug_mode := "run"
 ## Server: herd id -> world seconds of each kill not regrown yet (saved).
 var killed := {}
 ## Client: animal id -> Seen.
@@ -189,11 +194,64 @@ func sleep(herd_id: int) -> void:
 	_awake.erase(herd_id)
 
 
+## Debug: the nearest herd stands in a row ahead of the first player; `debug_mode` graze keeps
+## them grazing, dead kills the nearest, run leaves them to flee.
+func _debug_stage(player: SimPlayer) -> void:
+	var nearest: Animal
+	for animal in awake():
+		if (
+			animal.alive()
+			and (
+				nearest == null
+				or (
+					animal.global_position.distance_to(player.global_position)
+					< nearest.global_position.distance_to(player.global_position)
+				)
+			)
+		):
+			nearest = animal
+	if nearest == null:
+		return
+	debug_kill_at = 0.0
+	var realm := nearest.herd.realm
+	var up := (player.global_position - realm.center).normalized()
+	var ahead := SimPlayer._tangent(player.facing, up)
+	var side := ahead.cross(up)
+	var members: Array = _awake[nearest.herd.id]
+	for i in members.size():
+		var animal: Animal = members[i]
+		var at := (
+			player.global_position
+			- realm.center
+			+ ahead * (9.0 + (i % 2) * 2.5)
+			+ side * (i - members.size() / 2.0) * 2.2
+		)
+		animal.stand(at)
+		animal.facing = side
+		animal.transform = Transform3D(SimPlayer.frame(up, side), animal.global_position)
+		if debug_mode in ["graze", "idle", "walk", "still"]:
+			animal.mode = {
+				"graze": Animal.Mode.GRAZE,
+				"idle": Animal.Mode.IDLE,
+				"walk": Animal.Mode.WALK,
+				"still": Animal.Mode.FLEE,
+			}[debug_mode]
+			animal.frozen = true
+	if debug_mode == "dead":
+		nearest.take_hit(INF, player.global_position)
+
+
 ## Server: every awake animal moves one STEP; corpses whose time is up go.
 func step() -> void:
 	if players == null:
 		return
 	var bodies := players.get_children()
+	if (
+		debug_kill_at > 0.0
+		and Time.get_ticks_msec() >= debug_kill_at * 1000.0
+		and not bodies.is_empty()
+	):
+		_debug_stage(bodies[0] as SimPlayer)
 	for herd_id: int in _awake.keys():
 		var members: Array = _awake[herd_id]
 		for animal: Animal in members.duplicate():

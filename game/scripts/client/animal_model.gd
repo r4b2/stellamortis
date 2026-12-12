@@ -69,6 +69,8 @@ static var _painted := {}
 
 var kind: StringName
 var animation: AnimationPlayer
+var _meshes: Array[MeshInstance3D] = []
+var _burn: ShaderMaterial
 
 
 func _init(kind_id: StringName) -> void:
@@ -86,11 +88,24 @@ func _init(kind_id: StringName) -> void:
 		if not _painted.has(key):
 			_painted[key] = _resolve(mesh.mesh as ArrayMesh, LOOKS[kind_id])
 		mesh.mesh = _painted[key]
+		_meshes.append(mesh)
 
 
 ## Plays a clip (CLIPS) with a short blend from the one before.
 func play(clip: StringName, blend := 0.25) -> void:
 	animation.play(clip, blend)
+
+
+## Burns the body away, 0 whole to 1 gone (the character models' dissolve); skipped headless.
+func dissolve(amount: float) -> void:
+	if _meshes.is_empty() or (amount <= 0.0 and _burn == null):
+		return
+	if _burn == null:
+		_burn = MeshKit.burn_material()
+		for mesh in _meshes:
+			for i in mesh.mesh.get_surface_count():
+				mesh.set_surface_override_material(i, _burn)
+	_burn.set_shader_parameter("burn_amount", amount)
 
 
 ## A copy of a body mesh with the role indices replaced by palette colors (alpha: roughness).

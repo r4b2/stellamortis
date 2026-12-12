@@ -25,6 +25,9 @@ extends Node
 ##                                  the ground and a dummy every 6 s (solo passes it on)
 ##     [--debug-chat]               debug: a few chat lines from "debug", with emoji and a system
 ##                                  line, sent to each player at join (solo passes it on)
+##     [--debug-animals=S:MODE]     debug: S seconds after the server started the nearest herd
+##                                  stands ahead of the first player: MODE graze, idle, walk,
+##                                  still, run or dead (solo passes it on)
 ##     [--debug-gates]              debug: every boss counts as fallen, so every realm gate is
 ##                                  open from the start; saved with the world (solo passes it on)
 ##     [--debug-status=KIND]        debug: every body keeps bleed, burn, frost or poison running,
@@ -174,6 +177,9 @@ func _ready() -> void:
 			server.debug_shrine = "lit" if _args["debug-shrine"] == "lit" else "dark"
 		server.debug_chat = _args.has("debug-chat")
 		server.debug_gates = _args.has("debug-gates")
+		var staged := String(_args.get("debug-animals", "0")).split(":")
+		server.debug_animals = float(staged[0])
+		server.debug_animals_mode = staged[1] if staged.size() > 1 else "run"
 		server.debug_status = Status.NAMES.find(StringName(_args.get("debug-status", "")))
 		Downed.debug_fell = Combat.ticks(float(_args.get("debug-fell", "0")))
 		server.lobby_url = _args.get("lobby", "")
@@ -386,6 +392,7 @@ func _debug_args() -> PackedStringArray:
 		"debug-marks",
 		"debug-chat",
 		"debug-gates",
+		"debug-animals",
 		"debug-wield",
 		"debug-status",
 		"debug-shrine",

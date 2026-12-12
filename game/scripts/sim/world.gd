@@ -71,6 +71,7 @@ func _ready() -> void:
 	add_child(animals)
 	if visual:
 		add_child(AnimalsView.new(animals))
+		add_child(Birds.new())
 	_add_dummies()
 	_add_pool()
 

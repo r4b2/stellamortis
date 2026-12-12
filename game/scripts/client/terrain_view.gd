@@ -13,6 +13,8 @@ extends Node3D
 ## level for the distance (visibility ranges), so a chunk swaps whole and chunk jobs only build
 ## nodes.
 
+## The group every TerrainView is in (Birds asks it for trees).
+const GROUP := &"terrain_views"
 const SHELL_CELLS := 96
 ## The shell hangs this far under the ground so it never shows through the near chunks (it is
 ## linear between its vertices, the ground is not).
@@ -164,6 +166,7 @@ func _ready() -> void:
 		_solid_ids.append(name_of.to_lower())
 	for name_of: String in GroundCover.Kind.keys():
 		_cover_ids.append(name_of.to_lower())
+	add_to_group(GROUP)
 	_start_kit()
 	_gathering = get_tree().get_first_node_in_group(Gathering.GROUP) as Gathering
 	if _gathering != null:
@@ -173,6 +176,36 @@ func _ready() -> void:
 		var job := _job(Vector4i(-1, face, 0, 0))
 		job.shell = true
 		_start(job)
+
+
+## Birds (M76): the trees within `radius` of `at` as [crown position, up, point key]; the key is
+## stable for a tree (chunk and index). Only chunks whose scatter points are built are asked.
+func trees_near(at: Vector3, radius: float) -> Array:
+	var found := []
+	for key: Vector4i in _chunks:
+		var entry: Entry = _chunks[key]
+		if not entry.has_points:
+			continue
+		var felled: Dictionary = _gathering.felled.get(key, {}) if _gathering != null else {}
+		for i in entry.points.size():
+			var point := entry.points[i]
+			if not Scatter.is_tree(point.kind) or felled.has(i):
+				continue
+			var base := realm.center + point.position
+			if base.distance_squared_to(at) > radius * radius:
+				continue
+			var age: int = (
+				Scatter.Age.GROWN if point.kind == Scatter.Kind.RESIN_TREE else point.kind % 3
+			)
+			var height: float = [4.0, 9.0, 14.0][age] * (0.8 + 0.5 * point.size)
+			found.append(
+				[
+					base + point.up * height * 0.6,
+					point.up,
+					hash(Vector3i(key.y * 1000 + key.z, key.w, i))
+				]
+			)
+	return found
 
 
 func _exit_tree() -> void:

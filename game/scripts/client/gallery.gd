@@ -41,6 +41,10 @@ func _ready() -> void:
 		_add_light()
 		_show_items(palette)
 		return
+	if only == "birds":
+		_add_light()
+		_show_birds(palette)
+		return
 	if only.begins_with("animals"):
 		_add_light()
 		_show_animals(palette, only.trim_prefix("animals").trim_prefix(":"))
@@ -124,6 +128,29 @@ func _show_items(palette: Palette) -> void:
 	_camera.fov = 40.0
 	_camera.position = Vector3(0.0, 1.0, 1.6 + width * 0.8)
 	_camera.rotation = Vector3(deg_to_rad(-2.0), 0.0, 0.0)
+	add_child(_camera)
+	_camera.make_current()
+	_set_graphics()
+	if screenshot_path != "":
+		await _take_screenshot()
+		get_tree().quit()
+
+
+## `--gallery=birds` (M76): the bird perched, wings up and wings down, life size, the camera close.
+func _show_birds(palette: Palette) -> void:
+	_add_ground(10.0, 10.0, palette)
+	for i in BirdKind.POSES.size():
+		var id: String = BirdKind.POSES.keys()[i]
+		var instance := MeshInstance3D.new()
+		instance.mesh = Generators.build(id, 1, palette)[0]
+		instance.position = Vector3((i - 1) * 0.45, 0.0, 0.0)
+		instance.rotation.y = -0.6
+		add_child(instance)
+		_add_label(id, Vector3(instance.position.x, 0.02, 0.2), 0.0006)
+	_camera = Camera3D.new()
+	_camera.fov = 40.0
+	_camera.position = Vector3(0.0, 0.3, 1.1)
+	_camera.rotation = Vector3(deg_to_rad(-12.0), 0.0, 0.0)
 	add_child(_camera)
 	_camera.make_current()
 	_set_graphics()
