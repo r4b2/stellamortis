@@ -29,6 +29,8 @@ static func build(rng: RandomNumberGenerator, palette: Palette, lod: int) -> Arr
 	if lod != Budgets.FAR:
 		for n in 2:
 			var turn := phase + n * 1.9 + rng.randf_range(-0.2, 0.2)
-			var log := PropKit.moved(MeshKit.box(Vector3(0.7, 0.08, 0.09), 0.0), Vector3(0, 0.1, 0), turn)
+			var log := PropKit.moved(
+				MeshKit.box(Vector3(0.7, 0.08, 0.09), 0.0), Vector3(0, 0.1, 0), turn
+			)
 			parts.append(MeshKit.paint(log, palette.color(&"stone_dark"), rng, Vector3.DOWN, look))
 	return MeshKit.merge(parts)

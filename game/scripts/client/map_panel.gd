@@ -491,10 +491,14 @@ static func draw_place(canvas: CanvasItem, p: Vector2, id: StringName, r: float)
 			canvas.draw_line(p + Vector2(r, r), p + Vector2(r, r * 0.3), PLACE, 2.0)
 			canvas.draw_line(p + Vector2(-r, r), p + Vector2(r, r), PLACE, 2.0)
 		&"abandoned_camp":
-			var tent := PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, r), p + Vector2(-r, r)])
+			var tent := PackedVector2Array(
+				[p + Vector2(0, -r), p + Vector2(r, r), p + Vector2(-r, r)]
+			)
 			canvas.draw_polyline(tent + PackedVector2Array([tent[0]]), PLACE, 2.0)
 		&"watchtower":
-			canvas.draw_rect(Rect2(p + Vector2(-r * 0.5, -r), Vector2(r, r * 2.0)), PLACE, false, 2.0)
+			canvas.draw_rect(
+				Rect2(p + Vector2(-r * 0.5, -r), Vector2(r, r * 2.0)), PLACE, false, 2.0
+			)
 			canvas.draw_line(p + Vector2(-r, -r), p + Vector2(r, -r), PLACE, 2.0)
 		_:
 			canvas.draw_rect(Rect2(p - Vector2(r, r) * 0.6, Vector2(r, r) * 1.2), PLACE, true)

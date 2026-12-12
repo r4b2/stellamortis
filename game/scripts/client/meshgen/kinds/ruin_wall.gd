@@ -35,9 +35,7 @@ static func build(rng: RandomNumberGenerator, palette: Palette, lod: int) -> Arr
 	for n in FALLEN[lod]:
 		var side := -1.0 if n % 2 == 0 else 1.0
 		var size := Vector3(rng.randf_range(0.4, 0.7), rng.randf_range(0.25, 0.4), 0.4)
-		var at := Vector3(
-			rng.randf_range(0.1, 0.45) * NOMINAL.x * side, size.y * 0.5 - 0.05, 0.0
-		)
+		var at := Vector3(rng.randf_range(0.1, 0.45) * NOMINAL.x * side, size.y * 0.5 - 0.05, 0.0)
 		at.z = rng.randf_range(0.15, 0.2) * side
 		var part := MeshKit.box(size, 0.04 if lod == Budgets.FULL else 0.0)
 		part = PropKit.moved(part, at, rng.randf_range(0.0, PI))

@@ -26,7 +26,9 @@ func _process(_delta: float) -> void:
 			var fire := MeshInstance3D.new()
 			fire.mesh = mesh
 			fire.position = site.position
-			fire.basis = SimPlayer.frame(
-				site.direction, SimPlayer._tangent(Vector3.FORWARD, site.direction)
-			).rotated(site.direction, site.yaw)
+			fire.basis = (
+				SimPlayer
+				. frame(site.direction, SimPlayer._tangent(Vector3.FORWARD, site.direction))
+				. rotated(site.direction, site.yaw)
+			)
 			place.add_child(fire)
