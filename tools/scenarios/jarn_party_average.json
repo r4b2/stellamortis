@@ -1,7 +1,7 @@
 {
   "about": "three average bots against a mixed Jarnfell camp (an iron brute, forge thralls, ash crawlers) for 120 s, under its heavy gravity (M61); snap_max_m is 5 because every correction over 2 m came in the first second after a bot joined, before it moved (a camp spawn's fall at join is longer under gravity 18; docs/PLAN.md section 8, M61)",
   "seed": 1234,
-  "spawn": "-68.23,800.91,-2402.17",
+  "spawn": "145.738,751.052,-2246.709",
   "duration": 120,
   "party": [
     {

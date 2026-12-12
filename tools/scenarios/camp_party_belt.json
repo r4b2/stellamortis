@@ -1,7 +1,7 @@
 {
   "about": "three average bots at the camp for 120 s with pots on the hotbar, fire bolts and cures (--debug-belt); two play the ranged role (the dead resist pierce, so a ranged bot often ends in melee): throws, bursts and fire bolts (M53)",
   "seed": 1234,
-  "spawn": "2623.608,1002.496,1814.398",
+  "spawn": "2963.496,884.022,1806.375",
   "belt": true,
   "duration": 120,
   "party": [

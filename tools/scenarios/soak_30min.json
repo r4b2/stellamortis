@@ -1,7 +1,7 @@
 {
   "about": "six bots roam and fight for 30 minutes at two camp spots: desync and leak watch (--short for a quick run)",
   "seed": 1234,
-  "spawn": "2623.608,1002.496,1814.398;2095.885,559.236,1083.193",
+  "spawn": "2963.496,884.022,1806.375;2109.600,774.839,1283.897",
   "duration": 1800,
   "fps": 60,
   "party": [
