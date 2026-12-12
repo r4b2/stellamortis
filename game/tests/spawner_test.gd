@@ -289,6 +289,29 @@ func test_a_rolled_back_sleep_leaves_no_orphans() -> void:
 		assert_int(_world.pool_slot(i).action).is_not_equal(Enemy.Action.IDLE)
 
 
+func test_a_replayed_swap_rises_the_slot_again() -> void:
+	var point := _first(0)
+	_stand(point, 60.0)
+	var swap := _tick
+	_update()
+	var slot: int = _spawner.slots_of(0)[0]
+	var enemy := _world.pool_slot(slot)
+	var post := enemy.home
+	# M75: one camp slept and this one woke into its slot on the same tick. Netfox replays that
+	# tick from before it: the slot is awake again as the other camp's member, far from here.
+	var away := Transform3D(post.basis, post.origin + post.basis.x * 300.0)
+	enemy.become(Combat.enemy_kind(&"archer"), away, Enemy.Action.IDLE)
+	enemy.home = post
+	_spawner.update(swap)
+	assert_int(enemy.kind).is_equal(_spawner._units[0][0].kind)
+	assert_vector(enemy.global_position).is_equal_approx(post.origin, Vector3.ONE * 0.01)
+	assert_bool(_world.chunks.bodies.has(_world.chunks.key_at(enemy.global_position))).is_true()
+	# Later decisions leave an awake slot as it is.
+	enemy.health = 1.0
+	_update()
+	assert_float(enemy.health).is_equal(1.0)
+
+
 func test_a_cleared_camp_stays_empty_until_it_respawns() -> void:
 	var point := _first(0)
 	_stand(point, 60.0)

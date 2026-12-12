@@ -305,6 +305,10 @@ var _cleared_until := {}
 ## Unit -> {member index: true} for the members whose loot was rolled. Unlike `_dead` this is
 ## never cleared by a replayed alive state, only when the camp is open again.
 var _looted := {}
+## Pool slot index -> the tick it last rose on. A replay of that tick restores the slot from
+## before the rise, which can be awake as another camp's member (one camp slept and another woke
+## into its slots on the same tick), so _reconcile rises it again.
+var _risen_at := {}
 
 
 func _init(for_world: World) -> void:
@@ -746,7 +750,7 @@ func update(tick: int) -> void:
 	if tick % PERIOD != 0:
 		return
 	var players := _players()
-	_reconcile(players)
+	_reconcile(players, tick)
 	for unit: int in _awake.keys():
 		_tend(unit, tick, players)
 	for unit: int in _cleared_until.keys():
@@ -755,14 +759,15 @@ func update(tick: int) -> void:
 			_dead.erase(unit)
 			_looted.erase(unit)
 	_loot_bosses()
-	_wake_near(players)
+	_wake_near(players, tick)
 
 
 ## Netfox restores and replays ticks on the server, which puts slots back to an older state
 ## while this memory stays: a slot meant to be awake that is hidden again rises again, and a
-## slot nobody assigned that is awake again (a camp freed since) goes back to sleep. Runs on
-## every decision, so a rolled back wake or sleep is made good within PERIOD ticks.
-func _reconcile(players: Array[SimPlayer]) -> void:
+## slot nobody assigned that is awake again (a camp freed since) goes back to sleep, and a replay
+## of a slot's rise tick rises it again (its restored state is from before). Runs on every
+## decision, so a rolled back wake or sleep is made good within PERIOD ticks.
+func _reconcile(players: Array[SimPlayer], tick: int) -> void:
 	var assigned := {}
 	for unit: int in _awake:
 		var dead: Dictionary = _dead.get(unit, {})
@@ -770,13 +775,16 @@ func _reconcile(players: Array[SimPlayer]) -> void:
 			var index: int = _awake[unit][member]
 			assigned[index] = true
 			var enemy := world.pool_slot(index)
-			if dead.has(member) or enemy.kind != 0 and enemy.action != Enemy.Action.HIDDEN:
+			if dead.has(member):
+				continue
+			var replayed: bool = _risen_at.get(index, -1) == tick
+			if not replayed and enemy.kind != 0 and enemy.action != Enemy.Action.HIDDEN:
 				continue
 			var count := 0
 			for player in players:
 				if player.global_position.distance_to(_centers[unit]) <= WAKE:
 					count += 1
-			_rise(enemy, _units[unit][member], maxi(1, count))
+			_rise(index, _units[unit][member], maxi(1, count), tick)
 	for i in range(FIRST_SLOT, World.POOL):
 		var enemy := world.pool_slot(i)
 		if not assigned.has(i) and enemy.action != Enemy.Action.HIDDEN:
@@ -880,7 +888,7 @@ func _free(enemy: Enemy) -> void:
 
 
 ## Camps within WAKE of a player, nearest first, as long as free slots are left for them.
-func _wake_near(players: Array[SimPlayer]) -> void:
+func _wake_near(players: Array[SimPlayer], tick: int) -> void:
 	if players.is_empty():
 		return
 	var free := _free_slots()
@@ -906,7 +914,7 @@ func _wake_near(players: Array[SimPlayer]) -> void:
 		var slots := {}
 		for member in members:
 			slots[member] = free.pop_back()
-			_rise(world.pool_slot(slots[member]), _units[unit][member], count)
+			_rise(slots[member], _units[unit][member], count, tick)
 		_awake[unit] = slots
 		if EventLog.server:
 			EventLog.emit_now(
@@ -942,7 +950,9 @@ func _free_slots() -> Array[int]:
 	return free
 
 
-func _rise(enemy: Enemy, point: SpawnPoint, players: int) -> void:
+func _rise(index: int, point: SpawnPoint, players: int, tick: int) -> void:
+	var enemy := world.pool_slot(index)
+	_risen_at[index] = tick
 	if world.chunks != null:
 		world.chunks.ensure_around(point.position, GROUND_RADIUS)
 	enemy.become(point.kind, point.post(), Enemy.Action.IDLE)
