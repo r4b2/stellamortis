@@ -1,6 +1,7 @@
 extends GdUnitTestSuite
-## M48 moves on flat ground with the sword: the jump attack, the charged heavy, the guard counter,
-## the weapon skill and its cooldown, a stance, a `through` dash, `offset` and piercing bolts.
+## M48 moves on flat ground with the sword: the jump attack (its M74 slam: slam_test.gd), the
+## charged heavy, the guard counter, the weapon skill and its cooldown, a stance, a `through`
+## dash, `offset` and piercing bolts.
 ## Tests that need a move's other numbers change the sword skill's def and put it back after.
 
 const DELTA := 1.0 / 30.0
@@ -289,6 +290,7 @@ func test_every_type_has_its_moves() -> void:
 		if not type.ranged:
 			assert_float(type.charge_damage).override_failure_message(why).is_greater(1.0)
 			assert_float(Combat.attack(type.jump).landing).is_greater(0.0)
+			assert_float(Combat.attack(type.jump).slam_radius).is_greater(0.0)
 
 
 func test_the_greatsword_stance_goes_on_into_its_sweep() -> void:

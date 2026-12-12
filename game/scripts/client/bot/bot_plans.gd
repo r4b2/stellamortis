@@ -43,6 +43,21 @@ static func fill(
 		controls.throw_item = Items.index(StringName(plan.trim_prefix("throw:")))
 		controls.buttons = b.THROW if fmod(seconds, 3.0) < 0.2 and seconds > 2.0 else 0
 		return
+	if plan == "slam":
+		# M74 screenshots: walks along --look from 1 to 2.4 s, then jumps in place every 4 s from
+		# 4 s on and attacks 0.3 s into the jump.
+		var beat := fmod(seconds, 4.0)
+		var walking := seconds > 1.0 and seconds < 2.4
+		controls.move = Vector2(0.0, 1.0) if walking else Vector2.ZERO
+		controls.yaw = yaw
+		controls.pitch = pitch
+		controls.weapon = SimPlayer.Weapon.SWORD
+		controls.buttons = 0
+		if seconds > 3.0 and beat < 0.1:
+			controls.buttons = b.JUMP
+		elif seconds > 3.0 and beat >= 0.3 and beat < 0.4:
+			controls.buttons = b.ATTACK
+		return
 	if plan == "walk":
 		# M73 screenshots (wading): walks along --look.
 		controls.move = Vector2(0.0, 1.0)

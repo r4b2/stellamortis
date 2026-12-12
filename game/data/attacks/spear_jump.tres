@@ -16,4 +16,6 @@ lunge = 2.5
 knockback = 9.0
 flinch = 0.45
 landing = 0.4
-animation = &"Sword_Attack"
+slam_radius = 1.6
+slam_offset = 1.4
+animation = &"Sword_Regular_B"

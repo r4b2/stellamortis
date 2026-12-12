@@ -474,7 +474,9 @@ func step(
 	if action != Action.DEAD:
 		_defend(t)
 		_use_portal()
-	if swinging():
+	if action == Action.JUMP_ATTACK:
+		Slam.land(self, t)
+	elif swinging():
 		PlayerHits.strike(self, yaw, pitch, t)
 	PlayerBolts.fly(self, delta, t)
 
@@ -666,6 +668,7 @@ func _advance_action(
 		if stamina > 0.0:
 			var jump := Combat.player_attack_index(weapon_type().jump)
 			_start_attack(jump, look_forward, t, Action.JUMP_ATTACK)
+			Slam.push(self, t)
 		queued = Queued.NOTHING
 	elif queued == Queued.LIGHT and stamina > 0.0:
 		_start_attack(Combat.player_attack_index(weapon_type().light), look_forward, t)
@@ -684,8 +687,9 @@ func _advance_action(
 ## shot), false once it ended and the player is free to start another.
 ##
 ## Rules of the M48 moves (every action has them, or the machine gets stuck states):
-## - JUMP_ATTACK swings in the air (action_length 0) until it lands, then recovers for the
-##   def's `landing` (action_length is set to its end); a roll cancels that recovery.
+## - JUMP_ATTACK (M74: a slam, Slam) dives from its start and swings in the air (action_length
+##   0) until the landing tick or Tuning.slam_air_time, strikes once then and recovers for the
+##   def's `landing` (Slam.land sets action_length to its end); a roll cancels that recovery.
 ## - CHARGE: a heavy of a type with a charge_time still held Tuning.charge_tap into its windup
 ##   pauses there (action_time runs on) while held, up to WeaponType.charge_time, then goes on
 ##   from the paused windup with `charge` set to the share charged; a tap is the plain heavy.
@@ -730,14 +734,9 @@ func _keep_acting(buttons: int, look_forward: Vector3, t: Tuning, yaw: float, pi
 			else:
 				busy = action_time < def.total_ticks()
 		Action.JUMP_ATTACK:
-			var def := Combat.player_attack(attack)
-			if action_length == 0 and grounded:
-				action_length = (
-					maxi(action_time, def.active_end_ticks()) + Combat.ticks(def.landing)
-				)
 			if action_length == 0:
 				busy = true
-			elif queued == Queued.ROLL and action_time >= def.active_end_ticks():
+			elif queued == Queued.ROLL:
 				busy = false
 			else:
 				busy = action_time < action_length

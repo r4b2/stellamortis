@@ -47,11 +47,13 @@ extends Node
 ##   --lobby=URL                    lobby for --host and --join (LobbyClient.DEFAULT_URL)
 ##     [--relay-only]               debug: connect through the TURN relay only
 ##   --bot [--expect=N]             headless test client (see GameClient._check_bot)
-##     [--bot-plan=shoot|combo|combo_walk|skill|skill_ranged|walk]   shoot: fire the crossbow where
+##     [--bot-plan=shoot|combo|combo_walk|skill|skill_ranged|walk|slam]
+##                                  shoot: fire the crossbow where
 ##                                  --look points; combo: chain sword combos there (combo_walk:
 ##                                  while walking and sweeping the camera); skill: the weapon
 ##                                  skill at 12, 24, 36 s (skill_ranged: of set 2, aimed); walk:
-##                                  walk along --look (wading screenshots);
+##                                  walk along --look (wading screenshots); slam: a jump
+##                                  attack every 4 s from 4 s on (M74);
 ##                                  STELLAMORTIS_SNAP_LOG=1 prints the own player's rollback jumps
 ##     [--bot-skill=novice|average|good|expert]   play like a person of that skill (data/bots/)
 ##       instead of a plan: [--bot-goal=camp|boss|roam|dummy|follow|gather|smith] (default camp)

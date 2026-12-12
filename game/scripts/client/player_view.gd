@@ -23,6 +23,11 @@ const SIT_DROP := 0.45
 const WADE_WALK := 0.2
 const STRIDE := 1.7
 const WADE_STRIDE := 0.9
+## M74 slam: where in the jump attacks' overhead clip (Sword_Regular_B) the sword is highest; the
+## clip plays to here over the windup, holds through the fall and swings down after the landing.
+const SLAM_RAISE := 0.1
+## Camera shake (CameraRig trauma) of the own slam's landing, hit or miss.
+const SLAM_SHAKE := 0.35
 
 var player: SimPlayer
 var _model: CharacterModel
@@ -48,6 +53,8 @@ var _last_feet := Vector3.ZERO
 var _emote := 0
 var _emote_time := 0.0
 var _status := StatusView.new(false)
+## M74: the current jump attack's landing was shown (_slam).
+var _slam_shown := false
 
 
 func _init(of: SimPlayer, show_name: bool) -> void:
@@ -99,6 +106,7 @@ func _process(delta: float) -> void:
 		_taken(_last_health - player.health, blocked)
 	_last_health = player.health
 	_dealt()
+	_slam()
 	_sounds(delta)
 	_sync_gear()
 	_emote_time += delta
@@ -208,7 +216,8 @@ func _sounds(delta: float) -> void:
 		or (player.swinging() and player.attack != _heard_attack)
 	)
 	var a := SimPlayer.Action
-	if player.swinging():
+	# A slam's swoosh comes with its landing (_slam).
+	if player.swinging() and action != a.JUMP_ATTACK:
 		var def := Combat.player_attack(player.attack)
 		var windup := def.windup_ticks()
 		if (fresh and time >= windup) or (not fresh and _heard_time < windup and time >= windup):
@@ -357,23 +366,41 @@ func _pose() -> void:
 			_locomotion(t)
 
 
-## A jump attack: the swing in the air, then the falling pose until it lands, then Jump_Land
-## stretched over the landing recovery (action_length is its end once landed).
+## A jump attack (M74, a slam): the overhead clip up to SLAM_RAISE over the windup, held there
+## through the fall, then the blow over the landing recovery (action_length is its end once
+## landed).
 func _jump_attack(time: float) -> void:
 	var def := Combat.player_attack(player.attack)
-	var total := def.total_ticks()
 	if player.action_length == 0:
-		if time < total:
-			_model.play_timed(def.animation, time / total, total / 30.0)
-		else:
-			_model.loop(&"Jump")
+		var windup := maxi(def.windup_ticks(), 1)
+		var raised := time >= windup
+		var length := 1000.0 if raised else windup / 30.0 / SLAM_RAISE
+		_model.play_timed(def.animation, minf(time / windup, 1.0) * SLAM_RAISE, length)
 		return
 	var landing := maxi(Combat.ticks(def.landing), 1)
-	var since := time - (player.action_length - landing)
-	if since < 0.0:
-		_model.play_timed(def.animation, minf(time / total, 1.0), total / 30.0)
-	else:
-		_model.play_timed(&"Jump_Land", since / landing, landing / 30.0)
+	var since := clampf((time - (player.action_length - landing)) / landing, 0.0, 1.0)
+	_model.play_timed(
+		def.animation, lerpf(SLAM_RAISE, 1.0, since), landing / 30.0 / (1.0 - SLAM_RAISE)
+	)
+
+
+## M74: a slam's landing, hit or miss, once per jump attack: dust on the circle it hits, a thud
+## and, for the own player, a camera shake.
+func _slam() -> void:
+	if player.action != SimPlayer.Action.JUMP_ATTACK or player.action_length == 0:
+		_slam_shown = false
+		return
+	if _slam_shown:
+		return
+	_slam_shown = true
+	if not visible:
+		return
+	var at := Slam.center(player, Combat.player_attack(player.attack))
+	HitEffects.burst(self, at, player.up, HitEffects.Kind.DUST)
+	Sounds.play(self, &"swing_heavy")
+	Sounds.play(self, &"thud")
+	if _local():
+		CameraRig.shake(SLAM_SHAKE)
 
 
 ## Holding a pose (shield up, crossbow drawn): the upper body keeps it, the legs walk when the

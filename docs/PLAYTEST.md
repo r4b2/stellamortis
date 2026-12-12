@@ -587,3 +587,12 @@ Any world. `--debug-build` (server, solo passes it on) gives wood, stone, hide a
 - [ ] Task 5 (hints): the key hints have two new lines, "E at a workbench or smithy: craft" and "Axe on trees, pickaxe on stone and ore (hit them)".
 - [ ] Task 5 (locked recipes): at a station a recipe whose boss has not fallen shows "Needs: the Warden slain" (or the drowned jotun) in place of its materials, greyed. Is it still clear what such a recipe costs, or should the materials stay beside the reason?
 - [ ] Task 5 (material tooltips): hover wood, stone, iron ore, resin, bog iron, black iron or coal in the bag: the last line names the source ("From trees and resin trees, with an axe", "From outcrops, with a pickaxe (tier 2)"). Do the names match what you saw (trees are all "trees", not pine or oak)? Which tool tier is which item is not named.
+
+## M74 Jump slam and sheathe
+
+- [ ] Task 1 (dive): an attack in the air ends the rise and dives (`Tuning.slam_push` 9 m/s down in the Barrowlands, faster under Myrkfen's weak pull, slower on Jarnfell). Does it feel like a slam and not a fall? Does Myrkfen still float, or now drop too hard?
+- [ ] Task 1 (landing): the blow lands with the feet: nothing is hit in the air, enemies on the ground circle a little ahead of the landing spot (sword 2 m wide, 0.8 m ahead; greatsword 2.8 m) are hit and knocked outward. Does it hit what you expect? Too wide or too small for any weapon?
+- [ ] Task 1 (look): the overhead clip raises the weapon over the windup, holds it through the fall and swings down after the landing (`Sword_Regular_B` to `PlayerView.SLAM_RAISE` 0.1 of the clip). Is the held pose high enough, does the blow read as hitting on the landing?
+- [ ] Task 1 (feedback): every landing, hit or miss, throws dust on the circle, plays a swoosh and a thud and shakes your camera a little (others see the dust and hear it). Too much on a miss?
+- [ ] Task 1 (ledge): a jump attack off a ledge or a high fall strikes after 1.5 s in the air (`Tuning.slam_air_time`) and recovers in the air. Does that ever happen where it should not?
+- [ ] Task 1 (recovery): a roll cancels the landing recovery at once now (before, only after the swing's active window). Too strong?

@@ -52,6 +52,11 @@ static var _data: Tuning
 ## M48: a charging heavy released within this many seconds is the plain heavy; the charge share
 ## counts from here to WeaponType.charge_time.
 @export var charge_tap := 0.2
+## M74 (Slam): a jump attack starts falling at slam_push m/s under slam_gravity (m/s²), faster
+## under a weaker pull, and strikes at slam_air_time seconds if it has not landed by then.
+@export var slam_push := 9.0
+@export var slam_gravity := 9.8
+@export var slam_air_time := 1.5
 ## Hit stun when struck unguarded, and the invulnerability after any hit (no double hits).
 @export var hurt_time := 0.35
 @export var hurt_invulnerable := 0.45

@@ -63,6 +63,10 @@ extends Resource
 @export var criticals := false
 ## Players (M48). Seconds of recovery after a jump attack lands.
 @export var landing := 0.0
+## Players' jump attacks (M74, Slam): the circle on the ground the landing hits, its radius and
+## how far ahead of the feet its center lies (metres).
+@export var slam_radius := 0.0
+@export var slam_offset := 0.0
 ## Skills: seconds before the skill can be used again.
 @export var cooldown := 0.0
 ## Hits taken during its windup and active window neither stagger nor interrupt it.

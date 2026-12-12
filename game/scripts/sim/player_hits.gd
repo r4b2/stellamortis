@@ -32,8 +32,9 @@ static func strike(p: SimPlayer, yaw: float, pitch: float, t: Tuning) -> void:
 			melee(p, enemy, def)
 
 
-## One swing landing on one enemy (the caller checked the area and swing_hits).
-static func melee(p: SimPlayer, enemy: Enemy, def: AttackDef) -> void:
+## One swing landing on one enemy (the caller checked the area and swing_hits), pushed away
+## from `from` (Vector3.INF: the player; a slam's circle center, M74).
+static func melee(p: SimPlayer, enemy: Enemy, def: AttackDef, from := Vector3.INF) -> void:
 	var type := p.weapon_type()
 	var parts := Loadout.parts(def, p.active_item())
 	for part: int in parts:
@@ -52,7 +53,12 @@ static func melee(p: SimPlayer, enemy: Enemy, def: AttackDef) -> void:
 		# Empties the meter: the backstab breaks it.
 		poise = enemy.poise_left + 1.0
 	var damage := enemy.take_hit(
-		dealt, p.global_position, def.knockback, def.flinch * stagger, poise, def.criticals
+		dealt,
+		p.global_position if from == Vector3.INF else from,
+		def.knockback,
+		def.flinch * stagger,
+		poise,
+		def.criticals
 	)
 	Status.hit_enemy(enemy, Status.buildup(def, p.active_item()), damage)
 	enemy.damagers[p.peer_id] = true

@@ -17,4 +17,6 @@ lunge = 2.5
 knockback = 5.0
 flinch = 0.35
 landing = 0.25
-animation = &"Melee_Hook"
+slam_radius = 1.6
+slam_offset = 0.6
+animation = &"Sword_Regular_B"

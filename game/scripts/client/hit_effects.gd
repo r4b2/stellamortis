@@ -4,8 +4,9 @@ extends RefCounted
 ## pool, and the numbers views use for hit stop and camera shake. Views call these when they see
 ## a hit in the state, never the sim. Headless processes draw nothing.
 
-## FROST and POISON drift off a body with a status (M50, StatusView).
-enum Kind { BLOOD, SPARKS, WOOD, EMBERS, GLINT, CRITICAL, FROST, POISON, STONE }
+## FROST and POISON drift off a body with a status (M50, StatusView). DUST is a slam's landing
+## (M74, PlayerView._slam).
+enum Kind { BLOOD, SPARKS, WOOD, EMBERS, GLINT, CRITICAL, FROST, POISON, STONE, DUST }
 
 ## Damage that counts as a full-strength hit (a heavy swing).
 const HEAVY := 50.0
@@ -29,6 +30,7 @@ const COUNT := {
 	Kind.FROST: 8,
 	Kind.POISON: 8,
 	Kind.STONE: 12,
+	Kind.DUST: 22,
 }
 const COUNT_SCALE := [0.4, 0.7, 1.0, 1.5]
 ## Per kind: lifetime (s), speed min and max (m/s), gravity (m/s^2), size (m), color.
@@ -47,6 +49,8 @@ const LOOK := {
 	Kind.POISON: [0.8, 0.3, 1.0, 6.0, 0.05, Color(0.42, 0.62, 0.1)],
 	# M58: grey chips off a pickaxed rock.
 	Kind.STONE: [0.5, 1.5, 4.5, 9.0, 0.06, Color(0.42, 0.41, 0.39)],
+	# M74: a low, wide cloud of earth thrown out by a slam, settling slowly.
+	Kind.DUST: [0.8, 1.5, 4.0, 2.0, 0.22, Color(0.47, 0.42, 0.35)],
 }
 const POOL := 8
 
@@ -108,7 +112,8 @@ static func _make(kind: Kind) -> GPUParticles3D:
 	particles.local_coords = false
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var process := ParticleProcessMaterial.new()
-	process.spread = 35.0
+	# Dust spreads out flat along the ground instead of up in a cone.
+	process.spread = 80.0 if kind == Kind.DUST else 35.0
 	process.initial_velocity_min = look[1]
 	process.initial_velocity_max = look[2]
 	var fade := Curve.new()
