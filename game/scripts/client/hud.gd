@@ -20,6 +20,8 @@ const HINT := (
 	+ "Z crouch\n"
 	+ "E pick up / open / light or rest at a shrine (then M: travel)\n"
 	+ "hold E by a downed ally: lift them\n"
+	+ "E at a workbench or smithy: craft\n"
+	+ "Axe on trees, pickaxe on stone and ore (hit them)\n"
 	+ "G emotes\n"
 	+ "MMB ping\n"
 	+ "K character\n"

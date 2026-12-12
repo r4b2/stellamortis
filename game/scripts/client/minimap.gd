@@ -103,6 +103,10 @@ func _draw() -> void:
 			continue
 		var g := _screen(portal.position)
 		draw_rect(Rect2(g - Vector2(4, 4), Vector2(8, 8)), MapPanel.GATE, false, 2.0)
+	for station: Array in CraftingView.stations(world.building, me.global_position):
+		if Layout.realm_at(station[0]) == _realm:
+			var s := _screen(station[0])
+			draw_rect(Rect2(s - Vector2(3, 3), Vector2(6, 6)), MapPanel.STATION, true)
 	var site := BossSite.at(_realm, world.world_seed)
 	var fallen := Encounter.flag_set(self, _realm.boss_flag)
 	var site_color := MapPanel.SITE * Color(1, 1, 1, 0.45 if fallen else 1.0)

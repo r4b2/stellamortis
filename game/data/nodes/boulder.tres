@@ -10,3 +10,4 @@ tier = 1
 health = 6.0
 drops = Dictionary[StringName, int]({&"stone": 5})
 regrow = 3600.0
+source = "boulders"

@@ -149,3 +149,30 @@ func test_the_stations_stand_by_the_arrival() -> void:
 	var from := frame.origin + frame.basis.y * 0.5 + frame.basis.z * 3.0
 	var hit := Combat.ray(_world, from, frame.origin + frame.basis.y * 0.5 - frame.basis.z * 3.0)
 	assert_bool(hit.is_empty()).is_false()
+
+
+func test_material_tooltips_name_their_source() -> void:
+	assert_str(ItemTooltip.source_text(&"wood")).is_equal("From trees and resin trees, with an axe")
+	assert_str(ItemTooltip.source_text(&"stone")).is_equal(
+		"From rocks, boulders, outcrops and ore veins, with a pickaxe"
+	)
+	assert_str(ItemTooltip.source_text(&"iron_ore")).is_equal(
+		"From outcrops, with a pickaxe (tier 2)"
+	)
+	assert_str(ItemTooltip.source_text(&"sword")).is_equal("")
+
+
+func test_a_locked_recipe_says_why() -> void:
+	var recipe := Recipe.by_id(&"helm_fen")
+	assert_str(StationPanel.lock_text(recipe, [])).is_equal("Needs: the Warden slain")
+	assert_str(StationPanel.lock_text(recipe, [&"warden_fallen"])).is_equal("")
+	assert_str(StationPanel.lock_text(Recipe.by_id(&"sword"), [])).is_equal("")
+	assert_str(StationPanel.lock_text(Recipe.by_id(&"helm_forge"), [])).is_equal(
+		"Needs: the drowned jotun slain"
+	)
+
+
+func test_stations_list_the_posts_and_built_ones() -> void:
+	var list := CraftingView.stations(null, Vector3.ZERO)
+	assert_int(list.size()).is_equal(Recipe.STATIONS.size())
+	assert_str(list[1][1]).is_equal("smithy")

@@ -120,7 +120,8 @@ func _row(recipe: Recipe) -> HBoxContainer:
 	name_label.custom_minimum_size.x = 230
 	row.add_child(name_label)
 	var needs := Label.new()
-	needs.text = inputs_text(recipe, _inventory)
+	var lock := lock_text(recipe, flags)
+	needs.text = lock if lock != "" else inputs_text(recipe, _inventory)
 	needs.custom_minimum_size.x = 380
 	row.add_child(needs)
 	var ready := can_make(recipe, _inventory, flags)
@@ -146,6 +147,17 @@ static func inputs_text(recipe: Recipe, inventory: Inventory) -> String:
 		var have := inventory.count_of(item)
 		parts.append("%s %d/%d" % [Items.by_id(item).title, have, recipe.inputs[item]])
 	return ", ".join(parts)
+
+
+## M73: why a recipe is locked, "Needs: the Warden slain" (the boss of the realm whose flag it
+## waits for), "" when its flag is set or it has none.
+static func lock_text(recipe: Recipe, set_flags: Array[StringName]) -> String:
+	if recipe.needs_flag == &"" or set_flags.has(recipe.needs_flag):
+		return ""
+	for realm in Layout.realms():
+		if realm.boss_flag == recipe.needs_flag:
+			return "Needs: %s slain" % realm.boss_title
+	return "Needs: %s" % String(recipe.needs_flag).replace("_", " ")
 
 
 ## Whether the bag holds the inputs and the recipe's flag is set (the server checks again).

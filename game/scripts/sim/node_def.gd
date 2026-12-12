@@ -5,6 +5,8 @@ extends Resource
 ## (ResourceNodes maps Scatter kinds to them).
 
 @export var id: StringName = &""
+## What the node is called in the tooltip of what it drops ("trees", "ore veins").
+@export var source := ""
 ## ItemDef.tool that works on it (`axe`, `pickaxe`); a weaker or other tool bounces off.
 @export var tool: StringName = &""
 @export var tier := 1

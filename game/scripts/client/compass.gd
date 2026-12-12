@@ -117,6 +117,9 @@ func _draw() -> void:
 	if grave != null and Layout.realm_at(grave.rest) == realm:
 		var direction := (grave.rest - realm.center).normalized()
 		extra.append([direction, ObjectsView.GraveLook.BONE, "your grave"])
+	for station: Array in CraftingView.stations(world.building, me.global_position):
+		if Layout.realm_at(station[0]) == realm:
+			extra.append([(station[0] - realm.center).normalized(), MapPanel.STATION, station[1]])
 	var fallen := Encounter.flag_set(self, realm.boss_flag)
 	for entry in markers(realm, world.world_seed, fallen, extra):
 		var direction: Vector3 = entry[0]

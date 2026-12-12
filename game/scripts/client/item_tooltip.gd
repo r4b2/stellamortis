@@ -90,6 +90,9 @@ func show_item(
 		text += "\n"
 	for line in perk_rows(def, wearing):
 		text += "[color=#%s]%s[/color]\n" % [CharacterPanel.GOLD.to_html(false), line]
+	var source := source_text(stack.id)
+	if source != "":
+		text += "[color=#9a927f]%s[/color]\n" % source
 	if stack.count > 1:
 		text += (
 			"[color=#9a927f]%d held, %.1f together[/color]\n"
@@ -103,6 +106,29 @@ func show_item(
 	_text.text = text.strip_edges()
 	size = Vector2.ZERO
 	visible = true
+
+
+## M73: where a material comes from, "From trees and resin trees, with an axe", from the NodeDefs
+## that drop it; "" for an item no node drops.
+static func source_text(item: StringName) -> String:
+	var sources: Array[String] = []
+	var tool := &""
+	var tier := 99
+	for kind in range(Scatter.Kind.COAL_SEAM + 1):
+		var def := ResourceNodes.def_of(kind)
+		if def == null or not def.drops.has(item):
+			continue
+		if not sources.has(def.source):
+			sources.append(def.source)
+		tool = def.tool
+		tier = mini(tier, def.tier)
+	if sources.is_empty():
+		return ""
+	var head := ", ".join(sources.slice(0, -1)) + (" and " if sources.size() > 1 else "")
+	var needs := "an axe" if tool == &"axe" else "a %s" % tool
+	return (
+		"From %s%s, with %s%s" % [head, sources[-1], needs, " (tier %d)" % tier if tier > 1 else ""]
+	)
 
 
 ## M57: the perks an item grants while worn, and its set: name, pieces worn of needed (in

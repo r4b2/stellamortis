@@ -10,3 +10,4 @@ tier = 3
 health = 6.0
 drops = Dictionary[StringName, int]({&"coal": 4})
 regrow = 3600.0
+source = "coal seams"

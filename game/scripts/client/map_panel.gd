@@ -47,6 +47,8 @@ const OWN := Color.WHITE
 const SHRINE_LIT := Color(1.0, 0.55, 0.2)
 const SHRINE_DARK := Color(0.55, 0.52, 0.48)
 const GRAVE := Color(0.86, 0.84, 0.78)
+## M73: crafting stations (the workbench, the smithy, built ones).
+const STATION := Color(0.85, 0.66, 0.3)
 const HOVER_RADIUS := 10.0
 const RING_WAKE := Color(0.95, 0.85, 0.3, 0.8)
 const RING_SLEEP := Color(0.4, 0.7, 0.95, 0.6)
@@ -457,6 +459,12 @@ func _draw_shrines(font: Font) -> void:
 				draw_arc(p, 11.0, 0.0, TAU, 20, color, 1.5)
 		var text := "lit shrine" if lit else "unlit shrine"
 		_hits.append([p, text + (", click: travel" if travel and lit else "")])
+	for station: Array in CraftingView.stations(world.building, Vector3.ZERO, INF):
+		var p := _screen(station[0])
+		if Layout.realm_at(station[0]) == _realm and _inside(p):
+			draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), STATION, true)
+			draw_string(font, p + Vector2(9, 5), station[1], 0, -1, 15, STATION)
+			_hits.append([p, "%s (E in reach: craft)" % station[1]])
 	if grave != Vector3.ZERO and Layout.realm_at(grave) == _realm:
 		var p := _screen(grave)
 		if _inside(p):
@@ -568,7 +576,13 @@ func _draw_legend(font: Font) -> void:
 	var top := Vector2(_frame().get_center().x - 6.0, _frame().position.y + 22.0)
 	draw_string(font, top, "N", 0, -1, 20, OWN)
 	draw_string(font, at, "%d m across" % roundi(minf(span, _full_span())), 0, -1, 16, OWN)
-	var rows := [[OWN, "you"], [FRIEND, "player"], [GATE, "gate"], [SITE, "boss site"]]
+	var rows := [
+		[OWN, "you"],
+		[FRIEND, "player"],
+		[GATE, "gate"],
+		[SITE, "boss site"],
+		[STATION, "workbench, smithy"]
+	]
 	rows.append([SHRINE_LIT, "lit shrine (at one: click to travel)"])
 	rows.append([SHRINE_DARK, "unlit shrine"])
 	rows.append([Marks.SHARED, "shared pin (click: new pin)"])
