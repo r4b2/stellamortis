@@ -31,6 +31,15 @@ const MEMBER_TRIES := 8
 const UNIT_GAP := 80.0
 ## Nothing lives this close to a realm's arrival: farther than WAKE, so arriving is calm.
 const ARRIVAL_CLEAR := 120.0
+## M75: a place's camp has the id PLACE_CAMP + the place's index (a drawn camp's id is its count,
+## far below), so the drawn camps keep theirs; PLACE_CAMP_MAX is its largest size.
+const PLACE_CAMP := 100000
+const PLACE_CAMP_MAX := 5
+## Where a place's camp is tried, as (meters right, meters ahead) of the place's center: first
+## walkable and clear spot is the camp's center.
+const PLACE_CAMP_SPOTS := [
+	Vector2(0.0, 0.0), Vector2(3.0, 0.0), Vector2(-3.0, 0.0), Vector2(0.0, 3.0), Vector2(0.0, -3.0)
+]
 ## Ground steeper than this (cosine of the slope) is no place to stand a camp.
 const WALKABLE := 0.85
 ## Kinds of a camp by recipe, member 0 (the center) first, cut to the camp's size; a camp picks
@@ -288,7 +297,9 @@ func _init(for_world: World) -> void:
 		var grouped := {}
 		var found := points(realm, for_world.world_seed)
 		var first_unit := _units.size()
-		for point in found:
+		var staffed := found.duplicate()
+		staffed.append_array(place_camps(realm, for_world.world_seed))
+		for point in staffed:
 			if not grouped.has(point.camp):
 				grouped[point.camp] = []
 			grouped[point.camp].append(point)
@@ -383,6 +394,50 @@ static func _find_points(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
 			centers.append(direction)
 			camp += 1
 			made += 1
+	return found
+
+
+## M75: the camps of the places that hold one (PoiDef.camp_chance), a separate stream per place
+## after `points` so the drawn camps and their ids hold. Members are placed with the places on,
+## so nobody stands in a wall. Pure; ids are PLACE_CAMP + the place's index.
+static func place_camps(realm: RealmDef, world_seed: int) -> Array[SpawnPoint]:
+	var found: Array[SpawnPoint] = []
+	var sites := PoiSite.all(realm, world_seed)
+	var field := Terrain.Field.new(realm, world_seed)
+	var solids: Solids = null
+	for site in sites:
+		if site.def.camp_chance <= 0.0:
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d:%s:camp" % [world_seed, site.key()])
+		if rng.randf() >= site.def.camp_chance:
+			continue
+		var count := rng.randi_range(CAMP_MIN, PLACE_CAMP_MAX)
+		if solids == null:
+			solids = Solids.new(realm, world_seed)
+		var center := Vector3.ZERO
+		for offset: Vector2 in PLACE_CAMP_SPOTS:
+			var direction := site.spot(offset)
+			if (
+				_walkable(field, direction)
+				and not _in_slag(realm, field, direction)
+				and not solids.blocked(direction)
+			):
+				center = direction
+				break
+		if center == Vector3.ZERO:
+			continue
+		var members := _members(realm, field, solids, rng, center, count)
+		if members.size() < CAMP_MIN:
+			continue
+		var id := PLACE_CAMP + site.index
+		var camp: Array[SpawnPoint] = []
+		for position in members:
+			camp.append(_point(realm, field, rng, position, id))
+		if _wet(realm, field, camp):
+			continue
+		_dress(camp, false, hash(Vector3i(world_seed, realm.seed_salt, id)), realm)
+		found.append_array(camp)
 	return found
 
 

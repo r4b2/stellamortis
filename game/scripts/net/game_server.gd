@@ -221,6 +221,10 @@ func start(port: int) -> void:
 	_world.shrines.server = true
 	if not saved.is_empty():
 		_world.shrines.lit = Shrines.lit_from(saved.get("shrines"))
+	_world.places.net = net
+	_world.places.server = true
+	if not saved.is_empty():
+		_world.places.found = Places.found_from(saved.get("places"))
 	_world.gathering.net = net
 	_world.gathering.looting = _looting
 	_world.gathering.server = true
@@ -418,6 +422,7 @@ func save_world() -> void:
 		_world.gathering.felled,
 		_world.building.pieces
 	)
+	data["places"] = _world.places.to_list()
 	if not WorldSave.write(world_name, data):
 		push_error("Could not save world %s" % world_name)
 
@@ -574,6 +579,7 @@ func _on_hello(
 			_world.shrines.lit[debug_site.key()] = true
 	var shrine: Variant = CharacterSave.shrines_of(character.get("shrines")).get(str(world_seed))
 	_world.shrines.join(id, shrine if shrine is String else "")
+	_world.places.join(id)
 	_world.gathering.join(id)
 	# M67: an owned bed is where the player wakes (Shrines.spawn_of asks Building first).
 	_world.building.join(id, CharacterSave.clean_id(player_id))
@@ -755,6 +761,7 @@ func _on_peer_disconnected(id: int) -> void:
 func _remove_player(id: int) -> void:
 	_built.erase(id)
 	_world.shrines.leave(id)
+	_world.places.leave(id)
 	_world.gathering.leave(id)
 	_world.building.leave(id)
 	_inventories.remove_peer(id)

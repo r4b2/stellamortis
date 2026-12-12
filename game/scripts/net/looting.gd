@@ -77,6 +77,28 @@ func seed_chests() -> void:
 		}
 		var chest := WorldObjects.Kind.CHEST
 		objects.add(chest, Inventory.new(), spot.position, spot.up, world_seconds, "", flags)
+	_seed_place_chests()
+
+
+## M75: one chest per lone chest and per ruin, keyed "poi:<place key>" (apart from the elite
+## camps' "realm:camp" keys); a place whose camp exists guards it like an elite's.
+func _seed_place_chests() -> void:
+	for realm in Layout.realms():
+		for site in PoiSite.all(realm, world.world_seed):
+			var up := site.chest_direction()
+			var key := "poi:" + site.key()
+			if up == Vector3.ZERO or objects.has_chest(key):
+				continue
+			var camp := Spawner.PLACE_CAMP + site.index
+			var flags := {
+				"key": key,
+				"realm": String(realm.id),
+				"camp": camp if world.spawner.unit_of(String(realm.id), camp) >= 0 else -1,
+				"yaw": site.yaw,
+				"opened": false,
+			}
+			var at := ground(realm.center + up * realm.radius)
+			objects.add(WorldObjects.Kind.CHEST, Inventory.new(), at, up, world_seconds, "", flags)
 
 
 ## Expires old drops and lets close players take the materials.
@@ -127,20 +149,30 @@ func open(peer_id: int, id: int) -> bool:
 		return false
 	if player.global_position.distance_to(entry.position) > CHEST_REACH:
 		return false
-	var unit := world.spawner.unit_of(
-		str(entry.flags.get("realm", "")), int(entry.flags.get("camp", -1))
-	)
-	if not world.spawner.camp_clear(unit):
+	# A camp of -1 is an unguarded chest (a lone chest, a ruin without its camp; M75).
+	var camp := int(entry.flags.get("camp", -1))
+	var unit := world.spawner.unit_of(str(entry.flags.get("realm", "")), camp)
+	if camp >= 0 and not world.spawner.camp_clear(unit):
 		notice.emit(peer_id, "The guards still stand")
 		return false
 	objects.update(id, {"opened": true})
 	updated.emit(id, entry.to_net())
-	var table := LootTable.by_id(CHEST_TABLE)
+	var table := LootTable.by_id(_table_of(entry))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%d:%s:chest" % [world.world_seed, entry.flags.get("key", "")])
 	if table != null:
 		_scatter(entry.position, entry.up, table.roll(rng), int(rng.seed), CHEST_LIFT, 0.0)
 	return true
+
+
+## The loot table of a chest: its place's (M75) or the elite camps'.
+static func _table_of(entry: WorldObjects.Entry) -> StringName:
+	var key := str(entry.flags.get("key", ""))
+	if key.begins_with("poi:"):
+		var site := PoiSite.by_key(key.trim_prefix("poi:"))
+		if site != null and site.def.chest != &"":
+			return site.def.chest
+	return CHEST_TABLE
 
 
 ## A dead player's bag (and progress XP, M57: flags "xp") becomes a grave where the body fell;

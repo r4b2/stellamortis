@@ -176,3 +176,8 @@ func spot(at: Vector2) -> Vector3:
 	var basis := SimPlayer.frame(direction, forward).rotated(direction, yaw)
 	var offset := basis * Vector3(at.x, 0.0, -at.y)
 	return (direction * realm.radius + offset).normalized()
+
+
+## The direction of the chest this place holds (PoiDef.chest_at), Vector3.ZERO when it holds none.
+func chest_direction() -> Vector3:
+	return spot(def.chest_at) if def.chest != &"" else Vector3.ZERO

@@ -15,3 +15,9 @@ extends Resource
 ## Solid parts: {"kind": Scatter.Kind name in lower case, "at": Vector2(meters right, meters
 ## ahead) of the center, "yaw": degrees, "size": the point's size roll (0.4 = as made)}.
 @export var parts: Array[Dictionary] = []
+## Chance (0 to 1) that a place of this kind holds a camp of its own (Spawner.place_camps).
+@export var camp_chance := 0.0
+## The loot table (res://data/loot/<id>.tres) of the chest a place of this kind holds, "" for none,
+## and where it stands in the place's frame (meters right, meters ahead of the center).
+@export var chest: StringName = &""
+@export var chest_at := Vector2.ZERO

@@ -107,6 +107,9 @@ func _draw() -> void:
 		if Layout.realm_at(station[0]) == _realm:
 			var s := _screen(station[0])
 			draw_rect(Rect2(s - Vector2(3, 3), Vector2(6, 6)), MapPanel.STATION, true)
+	for place in PoiSite.all(_realm, world.world_seed):
+		if world.places.found.has(place.key()):
+			MapPanel.draw_place(self, _screen(place.position), place.def.id, 4.0)
 	var site := BossSite.at(_realm, world.world_seed)
 	var fallen := Encounter.flag_set(self, _realm.boss_flag)
 	var site_color := MapPanel.SITE * Color(1, 1, 1, 0.45 if fallen else 1.0)

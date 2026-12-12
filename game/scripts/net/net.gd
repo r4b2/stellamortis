@@ -57,6 +57,7 @@ signal pin_added_received(id: int, data: Dictionary)
 signal pin_removed_received(id: int)
 signal said_received(who: String, text: String)
 signal shrine_lit_received(key: String)
+signal places_received(keys: Array)
 signal shrines_received(lit: Array, rested: String)
 signal rested_received(key: String)
 signal resting_received(peer_id: int, on: bool)
@@ -83,7 +84,7 @@ enum SmithOp { UPGRADE, SOCKET, UNSOCKET, SALVAGE, REROLL }
 
 ## Bump on any change to the RPCs here or to what netfox synchronizes (SimPlayer.STATE,
 ## PlayerControls) or to what both sides simulate (Layout, Gravity, Tuning).
-const PROTOCOL_VERSION := 58
+const PROTOCOL_VERSION := 59
 
 ## The first thing a client says. `character` is its character file (CharacterSave.to_net, empty
 ## for a new player) and `player_id` the ID graves know it by; the server trusts both but reads
@@ -331,6 +332,12 @@ func said(who: String, text: String) -> void:
 @rpc("any_peer", "reliable")
 func use_shrine(key: String) -> void:
 	shrine_use_requested.emit(multiplayer.get_remote_sender_id(), key)
+
+
+## M75: places to find that were found, to everyone (the whole set at join).
+@rpc("authority", "reliable")
+func places(keys: Array) -> void:
+	places_received.emit(keys)
 
 
 ## A shrine was lit, to everyone.

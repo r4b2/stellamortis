@@ -23,6 +23,8 @@ var chunks: TerrainChunks
 var spawner: Spawner
 ## Lit shrines and where each player rested (M52), on every peer.
 var shrines: Shrines
+## Places to find that were found (M75), on every peer.
+var places: Places
 ## Felled trees and broken rock (M58), on every peer.
 var gathering: Gathering
 ## Built pieces (M67), on every peer.
@@ -53,6 +55,9 @@ func _ready() -> void:
 	shrines = Shrines.new()
 	shrines.players = players
 	add_child(shrines)
+	places = Places.new()
+	places.players = players
+	add_child(places)
 	gathering = Gathering.new()
 	gathering.players = players
 	add_child(gathering)
@@ -66,6 +71,10 @@ func _ready() -> void:
 ## Client: follows the server's shrine and node messages.
 func listen(net: Net) -> void:
 	shrines.listen(net)
+	places.listen(net)
+	var places_view := PlacesView.new()
+	places_view.world = self
+	add_child(places_view)
 	gathering.listen(net)
 	building.listen(net)
 

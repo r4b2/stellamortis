@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/loot_table.gd" id="1_loot"]
+
+[resource]
+script = ExtResource("1_loot")
+rolls = 3
+entries = Array[Dictionary]([{"item": &"iron_scrap", "weight": 25, "min": 2, "max": 4, "chance": 1.0}, {"item": &"bone", "weight": 15, "min": 1, "max": 3, "chance": 1.0}, {"item": &"hide", "weight": 15, "min": 1, "max": 3, "chance": 1.0}, {"item": &"ember", "weight": 8, "min": 1, "max": 2, "chance": 1.0}, {"item": &"bandage", "weight": 10, "min": 1, "max": 2, "chance": 1.0}, {"item": &"rune_dust", "weight": 10, "min": 1, "max": 3, "chance": 1.0}, {"item": &"rune_stone", "weight": 4, "min": 1, "max": 1, "chance": 1.0}, {"item": &"rune_wind", "weight": 3, "min": 1, "max": 1, "chance": 1.0}, {"item": &"charm_bone", "weight": 5, "min": 1, "max": 1, "chance": 1.0}, {"item": &"mace_iron", "weight": 4, "min": 1, "max": 1, "chance": 1.0}, {"item": &"spear_ash", "weight": 4, "min": 1, "max": 1, "chance": 1.0}, {"item": &"shield_wood", "weight": 4, "min": 1, "max": 1, "chance": 1.0}, {"item": &"helm_leather", "weight": 5, "min": 1, "max": 1, "chance": 1.0}, {"item": &"bolt_frost", "weight": 4, "min": 2, "max": 4, "chance": 1.0}, {"item": &"warm_draught", "weight": 4, "min": 1, "max": 1, "chance": 1.0}])
+rarity = Array[int]([50, 38, 11, 1])

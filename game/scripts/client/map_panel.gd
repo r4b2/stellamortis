@@ -47,6 +47,8 @@ const OWN := Color.WHITE
 const SHRINE_LIT := Color(1.0, 0.55, 0.2)
 const SHRINE_DARK := Color(0.55, 0.52, 0.48)
 const GRAVE := Color(0.86, 0.84, 0.78)
+## M75: places to find that were found (palette stone, lifted to read on the map).
+const PLACE := Color(0.7, 0.7, 0.74)
 ## M73: crafting stations (the workbench, the smithy, built ones).
 const STATION := Color(0.85, 0.66, 0.3)
 const HOVER_RADIUS := 10.0
@@ -459,6 +461,11 @@ func _draw_shrines(font: Font) -> void:
 				draw_arc(p, 11.0, 0.0, TAU, 20, color, 1.5)
 		var text := "lit shrine" if lit else "unlit shrine"
 		_hits.append([p, text + (", click: travel" if travel and lit else "")])
+	for site in PoiSite.all(_realm, world.world_seed):
+		var p := _screen(site.position)
+		if _inside(p) and world.places.found.has(site.key()):
+			draw_place(self, p, site.def.id, 6.0)
+			_hits.append([p, str(site.def.id).replace("_", " ")])
 	for station: Array in CraftingView.stations(world.building, Vector3.ZERO, INF):
 		var p := _screen(station[0])
 		if Layout.realm_at(station[0]) == _realm and _inside(p):
@@ -472,6 +479,25 @@ func _draw_shrines(font: Font) -> void:
 			draw_line(p + Vector2(-5, -3), p + Vector2(5, -3), GRAVE, 2.0)
 			draw_string(font, p + Vector2(9, 5), "your grave", 0, -1, 15, GRAVE)
 			_hits.append([p, "your grave (where you fell last)"])
+
+
+## The icon of a found place on any canvas, `r` pixels across: a broken wall, a tent, a tower
+## or a chest (M75).
+static func draw_place(canvas: CanvasItem, p: Vector2, id: StringName, r: float) -> void:
+	match id:
+		&"ruin":
+			canvas.draw_line(p + Vector2(-r, r), p + Vector2(-r, -r * 0.2), PLACE, 2.0)
+			canvas.draw_line(p + Vector2(-r, -r * 0.2), p + Vector2(0, -r), PLACE, 2.0)
+			canvas.draw_line(p + Vector2(r, r), p + Vector2(r, r * 0.3), PLACE, 2.0)
+			canvas.draw_line(p + Vector2(-r, r), p + Vector2(r, r), PLACE, 2.0)
+		&"abandoned_camp":
+			var tent := PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, r), p + Vector2(-r, r)])
+			canvas.draw_polyline(tent + PackedVector2Array([tent[0]]), PLACE, 2.0)
+		&"watchtower":
+			canvas.draw_rect(Rect2(p + Vector2(-r * 0.5, -r), Vector2(r, r * 2.0)), PLACE, false, 2.0)
+			canvas.draw_line(p + Vector2(-r, -r), p + Vector2(r, -r), PLACE, 2.0)
+		_:
+			canvas.draw_rect(Rect2(p - Vector2(r, r) * 0.6, Vector2(r, r) * 1.2), PLACE, true)
 
 
 ## The key of the lit shrine drawn under a screen point, "" for none.
@@ -585,6 +611,7 @@ func _draw_legend(font: Font) -> void:
 	]
 	rows.append([SHRINE_LIT, "lit shrine (at one: click to travel)"])
 	rows.append([SHRINE_DARK, "unlit shrine"])
+	rows.append([PLACE, "found place: ruin, camp, tower, chest"])
 	rows.append([Marks.SHARED, "shared pin (click: new pin)"])
 	rows.append([Marks.PERSONAL, "your pin (right click: remove)"])
 	for id: StringName in KIND_COLORS:

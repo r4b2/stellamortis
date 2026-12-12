@@ -236,6 +236,7 @@ func test_prop_sizes() -> void:
 		"crate": CrateKind.NOMINAL,
 		"anvil": AnvilKind.NOMINAL,
 		"cauldron": CauldronKind.NOMINAL,
+		"cold_fire": ColdFireKind.NOMINAL,
 		"weapon_stand": WeaponStandKind.NOMINAL,
 		"brazier": BrazierKind.NOMINAL,
 		"shrine": ShrineKind.NOMINAL,
