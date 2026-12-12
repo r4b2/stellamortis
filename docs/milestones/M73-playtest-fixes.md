@@ -1,6 +1,6 @@
 # M73 Play-test fixes
 
-Status: Planned.
+Status: built (2026-12-12, v0.53.0), play-test pending.
 
 ## Goal
 
