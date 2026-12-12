@@ -19,6 +19,7 @@ kinds = {
 "prop_small": Vector3i(300, 120, -1),
 "prop_large": Vector3i(800, 300, 80),
 "building_piece": Vector3i(400, 160, 50),
+"ruin_wall": Vector3i(900, 300, 60),
 "weapon_tool": Vector3i(250, 100, -1),
 "shield_helm_armor": Vector3i(400, 160, -1),
 "body": Vector3i(3000, 1200, 400),

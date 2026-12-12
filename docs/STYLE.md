@@ -60,6 +60,7 @@ Per model, three levels of detail. Full within 40 m, half to 120 m, far beyond (
 | Prop, small | 300 | 120 | none |
 | Prop, large (gate, chest, anvil, station) | 800 | 300 | 80 |
 | Building piece | 400 | 160 | 50 |
+| Ruin wall (M75: courses of laid stone, a broken top) | 900 | 300 | 60 |
 | Weapon, tool | 250 | 100 | none |
 | Shield, helm, armor piece | 400 | 160 | none |
 | Body without gear | 3000 | 1200 | 400 |
