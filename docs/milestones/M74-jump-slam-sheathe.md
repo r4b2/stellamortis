@@ -45,6 +45,14 @@ Today held props hang on `RightHand`, `LeftLowerArm` and `LeftHand` through `Cha
 - `Party.EMOTES` gets a holster column; wait, rest, sit and similar sheathe for as long as they play.
 - A short draw and sheathe sound.
 
+File level (traced for the build, 2026-12-12; the key and the message were built as written, the rest as below):
+
+- `client/sheath.gd` (`Sheath`, new): `pose(prop, long)` gives `[bone, Transform3D]` for the four props of `PlayerView` (`sword` main hand, `shield`, `crossbow` the ranged cell, `left` the second seax); `long(type)` is two-handed except the daggers (two-handed in the sim but small), plus the spear; `draws(action)` lists the actions that draw (ATTACK, ROLL, BLOCK, DRAW, SHOOT, THROW, JUMP_ATTACK, CHARGE, SKILL); `emote_stows(emote)` reads `Party.EMOTES` column 3. Poses are in the bone's rest frame (+Y up, +Z front, +X the character's left; checked with a bone dump); a prop's long axis is +Y.
+- `CharacterModel`: `stow(name, bone, at)` / `unstow(name)` / `is_stowed(name)` move the prop's existing holder node to a lazily made `BoneAttachment3D` on `UpperChest` or `Hips` and set its transform to the pose (replacing the `GRIPS` turn; the prop's own transform inside the holder is untouched); `_hands` remembers the hand slot, `set_prop` skips the grip while stowed.
+- `PlayerView._sheathe()` (after `_sync_gear`, before `_pose`): `_stowed` is the key's state (`stow(on)`, set by `GameClient._on_sheathed`); `Sheath.draws(player.action)` clears it, so every peer draws on the same rolled back action with no message; `Party.EMOTES` row 3 (`stows`: dance, rest, kneel, wait) hangs the weapons for as long as the emote plays. Sound: `load` on sheathing, `draw_sword` on drawing.
+- Sync: `Net.sheathe(on)` (client to server) and `Net.sheathed(peer, on)` (to everyone), `Party.want_sheathe` (joined, 2 per second) keeps `Party.stowed` for `join` (late joiners), `forget_moved` drops a peer that acted (`Sheath.draws`), `leave` erases it. Not rolled back, no new state in `SimPlayer`: protocol 58 (the RPC pair). Key `Controls` `sheathe` (H), `GameClient._toggle_sheathe`; the HUD hint list has it. Screenshots: `--sheathe` (the own player puts the weapons away once it stands), with `--debug-wield=ITEM` and `--look=0|180,-5` for back and front.
+- Tests: `tests/sheathe_test.gd`.
+
 Tests: a sheathed player who attacks shows the weapon in hand on another peer's view the same tick (view test with two `PlayerView`s); an emote with the holster flag hides the hand props; a late joiner sees a sheathed player sheathed. Screenshots of each item kind sheathed, front and back.
 
 The last task closes the milestone and details M75's brief to file level.

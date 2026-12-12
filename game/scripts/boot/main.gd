@@ -47,13 +47,13 @@ extends Node
 ##   --lobby=URL                    lobby for --host and --join (LobbyClient.DEFAULT_URL)
 ##     [--relay-only]               debug: connect through the TURN relay only
 ##   --bot [--expect=N]             headless test client (see GameClient._check_bot)
-##     [--bot-plan=shoot|combo|combo_walk|skill|skill_ranged|walk|slam]
+##     [--bot-plan=shoot|combo|combo_walk|skill|skill_ranged|set2|walk|slam]
 ##                                  shoot: fire the crossbow where
 ##                                  --look points; combo: chain sword combos there (combo_walk:
 ##                                  while walking and sweeping the camera); skill: the weapon
 ##                                  skill at 12, 24, 36 s (skill_ranged: of set 2, aimed); walk:
-##                                  walk along --look (wading screenshots); slam: a jump
-##                                  attack every 4 s from 4 s on (M74);
+##                                  walk along --look (wading screenshots); set2: stand with
+##                                  set 2 in use; slam: a jump attack every 4 s from 4 s on (M74);
 ##                                  STELLAMORTIS_SNAP_LOG=1 prints the own player's rollback jumps
 ##     [--bot-skill=novice|average|good|expert]   play like a person of that skill (data/bots/)
 ##       instead of a plan: [--bot-goal=camp|boss|roam|dummy|follow|gather|smith] (default camp)
@@ -78,6 +78,8 @@ extends Node
 ##                                  cursor on CELL (default 0; for screenshots)
 ##   --emote=NAME|wheel             the own player plays the emote NAME (Party.EMOTES) once it
 ##                                  stands, or the emote wheel opens (for screenshots)
+##   --sheathe                      the own player puts the weapons away once it stands (M74, for
+##                                  screenshots)
 ##   --menu-shot=PATH [--worlds]    save a PNG of the main menu (with --worlds: of the world list)
 ##                                  after a second, then quit (for screenshots)
 ##   --gallery=animals[:KIND]       the M76 animals in profile, a column per clip
@@ -285,6 +287,7 @@ func _start(mode: String, code := "", world_name := "", seed_text := "") -> void
 	if _args.has("chat") and client.chat_start == "":
 		client.chat_start = "open"
 	client.emote_start = _args.get("emote", "")
+	client.sheathe_start = _args.has("sheathe")
 	client.inventory_cursor = int(_args["inventory"]) if _args.get("inventory", "") != "" else 0
 	client.hosting = mode == "host"
 	client.mode = mode

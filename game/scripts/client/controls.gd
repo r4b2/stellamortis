@@ -27,6 +27,8 @@ const KEYS := {
 	&"map": [KEY_M],
 	&"interact": [KEY_E],
 	&"emote_wheel": [KEY_G],
+	# M74: put the weapons away or draw them.
+	&"sheathe": [KEY_H],
 	&"chat": [KEY_ENTER, KEY_KP_ENTER],
 	&"inventory": [KEY_I, KEY_TAB],
 	&"character": [KEY_K],

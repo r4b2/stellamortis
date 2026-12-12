@@ -17,6 +17,7 @@ signal pinged(peer_id: int, sent_ms: int)
 signal world_ready_received(peer_id: int)
 signal inventory_intent_received(peer_id: int, op: int, a: int, b: int)
 signal emote_requested(peer_id: int, emote: int)
+signal sheathe_requested(peer_id: int, on: bool)
 signal mark_requested(peer_id: int, kind: int, at: Vector3, enemy: int)
 signal pin_add_requested(peer_id: int, at: Vector3, icon: int, label: String)
 signal pin_remove_requested(peer_id: int, id: int)
@@ -50,6 +51,7 @@ signal object_removed_received(id: int, by: int)
 signal object_updated_received(id: int, data: Dictionary)
 signal item_toast_received(item_id: String, count: int, rarity: int)
 signal emoted_received(peer_id: int, emote: int)
+signal sheathed_received(peer_id: int, on: bool)
 signal marked_received(peer_id: int, kind: int, at: Vector3, enemy: int)
 signal pin_added_received(id: int, data: Dictionary)
 signal pin_removed_received(id: int)
@@ -263,6 +265,19 @@ func emote(id: int) -> void:
 @rpc("authority", "reliable")
 func emoted(peer_id: int, id: int) -> void:
 	emoted_received.emit(peer_id, id)
+
+
+## A client puts its weapons away or draws them (M74, look only); Party decides.
+@rpc("any_peer", "reliable")
+func sheathe(on: bool) -> void:
+	sheathe_requested.emit(multiplayer.get_remote_sender_id(), on)
+
+
+## A player's weapons hang away or are in hand (to everyone, and the standing ones to a late
+## joiner); every view draws them by itself on any attack (Sheath.draws).
+@rpc("authority", "reliable")
+func sheathed(peer_id: int, on: bool) -> void:
+	sheathed_received.emit(peer_id, on)
 
 
 ## A client pings a spot (Party.Mark kind, the enemy index it follows or -1). Not `ping`: that is

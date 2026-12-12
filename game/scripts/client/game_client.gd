@@ -61,6 +61,8 @@ var inventory_cursor := 0
 ## An emote title the own player plays once it stands, or "wheel" to open the wheel (--emote,
 ## screenshots).
 var emote_start := ""
+## --sheathe: puts the own weapons away once the player stands (for screenshots).
+var sheathe_start := false
 ## Leaves the mouse free until a click in the window (--no-grab, and every --screenshot run).
 var no_grab := false
 
@@ -260,6 +262,7 @@ func _ready() -> void:
 			_show_inventory()
 	)
 	net.emoted_received.connect(_on_emoted)
+	net.sheathed_received.connect(_on_sheathed)
 	net.marked_received.connect(_on_marked)
 	net.pin_added_received.connect(
 		func(id: int, data: Dictionary) -> void:
@@ -502,6 +505,21 @@ func _on_emoted(peer_id: int, emote: int) -> void:
 		view.play_emote(emote)
 
 
+## A player puts the weapons away or draws them (Net.sheathed, M74).
+func _on_sheathed(peer_id: int, on: bool) -> void:
+	var body := _world.player(peer_id)
+	var view := body.get_node_or_null("View") as PlayerView if body != null else null
+	if view != null:
+		view.stow(on)
+
+
+## H: asks to put the own weapons away, or to draw them if they hang away.
+func _toggle_sheathe() -> void:
+	var view := me.get_node_or_null("View") as PlayerView
+	if view != null:
+		net.sheathe.rpc_id(1, not view.stowed())
+
+
 ## A ping from anyone (Net.marked): shown for Marks.PING_SECONDS, with a sound.
 func _on_marked(peer_id: int, kind: int, at: Vector3, enemy: int) -> void:
 	var body := _world.player(peer_id)
@@ -690,6 +708,9 @@ func _process(delta: float) -> void:
 	_hud.prompt_color = _objects.prompt_color
 	_watch_silence()
 	_start_emote()
+	if sheathe_start and me != null and Party.player_holds(me):
+		sheathe_start = false
+		net.sheathe.rpc_id(1, true)
 	if _marks.update(delta, get_tree(), me.peer_id if me != null else 0):
 		Sounds.ui(self, &"downed")
 	if bot and me != null and Downed.fallen(me) and me.respawns != _helped:
@@ -929,6 +950,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	elif event.is_action_pressed(&"character") and me != null and not _panel.visible:
 		_hud.character.toggle()
+	elif event.is_action_pressed(&"sheathe") and me != null and not _panel.visible:
+		_toggle_sheathe()
 	elif Hotbar.cell_for(event) >= 0:
 		if not _hud.hotbar.pick(inventory, Hotbar.cell_for(event)):
 			send_intent(Net.Op.USE, Hotbar.cell_for(event))

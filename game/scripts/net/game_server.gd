@@ -281,6 +281,11 @@ func start(port: int) -> void:
 			if _heard.has(id):
 				_party.want_emote(id, emote)
 	)
+	net.sheathe_requested.connect(
+		func(id: int, on: bool) -> void:
+			if _heard.has(id):
+				_party.want_sheathe(id, on)
+	)
 	net.mark_requested.connect(
 		func(id: int, kind: int, at: Vector3, enemy: int) -> void:
 			if _heard.has(id):

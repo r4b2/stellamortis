@@ -58,6 +58,13 @@ static func fill(
 		elif seconds > 3.0 and beat >= 0.3 and beat < 0.4:
 			controls.buttons = b.ATTACK
 		return
+	if plan == "set2":
+		# M74 screenshots: stands with set 2 (the ranged cell's weapon) in use, along --look.
+		controls.move = Vector2.ZERO
+		controls.yaw = yaw
+		controls.pitch = pitch
+		controls.weapon = SimPlayer.Weapon.CROSSBOW
+		return
 	if plan == "walk":
 		# M73 screenshots (wading): walks along --look.
 		controls.move = Vector2(0.0, 1.0)

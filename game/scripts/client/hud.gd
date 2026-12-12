@@ -23,6 +23,7 @@ const HINT := (
 	+ "E at a workbench or smithy: craft\n"
 	+ "Axe on trees, pickaxe on stone and ore (hit them)\n"
 	+ "G emotes\n"
+	+ "H sheathe weapons\n"
 	+ "MMB ping\n"
 	+ "K character\n"
 	+ "Esc menu\n"

@@ -52,6 +52,10 @@ var _last_feet := Vector3.ZERO
 ## The emote shown (index into Party.EMOTES, 0 none) and for how long.
 var _emote := 0
 var _emote_time := 0.0
+## M74: the weapons hang away because of the key (Net.sheathed); an emote with `stows` does it
+## too, while it plays. `_away` is what the props show now.
+var _stowed := false
+var _away := false
 var _status := StatusView.new(false)
 ## M74: the current jump attack's landing was shown (_slam).
 var _slam_shown := false
@@ -117,6 +121,7 @@ func _process(delta: float) -> void:
 	_model.show_prop("sword", not second)
 	_model.show_prop("shield", not second)
 	_model.show_prop("crossbow", second)
+	_sheathe()
 	if _hold > 0.0:
 		_hold -= delta
 	else:
@@ -135,6 +140,33 @@ func level_up() -> void:
 	_model.flash(Color(1.0, 0.78, 0.35, 0.55), 1.2)
 	HitEffects.burst(self, player.global_position + player.up, player.up, HitEffects.Kind.EMBERS)
 	Sounds.play(self, &"level_up")
+
+
+## M74: the weapons hang away (Net.sheathed) or are in hand; any attack draws them at once.
+func stow(on: bool) -> void:
+	_stowed = on
+
+
+func stowed() -> bool:
+	return _stowed
+
+
+## Moves the held props between the hands and the back and hips (CharacterModel.stow, Sheath.pose)
+## when the state changes, with a sound. Look only: nothing here reaches the sim.
+func _sheathe() -> void:
+	if Sheath.draws(player.action):
+		_stowed = false
+	var away := player.action != SimPlayer.Action.DEAD and (_stowed or Sheath.emote_stows(_emote))
+	var long := Sheath.long(Combat.weapon_type(player.main_hand))
+	for prop: String in ["sword", "shield", "crossbow", "left"]:
+		if not away:
+			_model.unstow(prop)
+			continue
+		var pose := Sheath.pose(prop, long)
+		_model.stow(prop, pose[0], pose[1])
+	if away != _away and visible and _heard_respawns >= 0:
+		Sounds.play(self, &"load" if away else &"draw_sword", -6.0)
+	_away = away
 
 
 ## Rebuilds the held props whenever a worn item changes (the indices are rolled back state, so

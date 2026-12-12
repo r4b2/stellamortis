@@ -68,6 +68,11 @@ var animation: AnimationPlayer
 var skeleton: Skeleton3D
 ## Props by name, to show and hide them.
 var props := {}
+## M74: the hand slot each prop was built on, the sheath slots made so far (by bone), and the
+## props hanging in one now (name -> [bone, Transform3D]).
+var _hands := {}
+var _sheaths := {}
+var _stowed := {}
 var _meshes: Array[MeshInstance3D] = []
 var _flash: StandardMaterial3D
 var _flash_left := 0.0
@@ -120,6 +125,7 @@ func _init(scene_path: String, held: Dictionary, scale_by := 1.0, look := {}) ->
 		slot.add_child(holder)
 		holder.add_child(node)
 		props[prop] = node
+		_hands[prop] = slot
 	_flash = StandardMaterial3D.new()
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -143,9 +149,43 @@ func set_prop(name_of: String, node: Node3D) -> void:
 	old.queue_free()
 	var fresh := node if node != null else Node3D.new()
 	fresh.visible = shown
-	holder.transform = _grip((holder.get_parent() as BoneAttachment3D).bone_name, fresh)
+	if not _stowed.has(name_of):
+		holder.transform = _grip((_hands[name_of] as BoneAttachment3D).bone_name, fresh)
 	holder.add_child(fresh)
 	props[name_of] = fresh
+
+
+## M74: hangs a held prop on `bone` at `at` (Sheath.pose) instead of in the hand. The same holder
+## node moves, so nothing is rebuilt; calling it again with the same pose does nothing.
+func stow(name_of: String, bone: StringName, at: Transform3D) -> void:
+	var now := [bone, at]
+	if _stowed.get(name_of) == now:
+		return
+	_stowed[name_of] = now
+	var holder := (props[name_of] as Node3D).get_parent() as Node3D
+	if not _sheaths.has(bone):
+		var slot := BoneAttachment3D.new()
+		slot.bone_name = bone
+		skeleton.add_child(slot)
+		_sheaths[bone] = slot
+	if holder.get_parent() != _sheaths[bone]:
+		holder.reparent(_sheaths[bone], false)
+	holder.transform = at
+
+
+## Puts a stowed prop back in its hand with its grip.
+func unstow(name_of: String) -> void:
+	if not _stowed.erase(name_of):
+		return
+	var node := props[name_of] as Node3D
+	var holder := node.get_parent() as Node3D
+	var hand := _hands[name_of] as BoneAttachment3D
+	holder.reparent(hand, false)
+	holder.transform = _grip(hand.bone_name, node)
+
+
+func is_stowed(name_of: String) -> bool:
+	return _stowed.has(name_of)
 
 
 ## A prop from a scene file, for held.

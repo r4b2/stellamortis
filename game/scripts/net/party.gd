@@ -14,20 +14,21 @@ enum PinIcon { MARK, CAMP, LOOT, DANGER, HOME }
 
 ## Ground speed (m/s) under which a player counts as standing (PlayerView's idle speed).
 const STILL_SPEED := 0.4
-## [title, clip, loops]; index 0 is no emote. Loops last until the player moves and are sent to
-## late joiners, one-shots play once. UAL has no wave, cheer or bow clip, and its sit is on a
+## [title, clip, loops, stows]; index 0 is no emote. Loops last until the player moves and are sent
+## to late joiners, one-shots play once. `stows` (M74): the weapons hang on the back and hips while
+## it plays (PlayerView, Sheath). UAL has no wave, cheer or bow clip, and its sit is on a
 ## chair: "rest" sits with the model lowered (PlayerView.SIT_DROP, M73), and "hail" raises a
 ## hand (its rail call leaned on a missing rail). Every clip is checked to exist (emote_test.gd).
 const EMOTES := [
-	["", &"", false],
-	["hail", &"Spell_Simple_Enter", false],
-	["point", &"Spell_Simple_Idle", true],
-	["dance", &"Dance", true],
-	["rest", &"Sitting_Idle", true],
-	["kneel", &"Fixing_Kneeling", true],
-	["yes", &"Yes", false],
-	["no", &"Idle_No", false],
-	["wait", &"Idle_FoldArms", true],
+	["", &"", false, false],
+	["hail", &"Spell_Simple_Enter", false, false],
+	["point", &"Spell_Simple_Idle", true, false],
+	["dance", &"Dance", true, true],
+	["rest", &"Sitting_Idle", true, true],
+	["kneel", &"Fixing_Kneeling", true, true],
+	["yes", &"Yes", false, false],
+	["no", &"Idle_No", false, false],
+	["wait", &"Idle_FoldArms", true, true],
 ]
 ## At most this many emotes per peer in EMOTE_WINDOW_MS.
 const EMOTE_RATE := 2
@@ -56,6 +57,8 @@ var net: Net
 var players: Node
 ## Peer id -> the emote it plays now (only while its player holds still).
 var emotes := {}
+## M74: the peers whose weapons are put away by the key (they draw by any attack: forget_moved).
+var stowed := {}
 ## Peer id -> name (GameServer's dictionary), for the system lines.
 var names := {}
 ## The realms' boss fights (World.encounters): "The Warden has fallen" when one is cleared
@@ -174,6 +177,8 @@ func join(peer_id: int) -> void:
 	for other: int in emotes:
 		if loops(emotes[other]):
 			_send(peer_id, &"emoted", [other, emotes[other]])
+	for other: int in stowed:
+		_send(peer_id, &"sheathed", [other, true])
 	for id: int in pins:
 		_send(peer_id, &"pin_added", [id, pins[id]])
 	for line in lines:
@@ -183,6 +188,7 @@ func join(peer_id: int) -> void:
 func leave(peer_id: int) -> void:
 	_peers.erase(peer_id)
 	emotes.erase(peer_id)
+	stowed.erase(peer_id)
 	_fallen.erase(peer_id)
 	_limiter.forget("%d:" % peer_id)
 
@@ -205,6 +211,21 @@ func want_emote(peer_id: int, emote: int, now_ms := Time.get_ticks_msec()) -> bo
 		return false
 	emotes[peer_id] = emote
 	relay(&"emoted", [peer_id, emote])
+	return true
+
+
+## A peer puts its weapons away or draws them (M74, look only): refused unless it is joined and
+## not asking too often. Relayed to everyone, kept for late joiners while they hang away.
+func want_sheathe(peer_id: int, on: bool, now_ms := Time.get_ticks_msec()) -> bool:
+	if not _peers.has(peer_id) or _player(peer_id) == null:
+		return false
+	if not _limiter.allow("%d:sheathe" % peer_id, EMOTE_RATE, EMOTE_WINDOW_MS, now_ms):
+		return false
+	if on:
+		stowed[peer_id] = true
+	else:
+		stowed.erase(peer_id)
+	relay(&"sheathed", [peer_id, on])
 	return true
 
 
@@ -321,8 +342,13 @@ func pins_to_list() -> Array:
 	return out
 
 
-## Forgets the emotes of players that moved, acted or left (views stop them on their own).
+## Forgets the emotes of players that moved, acted or left (views stop them on their own), and
+## the put away weapons of players that drew them (their views drew them on that action).
 func forget_moved() -> void:
+	for id: int in stowed.keys():
+		var drawn := _player(id)
+		if drawn == null or Sheath.draws(drawn.action):
+			stowed.erase(id)
 	for id: int in emotes.keys():
 		var player := _player(id)
 		if player == null or not player_holds(player):
