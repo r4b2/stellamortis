@@ -1,6 +1,6 @@
 # M76 Wildlife
 
-Status: Planned.
+Status: Built (2026-12-12, v0.55.0), play-test pending.
 
 ## Goal
 
